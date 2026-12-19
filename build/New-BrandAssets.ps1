@@ -1,0 +1,147 @@
+<#
+.SYNOPSIS
+  Generates the application's derived brand images from the official logo.
+.DESCRIPTION
+  Outputs (all re-creatable, committed so a build machine needs no extra tools):
+    Assets/Icons/app.ico                Application icon: the central D-and-shoe monogram, cropped from the logo,
+                                        on a rounded tile in the logo's own cream colour.
+    Assets/Icons/app-256.png            The same icon at 256 px, for review and documentation.
+    Assets/Branding/splash.png          Start-up splash: the complete original logo, scaled only.
+    installer/images/wizard-*.bmp       Inno Setup wizard side image: the complete original logo, scaled only.
+    installer/images/wizard-small-*.bmp Inno Setup wizard header image: the monogram.
+
+  Rules (AGENTS.md rule 12): the logo is only scaled uniformly with high-quality filtering. The monogram is a
+  rectangular crop of the original pixels; nothing is redrawn, recoloured or stretched.
+#>
+param(
+    [string]$Logo = (Join-Path $PSScriptRoot '..\Assets\Branding\d-house-of-super-steps-logo.jpg')
+)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+
+$root = Resolve-Path (Join-Path $PSScriptRoot '..')
+$source = [System.Drawing.Bitmap]::FromFile((Resolve-Path $Logo))
+
+# Central monogram, in pixels of the original 2532 x 2580 logo. Chosen so no lettering or ring is included.
+$monogramRect = [System.Drawing.Rectangle]::new(585, 650, 1355, 1275)
+# The logo's own background colour (sampled), used to pad the monogram tile and the splash image.
+$logoCream = $source.GetPixel(20, 1500)
+$border = [System.Drawing.ColorTranslator]::FromHtml('#E2DAD0')
+$muted = [System.Drawing.ColorTranslator]::FromHtml('#5B635F')
+
+function New-Canvas([int]$w, [int]$h, [System.Drawing.Imaging.PixelFormat]$format = [System.Drawing.Imaging.PixelFormat]::Format32bppArgb) {
+    $bmp = [System.Drawing.Bitmap]::new($w, $h, $format)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+    $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    $g.CompositingQuality = [System.Drawing.Drawing2D.CompositingQuality]::HighQuality
+    $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+    return @($bmp, $g)
+}
+
+# Draws $srcRect of $image centred inside $box, scaled uniformly to fit (never stretched or cropped further).
+function Draw-Fit($g, $image, [System.Drawing.Rectangle]$srcRect, [System.Drawing.RectangleF]$box) {
+    $scale = [Math]::Min($box.Width / $srcRect.Width, $box.Height / $srcRect.Height)
+    $w = $srcRect.Width * $scale; $h = $srcRect.Height * $scale
+    $dest = [System.Drawing.RectangleF]::new($box.X + ($box.Width - $w) / 2, $box.Y + ($box.Height - $h) / 2, $w, $h)
+    $attributes = [System.Drawing.Imaging.ImageAttributes]::new()
+    $attributes.SetWrapMode([System.Drawing.Drawing2D.WrapMode]::TileFlipXY)   # no dark fringe at the edges
+    $g.DrawImage($image, [System.Drawing.Rectangle]::new([int][Math]::Round($dest.X), [int][Math]::Round($dest.Y), [int][Math]::Round($w), [int][Math]::Round($h)),
+        $srcRect.X, $srcRect.Y, $srcRect.Width, $srcRect.Height, [System.Drawing.GraphicsUnit]::Pixel, $attributes)
+    $attributes.Dispose()
+}
+
+function New-RoundedPath([System.Drawing.RectangleF]$r, [float]$radius) {
+    $path = [System.Drawing.Drawing2D.GraphicsPath]::new()
+    $d = $radius * 2
+    $path.AddArc($r.X, $r.Y, $d, $d, 180, 90)
+    $path.AddArc($r.Right - $d, $r.Y, $d, $d, 270, 90)
+    $path.AddArc($r.Right - $d, $r.Bottom - $d, $d, $d, 0, 90)
+    $path.AddArc($r.X, $r.Bottom - $d, $d, $d, 90, 90)
+    $path.CloseFigure()
+    return $path
+}
+
+$fullRect = [System.Drawing.Rectangle]::new(0, 0, $source.Width, $source.Height)
+
+# 2. Application icon ------------------------------------------------------------------------------------
+function New-IconFrame([int]$size) {
+    $c = New-Canvas $size $size
+    $g = $c[1]
+    $g.Clear([System.Drawing.Color]::Transparent)
+    $inset = [Math]::Max(0.5, $size * 0.02)
+    $tile = [System.Drawing.RectangleF]::new($inset, $inset, $size - 2 * $inset, $size - 2 * $inset)
+    $path = New-RoundedPath $tile ($size * 0.2)
+    $brush = [System.Drawing.SolidBrush]::new($logoCream)
+    $g.FillPath($brush, $path)
+    $brush.Dispose(); $path.Dispose()
+    $pad = $size * 0.13
+    Draw-Fit $g $source $monogramRect ([System.Drawing.RectangleF]::new($pad, $pad, $size - 2 * $pad, $size - 2 * $pad))
+    $g.Dispose()
+    $stream = [System.IO.MemoryStream]::new()
+    $c[0].Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
+    $c[0].Dispose()
+    return ,$stream.ToArray()
+}
+
+$sizes = 256, 64, 48, 40, 32, 24, 20, 16
+$frames = foreach ($size in $sizes) { [pscustomobject]@{ Size = $size; Bytes = (New-IconFrame $size) } }
+$out = [System.IO.MemoryStream]::new()
+$writer = [System.IO.BinaryWriter]::new($out)
+$writer.Write([uint16]0); $writer.Write([uint16]1); $writer.Write([uint16]$frames.Count)
+$offset = 6 + 16 * $frames.Count
+foreach ($f in $frames) {
+    $dim = if ($f.Size -ge 256) { 0 } else { $f.Size }
+    $writer.Write([byte]$dim); $writer.Write([byte]$dim); $writer.Write([byte]0); $writer.Write([byte]0)
+    $writer.Write([uint16]1); $writer.Write([uint16]32)
+    $writer.Write([uint32]([byte[]]$f.Bytes).Length); $writer.Write([uint32]$offset)
+    $offset += ([byte[]]$f.Bytes).Length
+}
+foreach ($f in $frames) { $writer.Write([byte[]]$f.Bytes) }
+$writer.Flush()
+[System.IO.File]::WriteAllBytes((Join-Path $root 'Assets\Icons\app.ico'), $out.ToArray())
+[System.IO.File]::WriteAllBytes((Join-Path $root 'Assets\Icons\app-256.png'), $frames[0].Bytes)
+
+# 3. Splash screen ---------------------------------------------------------------------------------------
+$c = New-Canvas 480 440
+$g = $c[1]
+$g.Clear($logoCream)
+$pen = [System.Drawing.Pen]::new($border, 1)
+$g.DrawRectangle($pen, 0, 0, 479, 439)
+$pen.Dispose()
+Draw-Fit $g $source $fullRect ([System.Drawing.RectangleF]::new(90, 36, 300, 300))
+$font = [System.Drawing.Font]::new('Segoe UI', 10.5, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Point)
+$textBrush = [System.Drawing.SolidBrush]::new($muted)
+$format = [System.Drawing.StringFormat]::new()
+$format.Alignment = [System.Drawing.StringAlignment]::Center
+$g.DrawString('Starting, please wait   |   Powered by Apex SolePOS', $font, $textBrush, [System.Drawing.RectangleF]::new(0, 372, 480, 30), $format)
+$font.Dispose(); $textBrush.Dispose(); $format.Dispose(); $g.Dispose()
+$c[0].Save((Join-Path $root 'Assets\Branding\splash.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+$c[0].Dispose()
+
+# 4. Installer wizard images (24-bit BMP, one per DPI scale) --------------------------------------------
+New-Item -ItemType Directory -Force (Join-Path $root 'installer\images') | Out-Null
+$rgb = [System.Drawing.Imaging.PixelFormat]::Format24bppRgb
+foreach ($scale in @(@{ Name = '100'; W = 164; H = 314; SW = 55; SH = 58 },
+                     @{ Name = '150'; W = 246; H = 471; SW = 83; SH = 87 },
+                     @{ Name = '200'; W = 328; H = 628; SW = 110; SH = 116 })) {
+    $c = New-Canvas $scale.W $scale.H $rgb
+    $c[1].Clear($logoCream)
+    $margin = $scale.W * 0.08
+    Draw-Fit $c[1] $source $fullRect ([System.Drawing.RectangleF]::new($margin, $margin, $scale.W - 2 * $margin, $scale.H - 2 * $margin))
+    $c[1].Dispose()
+    $c[0].Save((Join-Path $root "installer\images\wizard-$($scale.Name).bmp"), [System.Drawing.Imaging.ImageFormat]::Bmp)
+    $c[0].Dispose()
+
+    $c = New-Canvas $scale.SW $scale.SH $rgb
+    $c[1].Clear([System.Drawing.Color]::White)
+    $pad = $scale.SW * 0.06
+    Draw-Fit $c[1] $source $monogramRect ([System.Drawing.RectangleF]::new($pad, $pad, $scale.SW - 2 * $pad, $scale.SH - 2 * $pad))
+    $c[1].Dispose()
+    $c[0].Save((Join-Path $root "installer\images\wizard-small-$($scale.Name).bmp"), [System.Drawing.Imaging.ImageFormat]::Bmp)
+    $c[0].Dispose()
+}
+
+$source.Dispose()
+Write-Host 'Brand assets written: Assets/Branding/splash.png, Assets/Icons/app.ico, installer/images/*.bmp'

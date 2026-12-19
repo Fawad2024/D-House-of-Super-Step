@@ -1,0 +1,78 @@
+using System.Windows.Threading;
+using Apex.SolePOS.Application.Services;
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using Serilog;
+
+namespace Apex.SolePOS.Desktop.Services;
+
+/// <summary>
+/// Checks once a minute (and shortly after start) whether the automatic backup set up by an administrator is due, and
+/// runs it. Runs while the application is open, signed in or not; a backup missed while the PC was off runs at the
+/// next start. Never runs two backups at once.
+/// </summary>
+public sealed class AutomaticBackupScheduler(IServiceProvider services) : IDisposable
+{
+    private DispatcherTimer? _timer;
+    private bool _running;
+
+    /// <summary>Raised on the UI thread after a backup attempt: the result, or the error when it failed.</summary>
+    public event EventHandler<AutomaticBackupEventArgs>? BackupFinished;
+
+    public void Start()
+    {
+        if (_timer is not null)
+        {
+            return;
+        }
+
+        _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(20) };
+        _timer.Tick += async (_, _) =>
+        {
+            _timer.Interval = TimeSpan.FromMinutes(1);
+            await RunIfDueAsync();
+        };
+        _timer.Start();
+    }
+
+    public async Task RunIfDueAsync()
+    {
+        if (_running)
+        {
+            return;
+        }
+
+        _running = true;
+        try
+        {
+            var result = await services.GetRequiredService<BackupService>().RunScheduledBackupIfDueAsync();
+            if (result is not null)
+            {
+                WeakReferenceMessenger.Default.Send(new BackupCreatedMessage(result.Path));
+                BackupFinished?.Invoke(this, new AutomaticBackupEventArgs(result, null));
+            }
+        }
+        catch (Exception ex)
+        {
+            // Already logged and audited by BackupService (or a database problem): try again at the next tick.
+            Log.Warning(ex, "Automatic backup attempt failed");
+            BackupFinished?.Invoke(this, new AutomaticBackupEventArgs(null, ex));
+        }
+        finally
+        {
+            _running = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _timer?.Stop();
+        _timer = null;
+    }
+}
+
+public sealed class AutomaticBackupEventArgs(AutomaticBackupResult? result, Exception? error) : EventArgs
+{
+    public AutomaticBackupResult? Result { get; } = result;
+    public Exception? Error { get; } = error;
+}

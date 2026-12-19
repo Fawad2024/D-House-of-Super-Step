@@ -1,0 +1,343 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:SettingsViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <Grid Margin="28,16,28,28" MaxWidth="1100" HorizontalAlignment="Left">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <controls:MessageBanners Grid.ColumnSpan="3" />
+
+            <!-- Business details -->
+            <StackPanel Grid.Row="1">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Business details" Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Text="Printed on receipts and invoices, and shown on the sign-in screen." Style="{StaticResource SubtleText}" Margin="0,0,0,16" />
+                    <Border Style="{StaticResource InfoBanner}" Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Only an Administrator can change these settings." TextWrapping="Wrap" />
+                    </Border>
+                    <StackPanel IsEnabled="{Binding CanEdit}">
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Business name *">
+                            <TextBox Text="{Binding BusinessName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Business name" />
+                        </HeaderedContentControl>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="2*" />
+                            </Grid.ColumnDefinitions>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Branch name *">
+                                <TextBox Text="{Binding BranchName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Branch name" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Grid.Column="2" Style="{StaticResource FormField}" Header="Address *">
+                                <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Address" />
+                            </HeaderedContentControl>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Shop telephone">
+                                <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Shop telephone" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Grid.Column="2" Style="{StaticResource FormField}" Header="Shop WhatsApp">
+                                <TextBox Text="{Binding WhatsApp, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Shop WhatsApp" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Grid.Column="4" Style="{StaticResource FormField}" Header="Shop e-mail">
+                                <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Shop e-mail" />
+                            </HeaderedContentControl>
+                        </Grid>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Tax registration status">
+                            <ComboBox ItemsSource="{Binding TaxStatuses}" SelectedItem="{Binding SelectedTaxStatus}" DisplayMemberPath="Text"
+                                      AutomationProperties.Name="Tax registration status" />
+                        </HeaderedContentControl>
+                        <Grid Visibility="{Binding NeedsNtn, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="NTN *">
+                                <TextBox Text="{Binding TaxNumber, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="NTN" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Grid.Column="2" Style="{StaticResource FormField}" Header="STRN *"
+                                                    Visibility="{Binding NeedsStrn, Converter={StaticResource BoolToVisibility}}">
+                                <TextBox Text="{Binding SalesTaxNumber, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="STRN" />
+                            </HeaderedContentControl>
+                        </Grid>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Exchange policy" controls:Ui.Hint="Printed on every receipt.">
+                            <TextBox Text="{Binding ExchangePolicy, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MultiLineTextBox}"
+                                     AutomationProperties.Name="Exchange policy" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Receipt footer">
+                            <TextBox Text="{Binding ReceiptFooter, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Receipt footer" />
+                        </HeaderedContentControl>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Financial year">
+                                <ComboBox ItemsSource="{Binding FinancialYears}" SelectedItem="{Binding SelectedFinancialYear}" DisplayMemberPath="Text"
+                                          AutomationProperties.Name="Financial year" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Grid.Column="2" Style="{StaticResource FormField}" Header="Invoice prefix *">
+                                <TextBox Text="{Binding InvoicePrefix, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper"
+                                         AutomationProperties.Name="Invoice number prefix" />
+                            </HeaderedContentControl>
+                        </Grid>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,0,0,14" TextWrapping="Wrap">
+                        <Run Text="Currency: Pakistani rupee (PKR) · Times shown in" /> <Run Text="{Binding TimeZoneText, Mode=OneWay}" />
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                        <Button Content="Save details" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                Command="{Binding SaveProfileCommand}" IsEnabled="{Binding HasUnsavedDetails}" />
+                        <Button Content="Discard changes" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" Command="{Binding DiscardChangesCommand}"
+                                IsEnabled="{Binding HasUnsavedChanges}" ToolTip="Put back the saved settings" />
+                        <TextBlock Text="Unsaved changes" Foreground="{DynamicResource Status.WarningText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                   Visibility="{Binding HasUnsavedDetails, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+                <!-- Returns -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Returns and exchanges" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Text="The shop's own return policy. Leave a period empty until the shop has decided it: nothing is assumed. Outside a period, or above the refund amount, a manager approves at the returns desk." />
+                        <StackPanel IsEnabled="{Binding CanEdit}">
+                            <WrapPanel>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Refunds within (days)" Width="180" Margin="0,0,12,0">
+                                    <TextBox Text="{Binding ReturnDaysText, UpdateSourceTrigger=PropertyChanged}" MaxLength="4" controls:Ui.Placeholder="Not set"
+                                             AutomationProperties.Name="Refunds within days" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Exchanges within (days)" Width="180" Margin="0,0,12,0">
+                                    <TextBox Text="{Binding ExchangeDaysText, UpdateSourceTrigger=PropertyChanged}" MaxLength="4" controls:Ui.Placeholder="Not set"
+                                             AutomationProperties.Name="Exchanges within days" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Manager approves refunds above (Rs)" Width="250"
+                                                        controls:Ui.Hint="0: every refund by staff without the Approve refund permission.">
+                                    <TextBox Text="{Binding RefundLimitText, UpdateSourceTrigger=PropertyChanged}" MaxLength="10" AutomationProperties.Name="Manager approves refunds above" />
+                                </HeaderedContentControl>
+                            </WrapPanel>
+                            <CheckBox IsChecked="{Binding MoneyRefunds}" Margin="0,4,0,8">
+                                <TextBlock TextWrapping="Wrap" Text="Money can be paid back (otherwise returns go on the customer's account or are exchanged)" />
+                            </CheckBox>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Damaged and faulty returns go to">
+                                <ComboBox ItemsSource="{Binding DamagedLocations}" SelectedItem="{Binding SelectedDamagedLocation}" DisplayMemberPath="Text"
+                                          AutomationProperties.Name="Damaged and faulty returns go to" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="Save return policy" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                    Command="{Binding SaveReturnsCommand}" IsEnabled="{Binding HasUnsavedReturns}" />
+                            <TextBlock Text="Unsaved changes" Foreground="{DynamicResource Status.WarningText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                       Visibility="{Binding HasUnsavedReturns, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Cash and shifts -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Cash and shifts" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Text="How cashiers count and hand over the cash. Everything works by hand; a cash drawer (under Devices) is optional." />
+                        <StackPanel IsEnabled="{Binding CanEdit}">
+                            <CheckBox Content="Sell only while a shift is open on the counter" IsChecked="{Binding ShiftRequired}" Margin="0,0,0,8" />
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Note values to count (Rs, separated by commas)"
+                                                    controls:Ui.Hint="Coins and anything else are counted as one amount.">
+                                <TextBox Text="{Binding DenominationsText, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Note values to count" />
+                            </HeaderedContentControl>
+                            <WrapPanel>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Manager approves cash differences above (Rs)" Width="290" Margin="0,0,12,0"
+                                                        controls:Ui.Hint="0: every shortage or excess at closing.">
+                                    <TextBox Text="{Binding DifferenceLimitText, UpdateSourceTrigger=PropertyChanged}" MaxLength="10" AutomationProperties.Name="Manager approves cash differences above" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Manager approves till expenses above (Rs)" Width="290"
+                                                        controls:Ui.Hint="0: every expense paid from the till.">
+                                    <TextBox Text="{Binding ExpenseLimitText, UpdateSourceTrigger=PropertyChanged}" MaxLength="10" AutomationProperties.Name="Manager approves expenses above" />
+                                </HeaderedContentControl>
+                            </WrapPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="Save cash rules" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                    Command="{Binding SaveCashCommand}" IsEnabled="{Binding HasUnsavedCash}" />
+                            <TextBlock Text="Unsaved changes" Foreground="{DynamicResource Status.WarningText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                       Visibility="{Binding HasUnsavedCash, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Expenses -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Expenses" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Text="Staff may record small expenses themselves. Anything above the limit waits until someone who may approve expenses agrees." />
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Expenses above this amount need approval (Rs)" Width="330" HorizontalAlignment="Left"
+                                                controls:Ui.Hint="0: every expense needs approval." IsEnabled="{Binding CanEdit}">
+                            <TextBox Text="{Binding VoucherLimitText, UpdateSourceTrigger=PropertyChanged}" MaxLength="12" AutomationProperties.Name="Expenses above this amount need approval" />
+                        </HeaderedContentControl>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="Save expense rule" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                    Command="{Binding SaveExpensesCommand}" IsEnabled="{Binding HasUnsavedExpenses}" />
+                            <TextBlock Text="Unsaved changes" Foreground="{DynamicResource Status.WarningText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                       Visibility="{Binding HasUnsavedExpenses, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Grid.Column="2">
+                <!-- Logo -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Logo" Style="{StaticResource SectionTitleText}" />
+                        <DockPanel Margin="0,8,0,0">
+                            <Border DockPanel.Dock="Left" Style="{StaticResource LogoPlate}" Width="88" Height="88" Padding="6" Margin="0,0,14,0">
+                                <Image Source="{Binding LogoPreview}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Current logo" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding LogoText}" TextWrapping="Wrap" />
+                                <TextBlock Text="PNG or JPEG, up to 2 MB. Never cropped or stretched." Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                        <WrapPanel Margin="0,12,0,0" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="Choose image…" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0" Command="{Binding ChooseLogoCommand}" />
+                            <Button Content="Use official logo" Style="{StaticResource LinkButton}" Command="{Binding UseOfficialLogoCommand}"
+                                    Visibility="{Binding HasCustomLogo, Converter={StaticResource BoolToVisibility}}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Devices -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Devices on this computer" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Text="All optional. Install the printer's Windows driver first." Style="{StaticResource SubtleText}" Margin="0,0,0,12" />
+                        <StackPanel IsEnabled="{Binding CanEdit}">
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Receipt printer">
+                                <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedReceiptPrinter}" DisplayMemberPath="Text"
+                                          AutomationProperties.Name="Receipt printer" />
+                            </HeaderedContentControl>
+                            <CheckBox IsChecked="{Binding CashDrawer}" IsEnabled="{Binding HasReceiptPrinter}" Margin="0,0,0,12">
+                                <TextBlock TextWrapping="Wrap" Text="Cash drawer connected to the receipt printer" />
+                            </CheckBox>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Label printer">
+                                <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedLabelPrinter}" DisplayMemberPath="Text"
+                                          AutomationProperties.Name="Label printer" />
+                            </HeaderedContentControl>
+                            <CheckBox IsChecked="{Binding BarcodeScanner}" Margin="0,0,0,10">
+                                <TextBlock TextWrapping="Wrap" Text="Barcode scanner connected" />
+                            </CheckBox>
+                            <TextBox Text="{Binding ScannerTestText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,4" AutomationProperties.Name="Scanner test box"
+                                     controls:Ui.Placeholder="Click here and scan a barcode to test"
+                                     Visibility="{Binding BarcodeScanner, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding ScannerTestResult}" Foreground="{DynamicResource Status.SuccessText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                       Visibility="{Binding ScannerTestResult, Converter={StaticResource TextToVisibility}}" />
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button Content="Test receipt printer" Style="{StaticResource SubtleButton}" Margin="0,0,8,8" Command="{Binding PrintReceiptTestCommand}" />
+                                <Button Content="Open drawer" Style="{StaticResource SubtleButton}" Margin="0,0,8,8" Command="{Binding OpenDrawerTestCommand}" />
+                                <Button Content="Test label printer" Style="{StaticResource SubtleButton}" Margin="0,0,8,8" Command="{Binding PrintLabelTestCommand}" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="Save devices" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                    Command="{Binding SaveHardwareCommand}" IsEnabled="{Binding HasUnsavedHardware}" />
+                            <TextBlock Text="Unsaved changes" Foreground="{DynamicResource Status.WarningText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                       Visibility="{Binding HasUnsavedHardware, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Till -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Till" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Text="Discounts cashiers may give alone, and when receipts are printed. Sales complete without a printer." Style="{StaticResource SubtleText}"
+                                   TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <StackPanel IsEnabled="{Binding CanEdit}">
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Largest discount without a manager (% of the bill)" Width="320"
+                                                    HorizontalAlignment="Left" controls:Ui.Hint="For people who may give discounts. Above it, a manager approves at the till.">
+                                <TextBox Text="{Binding MaxDiscountText, UpdateSourceTrigger=PropertyChanged}" MaxLength="6" AutomationProperties.Name="Largest discount without a manager" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Receipts">
+                                <ComboBox ItemsSource="{Binding ReceiptPrintingChoices}" SelectedItem="{Binding SelectedReceiptPrinting}" DisplayMemberPath="Text"
+                                          AutomationProperties.Name="Receipts" />
+                            </HeaderedContentControl>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="Save till settings" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                    Command="{Binding SaveTillCommand}" IsEnabled="{Binding HasUnsavedTill}" />
+                            <TextBlock Text="Unsaved changes" Foreground="{DynamicResource Status.WarningText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                       Visibility="{Binding HasUnsavedTill, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Sign-in -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Sign-in" Style="{StaticResource SectionTitleText}" />
+                        <CheckBox IsChecked="{Binding PinSignInEnabled}" IsEnabled="{Binding CanEdit}" Margin="0,10,0,6"
+                                  Command="{Binding SetPinSignInCommand}" CommandParameter="{Binding IsChecked, RelativeSource={RelativeSource Self}}">
+                            <TextBlock TextWrapping="Wrap" Text="Allow staff to sign in with a 6-digit PIN" />
+                        </CheckBox>
+                        <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                   Text="Each person sets their own PIN under 'Change password'. Anyone who manages users, roles, settings or restores backups always signs in with their password. Wrong PINs lock the account like wrong passwords." />
+
+                        <TextBlock Text="Screen lock and sessions" Style="{StaticResource FieldLabel}" Margin="0,18,0,8" />
+                        <Grid IsEnabled="{Binding CanEdit}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Lock after (minutes)" controls:Ui.Hint="{Binding AutoLockHint}">
+                                <TextBox Text="{Binding AutoLockMinutesText, UpdateSourceTrigger=PropertyChanged}" MaxLength="3" AutomationProperties.Name="Lock the screen after minutes" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Grid.Column="2" Style="{StaticResource FormField}" Header="End sessions after (hours)" controls:Ui.Hint="{Binding SessionHoursHint}">
+                                <TextBox Text="{Binding SessionHoursText, UpdateSourceTrigger=PropertyChanged}" MaxLength="2" AutomationProperties.Name="End sessions after hours" />
+                            </HeaderedContentControl>
+                        </Grid>
+                        <Button Content="Save screen lock and sessions" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" IsEnabled="{Binding CanEdit}"
+                                controls:Ui.Glyph="{x:Static controls:Icons.Save}" Command="{Binding SaveSecurityCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Data location -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Where the data is stored" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Text="All shop data is kept on this computer in the folder below. Do not move or edit files in it; use Backup and Restore instead."
+                                   Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding DataFolder}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="13" />
+                        <Button Content="Open data folder" Style="{StaticResource SecondaryButton}" Margin="0,12,0,0" HorizontalAlignment="Left"
+                                controls:Ui.Glyph="{x:Static controls:Icons.Folder}" Command="{Binding OpenDataFolderCommand}" />
+                        <TextBlock Text="{Binding DeveloperSupport, StringFormat='Software support: {0}'}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,204 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:DashboardViewModel}">
+    <UserControl.Resources>
+        <Style x:Key="StatIcon" TargetType="Border">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="CornerRadius" Value="20" />
+            <Setter Property="Background" Value="{DynamicResource Brand.AccentSubtle}" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="28,16,28,28">
+            <controls:MessageBanners />
+
+            <!-- Welcome, with the official logo -->
+            <Border Style="{StaticResource Card}" Padding="20">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource LogoPlate}" Width="112" Height="112" Padding="6">
+                        <Image Source="{DynamicResource BusinessLogoImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                               AutomationProperties.Name="D House of Super Steps logo" />
+                    </Border>
+                    <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Content="Quick Add Expense" MinHeight="48" FontSize="16" Padding="18,0" VerticalAlignment="Center" Margin="16,0,0,0"
+                            controls:Ui.Glyph="{x:Static controls:Icons.Add}" Command="{Binding AddExpenseCommand}" ToolTip="Enter rent, electricity, tea or any other shop cost"
+                            Visibility="{Binding CanAddExpense, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel Grid.Column="1" Margin="24,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Greeting}" Style="{StaticResource PageTitleText}" FontSize="24" />
+                        <TextBlock Text="{Binding TodayText}" Style="{StaticResource SubtleText}" Margin="0,2,0,10" />
+                        <TextBlock Text="{Binding BusinessName}" Style="{StaticResource BusinessNameText}" FontSize="17" />
+                        <TextBlock Style="{StaticResource SubtleText}">
+                            <Run Text="{Binding BranchName, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding BusinessAddress, Mode=OneWay}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Backup advice -->
+            <Border Style="{StaticResource WarningBanner}" Margin="0,14,0,0" Padding="14,12"
+                    Visibility="{Binding BackupWarning, Converter={StaticResource TextToVisibility}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Back up now" Style="{StaticResource SecondaryButton}" Margin="16,0,0,0"
+                            controls:Ui.Glyph="{x:Static controls:Icons.Save}" Command="{Binding OpenModuleCommand}" CommandParameter="backup"
+                            Visibility="{Binding CanBackup, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Warning}" Style="{StaticResource IconText}" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding BackupWarning}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+
+            <!-- The owner's figures -->
+            <ItemsControl ItemsSource="{Binding Figures}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:FigureGroup}">
+                        <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,14">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitleText}" Margin="0,0,0,6" />
+                                <ItemsControl ItemsSource="{Binding Cards}" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Rows="1" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:FigureCard}">
+                                            <StackPanel ToolTip="{Binding Explanation}" Background="Transparent" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource SubtleText}" />
+                                                <TextBlock Text="{Binding Value}" FontSize="20" TextTrimming="CharacterEllipsis" AutomationProperties.HelpText="{Binding Explanation}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource StatValueText}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsLoss}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource Status.ErrorText}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Style="{StaticResource LinkButton}" Content="Open the accounts to see how these figures are made up" HorizontalAlignment="Left" Margin="2,8,0,0"
+                    Command="{Binding OpenModuleCommand}" CommandParameter="accounts" Visibility="{Binding CanOpenAccounts, Converter={StaticResource BoolToVisibility}}" />
+
+            <!-- Expenses -->
+            <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,12" Visibility="{Binding ShowsExpenses, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Open expenses" VerticalAlignment="Center" Command="{Binding OpenModuleCommand}"
+                            CommandParameter="expenses" />
+                    <StackPanel Margin="0,0,40,0" Visibility="{Binding ShowsExpenseTotals, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Expenses today" Style="{StaticResource SubtleText}" />
+                        <TextBlock Text="{Binding ExpensesTodayText}" Style="{StaticResource StatValueText}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,40,0" Visibility="{Binding ShowsExpenseTotals, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Expenses this month" Style="{StaticResource SubtleText}" />
+                        <TextBlock Text="{Binding ExpensesMonthText}" Style="{StaticResource StatValueText}" />
+                    </StackPanel>
+                    <TextBlock Text="Expenses" Style="{StaticResource SectionTitleText}" Margin="0,0,24,0" VerticalAlignment="Center"
+                               Visibility="{Binding ShowsExpenseTotals, Converter={StaticResource InverseBoolToVisibility}}" />
+                    <TextBlock Text="{Binding ExpensesDetail}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" />
+                </DockPanel>
+            </Border>
+
+            <!-- Key figures -->
+            <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <Border Style="{StaticResource StatIcon}">
+                            <TextBlock Text="{x:Static controls:Icons.People}" Style="{StaticResource IconText}" Foreground="{DynamicResource Brand.AccentText}" HorizontalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="{Binding UsersText}" Style="{StaticResource StatValueText}" />
+                        <TextBlock Text="{Binding UsersDetail}" Style="{StaticResource SubtleText}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <Border Style="{StaticResource StatIcon}">
+                            <TextBlock Text="{x:Static controls:Icons.Save}" Style="{StaticResource IconText}" Foreground="{DynamicResource Brand.AccentText}" HorizontalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Last backup" Style="{StaticResource SubtleText}" />
+                        <TextBlock Text="{Binding LastBackupText}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="4" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <Border Style="{StaticResource StatIcon}">
+                            <TextBlock Text="{x:Static controls:Icons.Clock}" Style="{StaticResource IconText}" Foreground="{DynamicResource Brand.AccentText}" HorizontalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Your previous sign-in" Style="{StaticResource SubtleText}"
+                                   ToolTip="If you do not recognise this time, change your password and tell the administrator." />
+                        <TextBlock Text="{Binding LastSignInText}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="6" Style="{StaticResource Card}" ToolTip="{Binding DatabaseLocation}">
+                    <StackPanel>
+                        <Border Style="{StaticResource StatIcon}">
+                            <TextBlock Text="{x:Static controls:Icons.Database}" Style="{StaticResource IconText}" Foreground="{DynamicResource Brand.AccentText}" HorizontalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Shop data" Style="{StaticResource SubtleText}" />
+                        <TextBlock Text="{Binding DatabaseSizeText}" FontWeight="SemiBold" FontSize="15" Margin="0,2,0,0" />
+                        <TextBlock Text="Stored on this computer; works offline" Style="{StaticResource CaptionText}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Quick actions -->
+            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                <StackPanel>
+                    <TextBlock Text="Quick actions" Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Text="The parts of the system your role can use." Style="{StaticResource SubtleText}" Margin="0,0,0,12" />
+                    <ItemsControl ItemsSource="{Binding QuickActions}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:QuickAction}">
+                                <Button Style="{StaticResource SecondaryButton}" Width="210" Height="68" Margin="0,0,10,10" Padding="14,0"
+                                        HorizontalContentAlignment="Left" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Title}"
+                                        Command="{Binding DataContext.OpenModuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding Key}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource IconText}" FontSize="20" Margin="0,0,12,0" />
+                                        <StackPanel VerticalAlignment="Center" Width="150">
+                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Description}" FontWeight="Normal" FontSize="12" Foreground="{DynamicResource App.TextMuted}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

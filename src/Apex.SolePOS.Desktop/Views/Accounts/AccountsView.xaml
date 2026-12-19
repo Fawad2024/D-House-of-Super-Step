@@ -1,0 +1,47 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.AccountsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:views="clr-namespace:Apex.SolePOS.Desktop.Views"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:AccountsViewModel}">
+    <Grid Margin="20,8,20,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <controls:MessageBanners />
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}" Margin="0,4,0,0">
+            <TabItem Header="Reports" Visibility="{Binding CanSeeFigures, Converter={StaticResource BoolToVisibility}}">
+                <views:FinancialReportsTab DataContext="{Binding Reports}" />
+            </TabItem>
+            <TabItem Header="Books" Visibility="{Binding CanSeeFigures, Converter={StaticResource BoolToVisibility}}">
+                <views:FinancialReportsTab DataContext="{Binding Books}" />
+            </TabItem>
+            <TabItem Header="Vouchers" Visibility="{Binding CanSeeFigures, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource LinkButton}" Content="Record the owner's capital or drawings" HorizontalAlignment="Left" Margin="0,6,0,0"
+                            Command="{Binding OpenOwnerMoneyCommand}" Visibility="{Binding CanUseOwnerMoney, Converter={StaticResource BoolToVisibility}}" />
+                    <views:VouchersTab DataContext="{Binding Vouchers}" />
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Customers" Visibility="{Binding CanSeeCustomers, Converter={StaticResource BoolToVisibility}}">
+                <views:CustomerAccountsTab DataContext="{Binding Customers}" />
+            </TabItem>
+            <TabItem Header="Gift cards" Visibility="{Binding CanSeeCustomers, Converter={StaticResource BoolToVisibility}}">
+                <views:GiftCardsTab DataContext="{Binding GiftCards}" />
+            </TabItem>
+            <TabItem Header="Banks" Visibility="{Binding CanSeeFigures, Converter={StaticResource BoolToVisibility}}">
+                <views:BanksTab DataContext="{Binding Banks}" />
+            </TabItem>
+            <TabItem Header="Chart of accounts" Visibility="{Binding CanSeeFigures, Converter={StaticResource BoolToVisibility}}">
+                <views:ChartOfAccountsTab DataContext="{Binding Chart}" />
+            </TabItem>
+            <TabItem Header="Closing" Visibility="{Binding CanSeeFigures, Converter={StaticResource BoolToVisibility}}">
+                <views:ClosingTab DataContext="{Binding Closing}" />
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

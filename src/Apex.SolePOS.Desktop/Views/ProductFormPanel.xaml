@@ -1,0 +1,172 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.ProductFormPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:ProductFormViewModel}">
+    <!-- Add or change an article (used on the Products page and, for a new article, on the purchase screen). -->
+    <Grid>
+    <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel>
+        <TextBlock Text="{Binding Heading}" Style="{StaticResource SectionTitleText}" FontSize="18" />
+        <controls:MessageBanners />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <Grid Margin="0,0,6,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="380" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" MinWidth="360" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Text="Article" Style="{StaticResource SectionTitleText}" />
+                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Article number *"
+                                            controls:Ui.Hint="As printed on the box, e.g. 1056 or LAD-001. Leading zeros are kept (00125 is not 125).">
+                        <TextBox Text="{Binding ArticleNumber, UpdateSourceTrigger=PropertyChanged}" FontSize="16" FontWeight="SemiBold" controls:Ui.FocusOnLoad="True"
+                                 AutomationProperties.Name="Article number" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Product name *">
+                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Placeholder="e.g. Ladies Formal Heel" AutomationProperties.Name="Product name" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Category *">
+                        <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" DisplayMemberPath="Name" AutomationProperties.Name="Category" />
+                    </HeaderedContentControl>
+                    <UniformGrid Columns="2">
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Purchase cost (Rs) *" Margin="0,0,8,12"
+                                                Visibility="{Binding CanSeeCost, Converter={StaticResource BoolToVisibility}}"
+                                                controls:Ui.Hint="What the shop pays per pair">
+                            <TextBox Text="{Binding PurchaseCost, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Purchase cost" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Retail price (Rs) *" controls:Ui.Hint="Price on the shelf">
+                            <TextBox Text="{Binding RetailPrice, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Retail price" />
+                        </HeaderedContentControl>
+                    </UniformGrid>
+
+                    <ToggleButton Style="{StaticResource SubtleToggleButton}" IsChecked="{Binding ShowMoreDetails}" HorizontalAlignment="Left" Margin="0,4,0,8"
+                                  controls:Ui.Glyph="{x:Static controls:Icons.ChevronDown}" Content="More details (brand, supplier, wholesale and lowest price…)"
+                                  AutomationProperties.Name="Show more details" />
+                    <StackPanel Visibility="{Binding ShowMoreDetails, Converter={StaticResource BoolToVisibility}}">
+                        <UniformGrid Columns="2">
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Brand" Margin="0,0,8,12">
+                                <ComboBox IsEditable="True" ItemsSource="{Binding Brands}" Text="{Binding Brand, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Brand" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Gender">
+                                <ComboBox ItemsSource="{Binding Genders}" SelectedItem="{Binding Gender}" DisplayMemberPath="Text" AutomationProperties.Name="Gender" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Supplier" Margin="0,0,8,12">
+                                <ComboBox IsEditable="True" ItemsSource="{Binding Suppliers}" Text="{Binding Supplier, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Supplier" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Supplier's article number">
+                                <TextBox Text="{Binding SupplierReference, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Supplier article number" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Material" Margin="0,0,8,12">
+                                <ComboBox IsEditable="True" ItemsSource="{Binding Materials}" Text="{Binding Material, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Material" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Season">
+                                <ComboBox IsEditable="True" ItemsSource="{Binding Seasons}" Text="{Binding Season, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Season" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Collection" Margin="0,0,8,12">
+                                <ComboBox IsEditable="True" ItemsSource="{Binding Collections}" Text="{Binding Collection, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Collection" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Reorder level (pairs)" controls:Ui.Hint="Shown as low stock at or below this; default 1">
+                                <TextBox Text="{Binding ReorderLevel, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Reorder level" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Wholesale price (Rs)" Margin="0,0,8,12">
+                                <TextBox Text="{Binding WholesalePrice, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Wholesale price" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Lowest selling price (Rs)" controls:Ui.Hint="Discounts cannot go below this">
+                                <TextBox Text="{Binding MinimumPrice, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Lowest selling price" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Counted in" Margin="0,0,8,12">
+                                <ComboBox ItemsSource="{Binding Units}" SelectedItem="{Binding Unit}" DisplayMemberPath="Text" AutomationProperties.Name="Counted in" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Maximum stock per size" controls:Ui.Hint="More than this shows as overstock; empty for no limit">
+                                <TextBox Text="{Binding MaximumStock, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Maximum stock per size" />
+                            </HeaderedContentControl>
+                        </UniformGrid>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Notes">
+                            <TextBox Style="{StaticResource MultiLineTextBox}" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MinHeight="60" AutomationProperties.Name="Notes" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Grid.Column="2">
+                <!-- Sizes and colours of a new article -->
+                <Border Style="{StaticResource Card}" Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="Sizes and colours" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Text="Every colour is made in every size. You can add more sizes or colours later on the article's page." />
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Size system">
+                            <ComboBox ItemsSource="{Binding SizeSystems}" SelectedItem="{Binding SelectedSizeSystem}" DisplayMemberPath="Text" AutomationProperties.Name="Size system" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Colours" controls:Ui.Hint="Separate with commas, e.g. Black, Beige">
+                            <TextBox Text="{Binding Colours, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Colours" />
+                        </HeaderedContentControl>
+                        <StackPanel Visibility="{Binding UsesSizes, Converter={StaticResource BoolToVisibility}}">
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Sizes" Margin="0,0,0,6"
+                                                    controls:Ui.Hint="A range like 36-41 or a list like 36, 37, 37.5. Labels such as S, M, L also work.">
+                                <TextBox Text="{Binding Sizes, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Sizes" />
+                            </HeaderedContentControl>
+                            <CheckBox Content="Include half sizes in ranges (36, 36.5, 37…)" IsChecked="{Binding HalfSizes}" Margin="0,0,0,12" />
+                        </StackPanel>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Widths (optional)" controls:Ui.Hint="Only if the article comes in widths, e.g. Regular, Wide">
+                            <TextBox Text="{Binding Widths, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Widths" />
+                        </HeaderedContentControl>
+                        <Border Style="{StaticResource InfoBanner}" Margin="0">
+                            <TextBlock Text="{Binding PlanSummary}" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Photos of a new article -->
+                <Border Style="{StaticResource Card}" Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Add photos" Style="{StaticResource SecondaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Add}"
+                                    Command="{Binding AddPhotosCommand}" ToolTip="PNG or JPEG; they are made smaller automatically" />
+                            <TextBlock Text="Photos (optional)" Style="{StaticResource SectionTitleText}" VerticalAlignment="Center" Margin="0" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Photos}" Margin="0,10,0,0" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Width="84" Height="84" Margin="0,0,8,8">
+                                        <Border CornerRadius="6" ClipToBounds="True" Background="{DynamicResource App.SurfaceAlt}">
+                                            <Image Source="{Binding Preview}" Stretch="UniformToFill" />
+                                        </Border>
+                                        <Button Style="{StaticResource IconButton}" controls:Ui.Glyph="{x:Static controls:Icons.Close}" Width="26" Height="26" MinWidth="26" MinHeight="26"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource App.Surface}"
+                                                Command="{Binding DataContext.RemovePhotoCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                ToolTip="Remove this photo" AutomationProperties.Name="Remove photo" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource InfoBanner}" Visibility="{Binding IsNew, Converter={StaticResource InverseBoolToVisibility}}">
+                    <TextBlock TextWrapping="Wrap"
+                               Text="A new retail price or cost here applies to every size and colour that still has the old one. Sizes with their own price keep it. Sizes, colours, barcodes and photos are changed on the article's page." />
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
+        <Button Content="{Binding SaveText}" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}" Command="{Binding SaveCommand}" IsDefault="True" />
+        <Button Content="Cancel" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" Command="{Binding CancelCommand}" />
+    </StackPanel>
+    </Grid>
+</UserControl>

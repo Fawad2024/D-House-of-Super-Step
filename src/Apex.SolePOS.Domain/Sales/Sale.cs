@@ -1,0 +1,313 @@
+using Apex.SolePOS.Domain.Common;
+
+namespace Apex.SolePOS.Domain.Sales;
+
+public enum PaymentKind
+{
+    Cash = 0,
+    Card = 1,
+    BankTransfer = 2,
+    MobileWallet = 3,
+    GiftCard = 4,
+    StoreCredit = 5,
+    CustomerAccount = 6,
+
+    /// <summary>The value of items returned in an exchange, paying for the new items (never offered at the till).</summary>
+    ExchangeCredit = 7,
+}
+
+/// <summary>Which price list a sale uses.</summary>
+public enum SalePriceLevel
+{
+    Retail = 0,
+
+    /// <summary>The article's wholesale price (the retail price where none is set).</summary>
+    Wholesale = 1,
+}
+
+/// <summary>
+/// A sale at a counter. Built as a draft (lines and payments), then posted once with an invoice number. Posting
+/// moves stock and money in the same transaction. <see cref="IdempotencyKey"/> is created by the till when the
+/// cashier starts the sale; the database refuses a second sale with the same key, so a double click or a retry after
+/// a network hiccup can never record the sale twice.
+/// </summary>
+public sealed class Sale : PostableDocument
+{
+    private readonly List<SaleLine> _lines = [];
+    private readonly List<SalePayment> _payments = [];
+
+    private Sale()
+    {
+    }
+
+    public Sale(Guid branchId, Guid warehouseId, Guid? counterId, Guid? cashierShiftId, Guid cashierUserId, Guid idempotencyKey, DateOnly businessDate)
+        : base(branchId)
+    {
+        WarehouseId = Check.Id(warehouseId, "warehouse");
+        CounterId = Check.OptionalId(counterId);
+        CashierShiftId = Check.OptionalId(cashierShiftId);
+        CashierUserId = Check.Id(cashierUserId, "cashier");
+        IdempotencyKey = Check.Id(idempotencyKey, "sale key");
+        BusinessDate = businessDate;
+    }
+
+    public Guid WarehouseId { get; private set; }
+    public Guid? CounterId { get; private set; }
+    public Guid? CashierShiftId { get; private set; }
+    public Guid CashierUserId { get; private set; }
+    public Guid? CustomerId { get; private set; }
+    public Guid? SalespersonEmployeeId { get; private set; }
+    public Guid IdempotencyKey { get; private set; }
+
+    /// <summary>The shop's business date (Pakistan time).</summary>
+    public DateOnly BusinessDate { get; private set; }
+    public Guid? PromotionId { get; private set; }
+    public Guid? CouponId { get; private set; }
+    public SalePriceLevel PriceLevel { get; private set; }
+
+    /// <summary>The manager approval of a discount above the cashier's limit (null when none was needed).</summary>
+    public Guid? DiscountApprovalId { get; private set; }
+
+    public decimal Subtotal { get; private set; }
+    public decimal LineDiscountTotal { get; private set; }
+
+    /// <summary>Discount on the whole bill, spread over the lines in proportion to their value (<see cref="SaleLine.BillDiscountShare"/>).</summary>
+    public decimal BillDiscount { get; private set; }
+    public decimal TaxTotal { get; private set; }
+
+    /// <summary>Rounding of the bill to a whole rupee (may be negative).</summary>
+    public decimal RoundingAdjustment { get; private set; }
+    public decimal GrandTotal { get; private set; }
+    public decimal AmountPaid { get; private set; }
+    public decimal ChangeGiven { get; private set; }
+
+    public IReadOnlyList<SaleLine> Lines => _lines;
+    public IReadOnlyList<SalePayment> Payments => _payments;
+
+    public void SetCustomer(Guid? customerId)
+    {
+        EnsureDraft();
+        CustomerId = Check.OptionalId(customerId);
+    }
+
+    public void SetSalesperson(Guid? employeeId)
+    {
+        EnsureDraft();
+        SalespersonEmployeeId = Check.OptionalId(employeeId);
+    }
+
+    public void SetPriceLevel(SalePriceLevel level)
+    {
+        EnsureDraft();
+        PriceLevel = Check.Defined(level, "price list");
+    }
+
+    public void SetDiscountApproval(Guid? approvalId)
+    {
+        EnsureDraft();
+        DiscountApprovalId = Check.OptionalId(approvalId);
+    }
+
+    /// <summary>All discounts of the bill: on the items and on the whole bill.</summary>
+    public decimal TotalDiscount => LineDiscountTotal + BillDiscount;
+
+    public void ApplyPromotion(Guid? promotionId, Guid? couponId)
+    {
+        EnsureDraft();
+        PromotionId = Check.OptionalId(promotionId);
+        CouponId = Check.OptionalId(couponId);
+    }
+
+    public SaleLine AddLine(Guid productVariantId, int quantity, decimal unitPrice, decimal lineDiscount, decimal taxRatePercent, decimal unitCost)
+    {
+        EnsureDraft();
+        var line = new SaleLine(Id, _lines.Count + 1, productVariantId, quantity, unitPrice, lineDiscount, taxRatePercent, unitCost);
+        _lines.Add(line);
+        Recalculate();
+        return line;
+    }
+
+    public void SetBillDiscount(decimal discount, decimal roundingAdjustment)
+    {
+        EnsureDraft();
+        var amount = Check.Amount(discount, "Bill discount");
+        if (amount > _lines.Sum(l => l.GrossAmount - l.DiscountAmount))
+        {
+            throw new DomainException("The discount cannot be more than the bill.");
+        }
+
+        BillDiscount = amount;
+        RoundingAdjustment = Check.SignedAmount(roundingAdjustment, "Rounding");
+        Recalculate();
+    }
+
+    public SalePayment AddPayment(PaymentKind kind, decimal amount, Guid? paymentMethodId, Guid? giftCardId, string? reference)
+    {
+        EnsureDraft();
+        var payment = new SalePayment(Id, _payments.Count + 1, kind, amount, paymentMethodId, giftCardId, reference);
+        _payments.Add(payment);
+        Recalculate();
+        return payment;
+    }
+
+    private void Recalculate()
+    {
+        // The bill discount is spread over the lines (rounded to the paisa, the parts add up exactly), so the tax and
+        // the sales value of each line are after every discount.
+        var weights = _lines.Select(l => l.GrossAmount - l.DiscountAmount).ToList();
+        var shares = BillDiscount > 0 && weights.Sum() > 0 ? Money.Allocate(BillDiscount, weights) : new decimal[_lines.Count];
+        for (var i = 0; i < _lines.Count; i++)
+        {
+            _lines[i].ShareBillDiscount(shares[i]);
+        }
+
+        Subtotal = _lines.Sum(l => l.GrossAmount);
+        LineDiscountTotal = _lines.Sum(l => l.DiscountAmount);
+        TaxTotal = _lines.Sum(l => l.TaxAmount);
+        GrandTotal = _lines.Sum(l => l.NetAmount) + RoundingAdjustment;
+        AmountPaid = _payments.Sum(p => p.Amount);
+        var cashPaid = _payments.Where(p => p.Kind == PaymentKind.Cash).Sum(p => p.Amount);
+        ChangeGiven = Math.Min(Math.Max(AmountPaid - GrandTotal, 0), cashPaid);
+    }
+
+    protected override void ValidateForPosting()
+    {
+        if (_lines.Count == 0)
+        {
+            throw new DomainException("Add at least one item to the sale.");
+        }
+
+        if (GrandTotal < 0)
+        {
+            throw new DomainException("The discount cannot be more than the bill.");
+        }
+
+        if (AmountPaid - ChangeGiven != GrandTotal)
+        {
+            throw new DomainException("The payments do not cover the bill. Only cash can be given back as change.");
+        }
+    }
+}
+
+/// <summary>One item sold. Amounts are stored, not recomputed, so a reprinted receipt always shows the original figures.</summary>
+public sealed class SaleLine : DocumentLine
+{
+    private SaleLine()
+    {
+    }
+
+    internal SaleLine(Guid saleId, int lineNumber, Guid productVariantId, int quantity, decimal unitPrice, decimal discountAmount, decimal taxRatePercent, decimal unitCost)
+    {
+        SaleId = saleId;
+        LineNumber = lineNumber;
+        ProductVariantId = Check.Id(productVariantId, "product variant");
+        Quantity = Check.PositiveQuantity(quantity, "Quantity");
+        UnitPrice = Check.Amount(unitPrice, "Price");
+        GrossAmount = Money.Round(Quantity * UnitPrice);
+        DiscountAmount = Check.Amount(discountAmount, "Discount");
+        if (DiscountAmount > GrossAmount)
+        {
+            throw new DomainException("A discount cannot be more than the price.");
+        }
+
+        TaxRatePercent = Check.Percent(taxRatePercent, "Tax rate");
+        UnitCost = Check.UnitCost(unitCost, "Unit cost");
+        ShareBillDiscount(0);
+    }
+
+    public Guid SaleId { get; private set; }
+    public Guid ProductVariantId { get; private set; }
+    public int Quantity { get; private set; }
+    public decimal UnitPrice { get; private set; }
+    public decimal GrossAmount { get; private set; }
+    public decimal DiscountAmount { get; private set; }
+
+    /// <summary>This line's part of the discount on the whole bill.</summary>
+    public decimal BillDiscountShare { get; private set; }
+    public decimal TaxRatePercent { get; private set; }
+    public decimal TaxAmount { get; private set; }
+    /// <summary>What the customer pays for the line: gross amount less its own discount and its part of the bill discount.</summary>
+    public decimal NetAmount { get; private set; }
+
+    /// <summary>Average cost per piece when sold, for profit reports.</summary>
+    public decimal UnitCost { get; private set; }
+
+    internal void ShareBillDiscount(decimal share)
+    {
+        BillDiscountShare = Check.Amount(share, "Bill discount");
+        NetAmount = GrossAmount - DiscountAmount - BillDiscountShare;
+        if (NetAmount < 0)
+        {
+            throw new DomainException("A discount cannot be more than the price.");
+        }
+
+        // Prices include tax: the tax part of the net amount.
+        TaxAmount = Money.Round(NetAmount * TaxRatePercent / (100 + TaxRatePercent));
+    }
+}
+
+/// <summary>A payment of a sale (cash, card, wallet, gift card…). Part of the sale: locked once the sale is posted.</summary>
+public sealed class SalePayment : DocumentLine
+{
+    public const int ReferenceMaxLength = 100;
+
+    private SalePayment()
+    {
+    }
+
+    internal SalePayment(Guid saleId, int lineNumber, PaymentKind kind, decimal amount, Guid? paymentMethodId, Guid? giftCardId, string? reference)
+    {
+        SaleId = saleId;
+        LineNumber = lineNumber;
+        Kind = Check.Defined(kind, "payment type");
+        Amount = Check.PositiveAmount(amount, "Payment");
+        PaymentMethodId = Check.OptionalId(paymentMethodId);
+        GiftCardId = Check.OptionalId(giftCardId);
+        Reference = Check.Optional(reference, ReferenceMaxLength, "Reference");
+        if (Kind == PaymentKind.Card && LooksLikeCardNumber(Reference))
+        {
+            throw new DomainException("Do not type the card number. Type only the slip or approval number from the card machine.");
+        }
+
+        if (Kind == PaymentKind.GiftCard && GiftCardId is null)
+        {
+            throw new DomainException("Choose the gift card.");
+        }
+    }
+
+    public Guid SaleId { get; private set; }
+    public PaymentKind Kind { get; private set; }
+    public Guid? PaymentMethodId { get; private set; }
+    public Guid? GiftCardId { get; private set; }
+    public decimal Amount { get; private set; }
+
+    /// <summary>Card slip, transfer or wallet transaction number (never a card number).</summary>
+    public string? Reference { get; private set; }
+
+    /// <summary>True when <paramref name="text"/> holds 12 or more digits in a row (spaces and dashes ignored): a full card number is never stored.</summary>
+    public static bool LooksLikeCardNumber(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return false;
+        }
+
+        var run = 0;
+        foreach (var c in text)
+        {
+            if (char.IsAsciiDigit(c))
+            {
+                if (++run >= 12)
+                {
+                    return true;
+                }
+            }
+            else if (c is not (' ' or '-'))
+            {
+                run = 0;
+            }
+        }
+
+        return false;
+    }
+}

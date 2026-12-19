@@ -1,0 +1,317 @@
+<Window x:Class="Apex.SolePOS.Desktop.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+        xmlns:views="clr-namespace:Apex.SolePOS.Desktop.Views"
+        xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MainViewModel}"
+        Style="{StaticResource AppWindowStyle}"
+        Title="{Binding ApplicationName}"
+        Width="1280" Height="760" MinWidth="1000" MinHeight="620"
+        WindowStartupLocation="CenterScreen" WindowState="Maximized" Icon="pack://application:,,,/Assets/app.ico">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><views:DashboardView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PointOfSaleViewModel}"><views:PointOfSaleView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SalesHistoryViewModel}"><views:SalesHistoryView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ReturnsViewModel}"><views:ReturnsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CashViewModel}"><views:CashView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ExpensesViewModel}"><views:ExpensesView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AccountsViewModel}"><views:AccountsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:UsersViewModel}"><views:UsersView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ProductsViewModel}"><views:ProductsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CategoriesViewModel}"><views:CategoriesView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:BackupViewModel}"><views:BackupView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AuditLogViewModel}"><views:AuditLogView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:StockViewModel}"><views:StockView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:StockAdjustmentsViewModel}"><views:StockAdjustmentsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:StockTransfersViewModel}"><views:StockTransfersView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PurchasesViewModel}"><views:PurchasesView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SuppliersViewModel}"><views:SuppliersView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:StockCountsViewModel}"><views:StockCountsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ChangePasswordViewModel}"><views:ChangePasswordView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:HelpViewModel}"><views:HelpView /></DataTemplate>
+    </Window.Resources>
+
+    <!-- Keyboard shortcuts (listed on the Help page: Services/KeyboardShortcuts.cs). -->
+    <Window.InputBindings>
+        <KeyBinding Modifiers="Control" Key="D1" Command="{Binding OpenByNumberCommand}" CommandParameter="1" />
+        <KeyBinding Modifiers="Control" Key="D2" Command="{Binding OpenByNumberCommand}" CommandParameter="2" />
+        <KeyBinding Modifiers="Control" Key="D3" Command="{Binding OpenByNumberCommand}" CommandParameter="3" />
+        <KeyBinding Modifiers="Control" Key="D4" Command="{Binding OpenByNumberCommand}" CommandParameter="4" />
+        <KeyBinding Modifiers="Control" Key="D5" Command="{Binding OpenByNumberCommand}" CommandParameter="5" />
+        <KeyBinding Modifiers="Control" Key="D6" Command="{Binding OpenByNumberCommand}" CommandParameter="6" />
+        <KeyBinding Modifiers="Control" Key="D7" Command="{Binding OpenByNumberCommand}" CommandParameter="7" />
+        <KeyBinding Modifiers="Control" Key="D8" Command="{Binding OpenByNumberCommand}" CommandParameter="8" />
+        <KeyBinding Modifiers="Control" Key="D9" Command="{Binding OpenByNumberCommand}" CommandParameter="9" />
+        <KeyBinding Key="F1" Command="{Binding OpenHelpCommand}" />
+        <KeyBinding Key="F5" Command="{Binding RefreshPageCommand}" />
+        <KeyBinding Key="F3" Command="{Binding FindArticleCommand}" />
+        <KeyBinding Modifiers="Control+Shift" Key="M" Command="{Binding ToggleModeCommand}" />
+        <KeyBinding Modifiers="Control+Shift" Key="T" Command="{Binding ToggleThemeCommand}" />
+        <KeyBinding Modifiers="Control+Shift" Key="P" Command="{Binding OpenChangePasswordCommand}" />
+        <KeyBinding Modifiers="Control+Shift" Key="L" Command="{Binding LogoutCommand}" />
+        <KeyBinding Modifiers="Control" Key="L" Command="{Binding LockScreenCommand}" />
+    </Window.InputBindings>
+    <Window.CommandBindings>
+        <CommandBinding Command="Find" Executed="OnFind" />
+    </Window.CommandBindings>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <!-- While the screen is locked, everything behind the lock is disabled (no keyboard focus can reach it). -->
+        <Grid IsEnabled="{Binding IsUnlocked}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="248" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Sidebar -->
+            <Grid Background="{DynamicResource Sidebar.Background}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Margin="16,18,16,12">
+                    <!-- Official logo on its own cream background, scaled only. -->
+                    <Border Width="84" Height="84" CornerRadius="42" Background="{DynamicResource Brand.LogoBackground}" HorizontalAlignment="Center">
+                        <Image Source="{DynamicResource BusinessLogoImage}" Width="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                               AutomationProperties.Name="D House of Super Steps logo" />
+                    </Border>
+                    <TextBlock Text="{Binding BusinessName}" Style="{StaticResource BusinessNameText}" FontSize="15" Foreground="{DynamicResource Sidebar.Text}"
+                               TextAlignment="Center" Margin="0,10,0,2" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                                Visibility="{Binding BranchName, Converter={StaticResource TextToVisibility}}">
+                        <TextBlock Text="{x:Static controls:Icons.MapPin}" Style="{StaticResource IconText}" FontSize="11" Foreground="{DynamicResource Sidebar.TextMuted}" Margin="0,0,5,0" />
+                        <TextBlock Text="{Binding BranchName}" FontSize="12" Foreground="{DynamicResource Sidebar.TextMuted}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Menu mode: only for roles allowed to use the advanced menu. -->
+                <Border Grid.Row="1" Margin="16,0,16,10" Padding="3" CornerRadius="7" Background="{DynamicResource Sidebar.Hover}"
+                        Visibility="{Binding CanSwitchMode, Converter={StaticResource BoolToVisibility}}"
+                        IsEnabled="{Binding IsNavigationEnabled}">
+                    <UniformGrid Columns="2" AutomationProperties.Name="Menu mode">
+                        <RadioButton Content="Simple" GroupName="MenuMode" Style="{StaticResource SegmentButton}" IsChecked="{Binding IsSimpleMode}"
+                                     ToolTip="Simple menu: only the daily shop tasks (Ctrl+Shift+M)" AutomationProperties.Name="Simple menu" />
+                        <RadioButton Content="Advanced" GroupName="MenuMode" Style="{StaticResource SegmentButton}" IsChecked="{Binding IsAdvancedMode}"
+                                     ToolTip="Advanced menu: every module you are allowed to use (Ctrl+Shift+M)" AutomationProperties.Name="Advanced menu" />
+                    </UniformGrid>
+                </Border>
+
+                <ListBox Grid.Row="2" x:Name="Menu" Style="{StaticResource NavListBox}"
+                         ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNavItem}" IsEnabled="{Binding IsNavigationEnabled}"
+                         AutomationProperties.Name="Main menu">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource NavItem}">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                            <Setter Property="IsEnabled" Value="{Binding IsAvailable}" />
+                            <Setter Property="ToolTip" Value="{Binding ToolTipText}" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:NavItemViewModel}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource IconText}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <Border Grid.Column="2" Style="{StaticResource SoonBadge}" Margin="6,0,0,0"
+                                        Visibility="{Binding IsAvailable, Converter={StaticResource InverseBoolToVisibility}}">
+                                    <TextBlock Text="Soon" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <TextBlock Grid.Row="3" Text="{Binding PoweredBy}" Foreground="{DynamicResource Sidebar.TextMuted}" FontSize="11.5"
+                           HorizontalAlignment="Center" Margin="0,8,0,10" />
+            </Grid>
+
+            <!-- Header and page -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Border Background="{DynamicResource App.Surface}" BorderBrush="{DynamicResource App.Border}" BorderThickness="0,0,0,1" Padding="28,12,16,12">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource IconButton}" controls:Ui.Glyph="{Binding ThemeGlyph}" Command="{Binding ToggleThemeCommand}"
+                                    ToolTip="{Binding ThemeToolTip}" AutomationProperties.Name="Switch theme" />
+                            <Button Style="{StaticResource IconButton}" controls:Ui.Glyph="{x:Static controls:Icons.Help}" Command="{Binding OpenHelpCommand}"
+                                    ToolTip="Help and Support (F1)" AutomationProperties.Name="Help and Support" Margin="4,0,8,0" />
+                            <ToggleButton x:Name="AccountButton" Style="{StaticResource SubtleToggleButton}" IsChecked="{Binding IsAccountMenuOpen}"
+                                          IsHitTestVisible="{Binding IsOpen, ElementName=AccountPopup, Converter={StaticResource InverseBool}}"
+                                          ToolTip="Your account" AutomationProperties.Name="Account menu">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource Brand.Primary}">
+                                        <TextBlock Text="{Binding UserInitials}" Foreground="{DynamicResource App.TextOnPrimary}" FontWeight="SemiBold" FontSize="13"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Margin="10,0,8,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding UserDisplayName}" FontWeight="SemiBold" FontSize="13.5" />
+                                        <TextBlock Text="{Binding RoleName}" Style="{StaticResource CaptionText}" FontSize="12" />
+                                    </StackPanel>
+                                    <TextBlock Text="{x:Static controls:Icons.ChevronDown}" Style="{StaticResource IconText}" FontSize="10" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <Popup x:Name="AccountPopup" PlacementTarget="{Binding ElementName=AccountButton}" Placement="Bottom" StaysOpen="False"
+                                   AllowsTransparency="True" PopupAnimation="None" IsOpen="{Binding IsAccountMenuOpen}" HorizontalOffset="-80">
+                                <Border Style="{StaticResource PopupPanel}">
+                                    <StackPanel>
+                                        <StackPanel Margin="10,8,10,10">
+                                            <TextBlock Text="{Binding UserDisplayName}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding StatusBar.UserText}" Style="{StaticResource CaptionText}" />
+                                        </StackPanel>
+                                        <Separator Margin="0,0,0,4" />
+                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{x:Static controls:Icons.Lock}" Content="Change password"
+                                                Command="{Binding OpenChangePasswordCommand}" ToolTip="Ctrl+Shift+P" />
+                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{x:Static controls:Icons.Help}" Content="Help and Support"
+                                                Command="{Binding OpenHelpCommand}" ToolTip="F1" />
+                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{Binding ThemeGlyph}" Content="Switch theme"
+                                                Command="{Binding ToggleThemeCommand}" ToolTip="Ctrl+Shift+T" />
+                                        <Separator Margin="0,4" />
+                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{x:Static controls:Icons.Lock}" Content="Lock screen"
+                                                Command="{Binding LockScreenCommand}" ToolTip="Ctrl+L. Your open work stays; enter your password to continue." />
+                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{x:Static controls:Icons.SignOut}" Content="Sign out"
+                                                Command="{Binding LogoutCommand}" ToolTip="Ctrl+Shift+L" />
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="{Binding CurrentPage.Title}" Style="{StaticResource PageTitleText}" />
+                            <TextBlock Text="{Binding CurrentPage.Subtitle}" Style="{StaticResource SubtleText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                       Visibility="{Binding CurrentPage.Subtitle, Converter={StaticResource TextToVisibility}}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <ProgressBar Style="{StaticResource LoadingBar}" VerticalAlignment="Bottom"
+                             Visibility="{Binding CurrentPage.IsBusy, Converter={StaticResource BoolToVisibility}}" />
+
+                <DockPanel Grid.Row="1">
+                    <controls:MessageBanners DockPanel.Dock="Top" Margin="28,12,28,0" />
+                    <ContentControl x:Name="PageHost" Content="{Binding CurrentPage}" Focusable="False" />
+                </DockPanel>
+            </Grid>
+        </Grid>
+
+        <!-- Status bar -->
+        <Border Grid.Row="1" Background="{DynamicResource App.SurfaceAlt}" BorderBrush="{DynamicResource App.Border}" BorderThickness="0,1,0,0"
+                IsEnabled="{Binding IsUnlocked}" Padding="12,3" DataContext="{Binding StatusBar}" TextElement.FontSize="12.5" TextElement.Foreground="{DynamicResource App.TextMuted}">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,20,0" ToolTip="Signed-in user">
+                    <TextBlock Text="{x:Static controls:Icons.Contact}" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding UserText}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,20,0" ToolTip="Shop branch">
+                    <TextBlock Text="{x:Static controls:Icons.MapPin}" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding BranchText}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" ToolTip="Checked every minute. The data is stored on this computer and works without internet.">
+                    <Ellipse x:Name="DatabaseDot" Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{DynamicResource Status.Success}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsDatabaseOnline}" Value="False">
+                                        <Setter Property="Fill" Value="{DynamicResource Status.Error}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding DatabaseText}" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <TextBlock DockPanel.Dock="Right" Text="{Binding VersionText}" VerticalAlignment="Center" Margin="20,0,4,0" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="20,0,0,0">
+                    <TextBlock Text="{x:Static controls:Icons.Clock}" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding DateTimeText}" VerticalAlignment="Center" />
+                </StackPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource StatusBarButton}" Command="{Binding OpenBackupCommand}"
+                        Visibility="{Binding CanOpenBackup, Converter={StaticResource BoolToVisibility}}" ToolTip="{Binding BackupToolTip}"
+                        AutomationProperties.Name="Last backup">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="BackupIcon" FontSize="12" Margin="0,0,6,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                    <Setter Property="Text" Value="{x:Static controls:Icons.Save}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsBackupOverdue}" Value="True">
+                                            <Setter Property="Text" Value="{x:Static controls:Icons.Warning}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource Status.WarningText}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding BackupText}" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsBackupOverdue}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource Status.WarningText}" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Button>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding BackupText}" VerticalAlignment="Center" ToolTip="{Binding BackupToolTip}"
+                           Visibility="{Binding CanOpenBackup, Converter={StaticResource InverseBoolToVisibility}}" />
+            </DockPanel>
+        </Border>
+
+        <!-- Screen lock: covers everything (open work stays underneath, unseen) until the same person unlocks. -->
+        <Grid Grid.RowSpan="2" Panel.ZIndex="10" Background="{DynamicResource App.Background}"
+              Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}" KeyboardNavigation.TabNavigation="Cycle">
+            <Border Style="{StaticResource Card}" Width="430" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32,28">
+                <StackPanel>
+                    <TextBlock Text="{x:Static controls:Icons.Lock}" Style="{StaticResource IconText}" FontSize="34" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource Brand.Primary}" />
+                    <TextBlock Text="Screen locked" Style="{StaticResource PageTitleText}" HorizontalAlignment="Center" Margin="0,12,0,4" />
+                    <TextBlock Text="{Binding LockedUserText}" Style="{StaticResource SubtleText}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding UnlockPrompt}" Margin="0,20,0,8" />
+                    <PasswordBox x:Name="UnlockSecretBox" controls:PasswordHelper.Attach="True" controls:PasswordHelper.Password="{Binding UnlockSecret}"
+                                 AutomationProperties.Name="Password or PIN to unlock the screen">
+                        <PasswordBox.InputBindings>
+                            <KeyBinding Key="Return" Command="{Binding UnlockCommand}" />
+                        </PasswordBox.InputBindings>
+                    </PasswordBox>
+                    <Border Style="{StaticResource ErrorBanner}" Margin="0,10,0,0" Visibility="{Binding UnlockError, Converter={StaticResource TextToVisibility}}"
+                            AutomationProperties.LiveSetting="Assertive">
+                        <TextBlock Text="{Binding UnlockError}" TextWrapping="Wrap" />
+                    </Border>
+                    <Button Content="Unlock" Style="{StaticResource PrimaryButton}" Margin="0,14,0,0" Height="44" HorizontalAlignment="Stretch"
+                            controls:Ui.Glyph="{x:Static controls:Icons.Key}" Command="{Binding UnlockCommand}"
+                            IsEnabled="{Binding IsUnlocking, Converter={StaticResource InverseBool}}" />
+                    <WrapPanel Margin="0,14,0,0">
+                        <Button Content="{Binding UnlockSwitchText}" Style="{StaticResource LinkButton}" Margin="0,0,18,0" Command="{Binding ToggleUnlockMethodCommand}"
+                                Visibility="{Binding CanUnlockWithPin, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Sign out" Style="{StaticResource LinkButton}" Command="{Binding SignOutFromLockCommand}"
+                                ToolTip="Let someone else sign in on this computer" />
+                    </WrapPanel>
+                    <TextBlock Text="Too many wrong entries lock your account and sign you out." Style="{StaticResource CaptionText}" Margin="0,14,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

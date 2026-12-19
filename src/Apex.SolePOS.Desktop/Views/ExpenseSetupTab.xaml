@@ -1,0 +1,119 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.ExpenseSetupTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:ExpenseSetupViewModel}">
+    <UserControl.Resources>
+        <Style x:Key="Field" TargetType="HeaderedContentControl" BasedOn="{StaticResource FormField}">
+            <Setter Property="Margin" Value="0,0,10,8" />
+        </Style>
+    </UserControl.Resources>
+    <DockPanel Margin="0,10,0,0">
+        <controls:MessageBanners DockPanel.Dock="Top" />
+        <!-- The whole tab scrolls on a small screen, so the forms below the lists stay reachable. -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="0,0,4,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" MinWidth="330" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="3*" MinWidth="420" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Categories -->
+            <Border Style="{StaticResource Card}" Padding="14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="Expense categories" />
+                        <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8"
+                                   Text="Click a category to rename it, hide it from the form or choose who may see it. A category that was used is never deleted." />
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="New category" Command="{Binding NewCategoryCommand}" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding CategoryFormTitle}" />
+                        </DockPanel>
+                        <HeaderedContentControl Style="{StaticResource Field}" Header="Name">
+                            <TextBox Text="{Binding CategoryName, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Category name" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource Field}" Header="Who may see these expenses">
+                            <ComboBox ItemsSource="{Binding PrivacyChoices}" SelectedItem="{Binding Privacy}" AutomationProperties.Name="Who may see these expenses" />
+                        </HeaderedContentControl>
+                        <CheckBox Content="Offer it on the form" IsChecked="{Binding CategoryIsActive}" Margin="0,0,0,8" />
+                        <Button Style="{StaticResource PrimaryButton}" Content="Save category" HorizontalAlignment="Left" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                Command="{Binding SaveCategoryCommand}" />
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" Height="210" AutomationProperties.Name="Expense categories">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Category" Binding="{Binding Item.Name}" Width="*" MinWidth="140" />
+                            <DataGridTextColumn Header="Account" Binding="{Binding Item.Account}" Width="160" />
+                            <DataGridTextColumn Header="" Binding="{Binding StateText}" Width="95" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+
+            <!-- Regular expenses -->
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="Regular expenses" />
+                        <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8"
+                                   Text="Rent, internet, salaries and other costs that come again. The page reminds you when one is due. Nothing is recorded by itself, and each due date can be entered only once." />
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="New regular expense" Command="{Binding NewRegularCommand}" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding RegularFormTitle}" />
+                        </DockPanel>
+                        <WrapPanel>
+                            <HeaderedContentControl Style="{StaticResource Field}" Header="Category" Width="200">
+                                <ComboBox ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding RegularCategory}" AutomationProperties.Name="Category of the regular expense" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource Field}" Header="Description (optional)" Width="220">
+                                <TextBox Text="{Binding RegularDescription, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Description of the regular expense" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource Field}" Header="Usual amount (Rs)" Width="140">
+                                <TextBox Text="{Binding RegularAmountText, UpdateSourceTrigger=PropertyChanged}" MaxLength="14" AutomationProperties.Name="Usual amount" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource Field}" Header="Paid to (optional)" Width="180">
+                                <TextBox Text="{Binding RegularPayee, UpdateSourceTrigger=PropertyChanged}" MaxLength="150" AutomationProperties.Name="Regular expense paid to" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource Field}" Header="How often" Width="150">
+                                <ComboBox ItemsSource="{Binding Frequencies}" SelectedItem="{Binding Frequency}" AutomationProperties.Name="How often" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource Field}" Header="First due on" Width="140">
+                                <DatePicker SelectedDate="{Binding FirstDueDate}" AutomationProperties.Name="First due on" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource Field}" Header="Last date (optional)" Width="150">
+                                <DatePicker SelectedDate="{Binding EndDate}" AutomationProperties.Name="Last date" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource Field}" Header="Branch" Width="180">
+                                <ComboBox ItemsSource="{Binding Branches}" SelectedItem="{Binding RegularBranch}" AutomationProperties.Name="Branch of the regular expense" />
+                            </HeaderedContentControl>
+                        </WrapPanel>
+                        <CheckBox Content="Remind when it is due" IsChecked="{Binding RegularIsActive}" Margin="0,0,0,8" />
+                        <Button Style="{StaticResource PrimaryButton}" Content="Save regular expense" HorizontalAlignment="Left" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                Command="{Binding SaveRegularCommand}" />
+                    </StackPanel>
+                    <Grid>
+                        <DataGrid ItemsSource="{Binding Regular}" SelectedItem="{Binding SelectedRegular}" Height="210" AutomationProperties.Name="Regular expenses">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="What for" Binding="{Binding Item.Description}" Width="*" MinWidth="120" />
+                                <DataGridTextColumn Header="Category" Binding="{Binding Item.Category}" Width="130" />
+                                <DataGridTextColumn Header="Amount" Binding="{Binding AmountText}" Width="110" />
+                                <DataGridTextColumn Header="How often" Binding="{Binding FrequencyText}" Width="110" />
+                                <DataGridTextColumn Header="Next due" Binding="{Binding NextText}" Width="155" MinWidth="155" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <controls:EmptyState Glyph="{x:Static controls:Icons.Clock}" Heading="No regular expenses yet" Message="Add the rent, internet or salaries below."
+                                             Visibility="{Binding Regular.Count, Converter={StaticResource ZeroToVisibility}}" />
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

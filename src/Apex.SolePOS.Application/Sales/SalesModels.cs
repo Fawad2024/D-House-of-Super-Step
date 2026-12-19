@@ -1,0 +1,199 @@
+using Apex.SolePOS.Application.Services;
+using Apex.SolePOS.Domain.Sales;
+
+namespace Apex.SolePOS.Application.Sales;
+
+/// <summary>A way of paying offered at the till.</summary>
+public sealed record TillPaymentMethod(Guid Id, string Name, PaymentKind Kind, bool RequiresReference);
+
+/// <summary>
+/// What the till needs when it opens: where it sells from, the ways of paying, the shop's rules and what the signed-in
+/// cashier may do (the screen uses the flags only to show or hide buttons; the service checks every action again).
+/// </summary>
+public sealed record TillInfo(
+    string? CounterName,
+    Guid WarehouseId,
+    string WarehouseName,
+    IReadOnlyList<TillPaymentMethod> PaymentMethods,
+    SalesSettings Settings,
+    string? ReceiptPrinter,
+    bool CashDrawer)
+{
+    public bool CanDiscount { get; init; }
+    public bool CanApproveDiscounts { get; init; }
+    public bool CanHold { get; init; }
+    public bool CanResume { get; init; }
+    public bool CanCancelDraft { get; init; }
+    public bool CanReprint { get; init; }
+    public bool CanSetCreditLimit { get; init; }
+
+    /// <summary>The shop works in shifts but this computer is no counter: it can sell, and its cash is in no shift.</summary>
+    public bool OutsideShifts { get; init; }
+
+    /// <summary>The shift open on this counter (its number and cashier); null when none is open.</summary>
+    public string? ShiftNumber { get; init; }
+    public string? ShiftCashier { get; init; }
+
+    /// <summary>True when the shop sells only while a shift is open and this computer is a counter.</summary>
+    public bool ShiftRequired { get; init; }
+    public bool CanOpenShift { get; init; }
+}
+
+/// <summary>One size and colour of an article at the till. Purchase costs are never included.</summary>
+public sealed record TillVariant(
+    Guid VariantId,
+    Guid? ColourId,
+    string? Colour,
+    Guid? SizeId,
+    string? Size,
+    int SizeOrder,
+    string? Width,
+    string Sku,
+    decimal RetailPrice,
+    decimal WholesalePrice,
+    int Available,
+    bool IsActive)
+{
+    public decimal Price(SalePriceLevel level) => level == SalePriceLevel.Wholesale ? WholesalePrice : RetailPrice;
+
+    /// <summary>"Black / 38".</summary>
+    public string Label => string.Join(" / ", new[] { Colour, Size, Width }.Where(p => !string.IsNullOrEmpty(p))) is { Length: > 0 } text ? text : "Standard";
+
+    /// <summary>True when it can be sold now: switched on and in stock here.</summary>
+    public bool CanSell => IsActive && Available > 0;
+}
+
+/// <summary>An article found at the till, with its sizes and colours.</summary>
+/// <param name="ScannedVariantId">The size and colour of a scanned barcode or item code (null for an article number).</param>
+public sealed record TillArticle(
+    Guid ProductId,
+    string ArticleNumber,
+    string Name,
+    string? Brand,
+    decimal TaxRatePercent,
+    byte[]? Thumbnail,
+    IReadOnlyList<TillVariant> Variants,
+    Guid? ScannedVariantId)
+{
+    public bool HasWholesalePrice { get; init; }
+}
+
+/// <summary>One of several articles matching a search.</summary>
+public sealed record TillMatch(Guid ProductId, string ArticleNumber, string Name, string? Brand, decimal PriceFrom, decimal? PriceTo, int Available, byte[]? Thumbnail);
+
+/// <summary>The result of a search: one article (exact match), or a list to choose from (possibly empty).</summary>
+public sealed record TillLookup(TillArticle? Article, IReadOnlyList<TillMatch> Matches);
+
+/// <summary>An item on the bill. <paramref name="UnitPrice"/> is the price the cashier saw: it is checked against the price list.</summary>
+/// <param name="Discount">Discount on the line in rupees (a percentage is converted by the till).</param>
+public sealed record SaleLineInput(Guid VariantId, int Quantity, decimal UnitPrice, decimal Discount = 0);
+
+/// <summary>One payment. <paramref name="GiftCardNumber"/> only for gift cards; <paramref name="Reference"/> is a slip or transaction number, never a card number.</summary>
+public sealed record SalePaymentInput(Guid PaymentMethodId, decimal Amount, string? Reference = null, string? GiftCardNumber = null);
+
+/// <summary>
+/// A sale to complete. <paramref name="IdempotencyKey"/> is created when the bill starts and stays the same when the
+/// cashier presses Complete again (after an error or a double click): the sale is recorded once.
+/// </summary>
+public sealed record CompleteSaleRequest(
+    Guid IdempotencyKey,
+    IReadOnlyList<SaleLineInput> Lines,
+    IReadOnlyList<SalePaymentInput> Payments,
+    decimal BillDiscount = 0,
+    Guid? CustomerId = null,
+    SalePriceLevel PriceLevel = SalePriceLevel.Retail,
+    string? Notes = null)
+{
+    /// <summary>A manager's approval for a discount above the cashier's limit.</summary>
+    public ManagerApprovalRequest? DiscountApproval { get; init; }
+}
+
+/// <summary>The completed sale.</summary>
+/// <param name="AlreadyRecorded">True when the same sale had already been completed (a repeated request): nothing new was saved.</param>
+public sealed record SaleResult(
+    Guid SaleId,
+    string Number,
+    int Pieces,
+    decimal Total,
+    decimal Paid,
+    decimal Change,
+    decimal OnCredit,
+    bool AlreadyRecorded);
+
+/// <summary>An item of a held bill (what was on the screen).</summary>
+public sealed record HeldLine(Guid VariantId, int Quantity, decimal UnitPrice, decimal Discount);
+
+/// <summary>A bill put aside, to be completed later.</summary>
+public sealed record HoldRequest(IReadOnlyList<HeldLine> Lines, decimal BillDiscount, Guid? CustomerId, SalePriceLevel PriceLevel, string? Label);
+
+public sealed record HeldBillItem(Guid Id, string Label, int Pieces, decimal Total, DateTime HeldAtUtc, string HeldBy, string? Customer);
+
+/// <summary>An item of a resumed bill with what the till shows for it today.</summary>
+public sealed record ResumedLine(TillArticle Article, TillVariant Variant, int Quantity, decimal UnitPrice, decimal Discount);
+
+/// <summary>A held bill brought back to the till. <paramref name="Notes"/> lists items that changed while it waited.</summary>
+public sealed record ResumedBill(IReadOnlyList<ResumedLine> Lines, decimal BillDiscount, TillCustomer? Customer, SalePriceLevel PriceLevel, IReadOnlyList<string> Notes);
+
+/// <summary>A registered customer at the till, with what they owe on credit.</summary>
+public sealed record TillCustomer(Guid Id, string Code, string Name, string? Phone, decimal CreditLimit, decimal Balance)
+{
+    /// <summary>How much more may be bought on credit.</summary>
+    public decimal AvailableCredit => Math.Max(CreditLimit - Balance, 0);
+}
+
+public sealed record NewCustomerRequest(string Name, string? Phone, decimal CreditLimit = 0);
+
+/// <summary>The receipt of a sale. <paramref name="IsReprint"/> marks a copy printed again later.</summary>
+public sealed record ReceiptData(
+    Guid SaleId,
+    string Number,
+    DateTime PostedAtUtc,
+    string Cashier,
+    string? Counter,
+    string? Customer,
+    string? CustomerPhone,
+    SalePriceLevel PriceLevel,
+    IReadOnlyList<ReceiptLine> Lines,
+    decimal Subtotal,
+    decimal ItemDiscounts,
+    decimal BillDiscount,
+    decimal Tax,
+    decimal Total,
+    IReadOnlyList<ReceiptPayment> Payments,
+    decimal Paid,
+    decimal Change,
+    decimal OnCredit,
+    string? Notes,
+    bool IsReprint)
+{
+    public int Pieces => Lines.Sum(l => l.Quantity);
+}
+
+public sealed record ReceiptLine(string ArticleNumber, string Name, string Item, int Quantity, decimal UnitPrice, decimal Discount, decimal Total);
+
+public sealed record ReceiptPayment(string Method, decimal Amount, string? Reference);
+
+/// <summary>A sale in the history. <paramref name="Profit"/> only for people who may see profit.</summary>
+public sealed record SaleListItem(
+    Guid Id,
+    string Number,
+    DateTime PostedAtUtc,
+    string Cashier,
+    string? Customer,
+    int Pieces,
+    decimal Total,
+    decimal Discount,
+    string PaidBy,
+    decimal OnCredit,
+    decimal? Profit);
+
+/// <summary>Filter of the sale history. Without "View all sales" only the person's own sales of today are listed.</summary>
+public sealed record SaleQuery(DateOnly? From = null, DateOnly? To = null, string? Search = null, int Take = 300);
+
+public sealed record SaleHistory(IReadOnlyList<SaleListItem> Sales, bool OnlyOwnToday, bool ShowsProfit)
+{
+    public decimal Total => Sales.Sum(s => s.Total);
+}
+
+/// <summary>A sale with its receipt, and its cost and profit when the person may see them.</summary>
+public sealed record SaleDetails(ReceiptData Receipt, decimal? Cost, decimal? Profit, string? DiscountApprovedBy);

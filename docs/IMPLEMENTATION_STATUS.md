@@ -1,0 +1,414 @@
+# Implementation Status
+
+Last updated: 2026-12-19 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–13 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit) complete
+
+Legend: ✅ done and tested · 🟡 partly done · ⬜ not started
+
+## Phase 1 — Foundation ✅
+
+| Area | Status | Notes |
+|---|---|---|
+| Solution structure (8 source + 2 test projects), central package versions, warnings-as-errors | ✅ | `ApexSolePOS.sln`, `Directory.Build.props`, `Directory.Packages.props` |
+| Domain base types: GUID v7 entities, audit stamping, `IAppendOnly`, `Money` rounding/allocation | ✅ | |
+| SQLite persistence: DbContext, configurations, `InitialFoundation` migration, WAL, UTC converter | ✅ | Auto-migrates at start |
+| Append-only audit log with database triggers | ✅ | |
+| Users, roles (Administrator/Manager/Cashier), permissions, service-level authorization | ✅ | |
+| PBKDF2 password hashing, lockout, forced change of temporary passwords, automatic rehash | ✅ | |
+| First-run setup (business profile + first administrator) | ✅ | No default credentials |
+| Business profile settings | ✅ | |
+| Database backup (online, verified) | ✅ | In-app **restore** not yet (manual procedure in user guide) |
+| Dashboard (real system status), Users, Audit Log, Settings & Backup, Change Password, About pages | ✅ | Redesigned in Phase 2 (Settings and Backup split; About became Help and Support) |
+| Branding: official logo in all windows, generated app icon, brand colour theme | ✅ | |
+| Serilog file logging, global exception handling, single-instance guard | ✅ | |
+| Installed Windows printer detection | ✅ | Printing itself comes with receipts |
+| API host foundation (`/health`, `/api/version`, localhost only) | 🟡 | No auth/business endpoints yet — by design |
+| Reporting project | 🟡 | Phase 2 added `BrandLogo` (embedded official logo, aspect-preserving sizing); renderers come later |
+| Inno Setup script + publish script | 🟡 | Publish verified (self-contained, 153 MB); installer not compiled here because Inno Setup is not installed on the build PC |
+| Documentation set | ✅ | `README.md`, `AGENTS.md`, `docs/*` |
+| Automated tests | ✅ | 92 tests at the end of Phase 1 (123 after Phase 2, see `TESTING.md`) |
+
+### Known limitations / follow-ups from Phase 1
+
+- Start-up takes about 5–7 s on the development PC (fresh files, cold disk). Phase 2 added a splash screen;
+  start-up profiling (EF compiled model, skipping the migration lock when nothing is pending) is still planned.
+- Permission changes apply at the next sign-in (session snapshot).
+- The database file is not encrypted (see `SECURITY.md`).
+- ~~Money aggregation strategy for SQLite~~: settled in Prompt 04 (integer minor units, see `DATABASE.md`).
+
+## Phase 2 — Branding and user experience ✅
+
+| Area | Status | Notes |
+|---|---|---|
+| Official logo on sign-in, first-run setup, sidebar, dashboard, Help and Support (About), splash screen, installer wizard | ✅ | Scaled only (`Stretch="Uniform"`), never cropped, stretched or recoloured |
+| Official logo for receipts, A4 invoices, reports, customer display | 🟡 | Those outputs do not exist yet. `Apex.SolePOS.Reporting.Branding.BrandLogo` supplies the unchanged JPEG and `FitWithin()` sizing they must use |
+| Application icon from a crop of the central monogram (no lettering) | ✅ | `Assets/Icons/app.ico` (16–256 px) and `app-256.png`; **crop needs the owner's approval** |
+| Brand assets generator (icon, splash, installer bitmaps at 100/150/200 % DPI) | ✅ | `build/New-BrandAssets.ps1` |
+| Colour themes: light (default) and dark, specified brand colours, WCAG AA contrast | ✅ | `Themes/Colors.Light.xaml`, `Colors.Dark.xaml`; checked by `ThemeColorTests` |
+| Reusable styles: buttons (primary, secondary, subtle, danger, link, icon), inputs with placeholder, hint and inline error, searchable drop-down, data grid, cards, banners, empty states, loading bar, tooltips | ✅ | `Themes/Controls.xaml`, `Controls/*` |
+| Simple and Advanced menus in the specified order; switch with the sidebar toggle or Ctrl+Shift+M | ✅ | `Application/Navigation/NavigationCatalog.cs` |
+| New permission `navigation.advanced` (Administrator, Manager); preference saved per user; services refuse the advanced menu without it | ✅ | One-time grant to existing databases |
+| Modules of later phases shown disabled with a **Soon** badge and tooltip | ✅ | Not clickable, no placeholder pages |
+| Status bar: user, branch, database connection, date and time, version, last backup | ✅ | Database checked every minute; backup warning after 7 days |
+| Branch name in the business profile (default "Main Branch") | ✅ | Migration `UserPreferencesAndBranch` |
+| Keyboard shortcuts (Ctrl+1…9, Ctrl+F, F1, F5, Ctrl+Shift+M/T/P/L), auto-focus of the main field, Enter/Esc behaviour | ✅ | Listed on the Help page |
+| Unsaved drafts kept while moving between pages; confirmation before sign-out or close with unsaved changes | ✅ | Passwords are never kept |
+| Confirmations for deactivate, role change, password reset; plain-language errors (disk full, database busy, access denied) | ✅ | `Services/UserMessages.cs` |
+| Help and Support: developer, Software Support WhatsApp 0371 2218055, WhatsApp button (opens only on click, sends nothing), shortcuts, log folder | ✅ | |
+| Separate Backup and Restore page | ✅ | Restore remains a guided manual procedure |
+| Visual check | 🟡 | Setup, sign-in and dashboard checked on a 1024×768 screen. The dark theme and the other pages were not checked visually (the test PC's display went off); 1366×768 and 1920×1080 were not available |
+
+### Known limitations / follow-ups from Phase 2
+
+- Menu labels that are long ("Returns and Exchanges", "Categories and Brands") are shortened with "…" next to
+  the **Soon** badge; the full name is in the tooltip. They fit once the badge disappears.
+- Touch use works (large targets) but was not tested on a touch screen.
+- Inno Setup was not available, so the installer images were not checked in a compiled installer.
+
+## Phase 3 — First-run setup and sign-in ✅
+
+| Area | Status | Notes |
+|---|---|---|
+| Eight-step setup wizard: Welcome, Installation, Business, Administrator, Opening setup, Devices, Backup, Finish | ✅ | `SetupWindow` / `SetupViewModel`; each step is checked before moving on, and all steps again at Finish |
+| Welcome: official logo, software name, developer and developer WhatsApp | ✅ | |
+| Installation mode: Standalone PC (default) | ✅ | Saved as `installation.mode` |
+| Installation mode: Network client / Network server | 🟡 | Shown disabled with a **Soon** badge; the service refuses them (roadmap phase 15, local network mode) |
+| Business information pre-filled (name, address, PKR, Asia/Karachi, developer WhatsApp shown separately) | ✅ | Shop telephone, WhatsApp and e-mail start empty; developer support is never printed on receipts |
+| Shop telephone, WhatsApp, e-mail, tax registration status, NTN, STRN, exchange policy, receipt footer, own logo | ✅ | NTN required when registered; STRN only for sales-tax registration; logo PNG/JPEG ≤ 2 MB, official logo by default |
+| Administrator: owner name, username, password, confirmation; no default password | ✅ | |
+| Opening setup: branch, warehouse, opening cash, optional bank account with opening balance, financial year, invoice prefix | ✅ | Opening balances are append-only (EF check and database triggers) |
+| Devices: receipt printer, cash drawer (through the receipt printer), barcode scanner, label printer, test print, open drawer, skip | ✅ | Windows printers only; drawer opens with the ESC/POS pulse command sent RAW |
+| Backup: folder (same-drive warning), daily automatic backup time, how many to keep | ✅ | Runs while the program is open; a missed time runs at the next start; failures are audited and retried |
+| Finish: validate, create everything in one transaction, show the owner recovery key once, then open sign-in | ✅ | "Open sign-in" is enabled only after the owner confirms the key was written down |
+| Sign-in: logo, shop name, username, password, show/hide, Caps Lock warning, remember username only, Enter to sign in | ✅ | Only the username is stored (`%LOCALAPPDATA%\ApexSolePOS\sign-in.json`) |
+| Optional 6-digit PIN sign-in for staff | ✅ | Off by default (Settings); never for roles that manage users or settings; set with the current password; removed when an administrator resets the password |
+| Change password, plus PIN and recovery-key management on the same page | ✅ | |
+| Clear, generic authentication errors; lockout after 5 failed attempts (password, PIN and recovery share the counter) | ✅ | |
+| Owner recovery with a single-use recovery key | ✅ | No master password or developer backdoor; see `SECURITY.md` |
+| Settings: all business fields, logo, devices, PIN sign-in switch; Backup page: automatic schedule | ✅ | |
+| Visual check of the wizard, sign-in and recovery | ✅ | 1024×768, light theme; see `TESTING.md` |
+
+### Known limitations / follow-ups from Phase 3
+
+- The cash drawer and printer tests need real devices; they were checked only to the point of "no printer
+  installed". Label printing itself arrives with the catalogue (barcode labels).
+- Automatic backups run only while the program is open (no Windows service or scheduled task).
+- Bank accounts beyond the opening one, and opening stock, come with the finance and inventory phases.
+
+## Prompt 04 — Complete database architecture ✅
+
+Database and user-management foundation for all later modules. The tables exist with their keys, constraints and
+integrity rules. The screens and services that fill them arrive in their own phases (no placeholder pages, no
+fictional data).
+
+| Area | Status | Notes |
+|---|---|---|
+| 91 tables: organization (Organization, Branch, Warehouse, Counter, Terminal, BusinessSetting, AppSetting, DocumentSequence), security (User, Role, Permission, UserRole, RolePermission, UserBranch, LoginHistory, AuditLog, UserSession), catalogue, inventory, sales, purchasing, customers, accounting, employees, system | ✅ | Domain entities with their own validation; full list in `DATABASE_SCHEMA.md` (generated, checked by a test) |
+| Article numbers: text, leading zeros kept, alphanumeric, display form preserved, duplicates found after normalization, unique per organization, indexed search | ✅ | `ArticleNumber`, `Products.NormalizedArticleNumber` |
+| Variants under one article; generated SKU; optional, unique barcodes with check-digit validation; supplier article references separate | ✅ | `ProductVariants`, `Sku`, `ProductBarcodes`, `SupplierProductReferences` |
+| Exact money on SQLite (integer minor units) and PostgreSQL (`numeric`) | ✅ | `MinorUnitsConverter`; values that cannot be stored exactly are refused |
+| Foreign keys everywhere, unique document numbers and idempotency keys, unique variant combinations | ✅ | |
+| Immutable posted records: append-only ledgers, posted documents and their lines locked, journal must balance | ✅ | EF guard plus database triggers on both providers; corrections by reversal |
+| Concurrency tokens (`Version`) and safe document numbering | ✅ | |
+| Soft deletion for master data only; CreatedAt/UpdatedAt and CreatedBy/UpdatedBy | ✅ | |
+| SQLite: foreign keys, WAL, synchronous FULL, 30 s busy timeout | ✅ | `SqlitePragmaInterceptor`, `DatabaseInitializer` |
+| PostgreSQL provider with its own migrations | ✅ | `Apex.SolePOS.Persistence.PostgreSql`; the API can select it (`Database:Provider`). Not yet used by the desktop |
+| Upgrade of existing shop databases | ✅ | Business profile → organization and main branch, user roles → `UserRoles`, users → main branch, exact amount conversion; automatic copy before the upgrade; forward-only |
+| Users with several roles and branches; sign-in history; sessions | ✅ | Permissions are the union of the roles; every sign-in attempt in `LoginHistories`; sessions in `UserSessions` |
+| Backup history | ✅ | Every manual, automatic and pre-upgrade backup with size and SHA-256 |
+| Migration and integrity tests | ✅ | See `TESTING.md` |
+| Schema documentation | ✅ | `DATABASE.md` (rules) and `DATABASE_SCHEMA.md` (every table and column) |
+
+### Known limitations / follow-ups from Prompt 04
+
+- The PostgreSQL tests against a real server were not run here (no test server; set `APEX_TEST_POSTGRES` to run
+  them). The offline tests check the PostgreSQL migrations and SQL.
+- Building the larger EF model adds to start-up (about 1.8 s once EF Core is JIT-compiled; more on a cold start).
+  An EF compiled model for SQLite is the planned remedy (phase 14, start-up performance).
+- ~~The user-management screens still assign one role per user.~~ Done in Prompt 05 (several roles, branch and
+  counter per user).
+- Database upgrades are forward-only; going back means restoring the copy in `Data\UpgradeBackups`.
+
+## Prompt 05 — Complete user management and role-based access control ✅
+
+| Area | Status | Notes |
+|---|---|---|
+| Eight built-in roles: Owner, Administrator, Manager, Cashier, Inventory Manager, Purchase Officer, Accountant, Auditor | ✅ | `SystemRoles`; the person who set up the shop is the Owner (also on upgraded databases) |
+| 51 permissions (52 since Prompt 06) in six categories (Dashboard, Sales, Inventory, Purchasing, Accounts, Administration) | ✅ | `Permissions.Definitions`; codes are stored and never renamed. Permissions for later modules are defined now so roles can be prepared; each module enforces its own when it arrives |
+| Cashier defaults: new sale, hold/resume, authorised exchanges, view available stock. Never: purchase cost, gross/net profit, balances, owner capital, confidential expenses, salaries | ✅ | Article search, receiving payment and printing receipts are part of "Create sale" (phase 7) |
+| Users: create, edit name/username, enable/disable, reset password, ask for a new password, remove PIN, unlock, several roles, branch and counter, link or create the employee record | ✅ | `UserManagementService`; accounts are never deleted, history is kept |
+| Last sign-in, sign-in history, activity, open sessions, end one session or all | ✅ | Users page tabs; activity needs "View audit logs" |
+| Custom roles: create (optionally copying a role), rename, describe, delete when unused | ✅ | `RoleManagementService` |
+| Graphical permission editor with grouped check boxes, group tick boxes (all / some / none), search and "show only allowed" | ✅ | Users and Permissions → Roles and permissions |
+| No privilege escalation | ✅ | Nobody gives a role or permission they lack, manages an account with more access, edits a role they hold (except the Owner), or touches the Owner role or an owner without being one; the last active owner cannot be disabled |
+| Sessions end when access changes | ✅ | Roles, branches, status, password or a role's permissions change → `AccessChanged`; the desktop checks every 15 s and the services check the database on every protected change |
+| Manager approval with re-authentication | ✅ | `ManagerApprovalService`; append-only `ManagerApprovals` records requester and approver (user and employee). Used today to unlock a locked account at the sign-in screen; ready for discounts, refunds and other restricted actions in later phases |
+| Rate limiting, lockout, session expiry, automatic screen lock | ✅ | 10 failures in 10 minutes pause sign-in on a computer; 5 lock an account; sessions end after 12 h (1–24); the screen locks after 5 min without use (1–120), Ctrl+L locks at once |
+| Optional quick cashier PIN, hashed like passwords | ✅ | Never for anyone who can manage users, roles, permissions, settings or restore backups; never accepted for approvals |
+| API: bearer-token sign-in, permissions enforced by the same services, 401/403 answers, tokens end with the session | ✅ | `Apex.SolePOS.Api`; only the token's SHA-256 is stored; idle API sessions end after 30 minutes |
+| Offline with SQLite | ✅ | Everything above runs on the local database file |
+| Authorization tests | ✅ | 37 more tests than after Prompt 04 (services, API in memory, domain); see `TESTING.md` |
+
+### Known limitations / follow-ups from Prompt 05
+
+- Sales, inventory, purchasing and accounts permissions are enforced as their modules arrive (no placeholder
+  screens). Manager approval is wired to account unlocking now and to discounts, price overrides and refunds with
+  the point of sale (phase 7).
+- The screen lock covers this application only, not Windows. Idle time counts input inside the application window.
+- "Ask a manager to unlock" appears after a locked-out attempt; the manager's password is checked by the same rate
+  limits as sign-in.
+- The API listens on localhost only until HTTPS is configured in the local-network phase.
+
+## Prompt 06 — Article-number-based products (Phase 4) ✅
+
+| Area | Status | Notes |
+|---|---|---|
+| Article number is the identifier staff use; SKU, IDs and barcodes are optional for them | ✅ | Leading zeros kept (`00125` ≠ `125`); uniqueness ignores case, spaces and dash style (`lad-001` = `LAD-001`) |
+| Add Article form: article number, name, category, purchase cost, retail price; "More details" for brand, supplier, supplier's article number, material, gender, season, collection, wholesale and lowest selling price, reorder level, notes, photos | ✅ | Brands, suppliers, materials, seasons and collections are picked or typed (new names are created) |
+| 16 footwear categories (Ladies Shoes … Accessories); owner adds, renames, orders and switches off categories and brands | ✅ | Seeded once at setup and on upgrade (`catalog.default_categories_applied`); new permission `inventory.manage_categories` |
+| Variants: colours × sizes × optional widths, created in bulk (ranges like 36-41, half sizes, labels) | ✅ | Size systems EU, UK, US, Kids, Custom, Free Size; sizes are text (37.5, 10K, XL) |
+| Automatic readable SKUs `1056-BLK-36`, `1056-BEI-37H`, `1056-BLK-38-W` with collision suffixes `-2`, `-3` | ✅ | Checked against the database and the batch; retried on a concurrent clash |
+| Barcodes optional: manufacturer EAN-13 / UPC-A / EAN-8 (check digit verified) or generated internal Code 128 (= SKU) | ✅ | Unique across the shop; Code 128 encoder (`Code128`) with on-screen label preview |
+| Product list: thumbnail, article number first and prominent, name, category, brand, sizes, colours, total stock, retail price (range), status; cost only for "View purchase costs" | ✅ | 50 per page, paged; thumbnails (≤ 64 KB) stored apart from photos so lists stay light |
+| Article search: exact article first, then SKU/barcode, starts-with, contains, supplier's number, name | ✅ | Enter or a scanner opens an exact match; F3 opens Products with the search box from any page |
+| Duplicate an article (sizes, colours, prices, photos; no stock, barcodes or history) | ✅ | |
+| Bulk retail price and cost changes (set to, ± amount, ± %) with price history | ✅ | All-or-nothing, never below an article's lowest selling price; costs need "View purchase costs" |
+| Photos: up to 8 per article, resized to ≤ 1600 px JPEG under 1 MB, main photo shown in lists | ✅ | |
+| Price change history and stock movement history per article | ✅ | Costs hidden without "View purchase costs" |
+| Activation and deactivation | ✅ | Inactive articles are filtered out of the normal list |
+| Excel: template (instructions, category list), import with preview and row-by-row errors, duplicate detection (in the file and in the system), export (one row per size and colour) | ✅ | ClosedXML; only complete articles are imported, existing articles are never changed by an import |
+| Stock matrix (colours × sizes) with available / low / out-of-stock / not made, row and size totals | ✅ | Per warehouse when there are several |
+| Opening stock entered in the matrix and posted as a stock adjustment (`ADJ-000001`) with ledger rows and balances in one transaction | ✅ | Adds to stock, never overwrites; needs "Approve stock adjustments" or a manager's approval with password |
+| Default stock location | ✅ | Setup creates it; shops set up before that get "Main Store" once at start, so opening stock always has a place |
+| Tests | ✅ | 17 integration tests (products, stock, import/export) and 58 unit test cases (sizes, SKUs, Code 128, barcodes, pricing); the pages were also checked on screen (see `TESTING.md`) |
+
+### Known limitations / follow-ups from Prompt 06
+
+- Barcode labels are previewed on screen; printing labels comes with the printing work of the point of sale (phase 7).
+- Stock changes other than opening stock (adjustments, transfers, counts) and low-stock alerts are phase 5 (done in Prompt 07).
+- Purchase costs set here are the starting cost; weighted average cost from goods receipts is phase 6.
+- The Excel export lists each article's sizes and colours from its details; very large catalogues (10,000+ articles)
+  export in tens of seconds on a 4 GB computer.
+
+## Prompt 07 — Inventory and stock management (Phase 5) ✅
+
+| Area | Status | Notes |
+|---|---|---|
+| Stock balance per branch, location (warehouse), article, size and colour, by kind: good, damaged, on the way (in transit) | ✅ | One `InventoryBalances` row per variant and location; in-transit pieces are held on the destination and do not count as its stock |
+| Pairs for footwear, pieces for accessories (`Products.Unit`) | ✅ | "Counted in" on the article form; Excel columns `Unit` and `Maximum stock` (added at the end of the sheet, so older templates still import) |
+| Movements: opening stock, purchase receipt, sale, sale return, supplier return, damaged, damaged written off / repaired, missing, found, sample, correction, location transfer (out/in), branch transfer (out/in), count correction | ✅ | Sales, purchase receipts and supplier returns are posted by the stock engine (`InventoryPoster`) and tested; their screens come with the point of sale (phase 7) and purchasing (phase 6) |
+| Immutable stock ledger (`InventoryTransactions`): transaction ID, UTC time, branch, article, variant, colour, size, kind of stock, quantity, unit cost, value, movement type, from/to location, document, user, approver, reason | ✅ | Append-only triggers on SQLite and PostgreSQL; posted adjustment, transfer and count documents and their lines are locked |
+| Moving weighted-average cost per variant and location | ✅ | Value-based (the last piece out takes the remaining value, so value never drifts); a sale line keeps its cost; a sale return comes back at the sale's original cost |
+| Negative stock refused by default | ✅ | Checked inside the posting transaction; balances carry a version number, so two tills cannot sell the same last pair |
+| Accounting impact | ✅ | Every value change posts a balanced journal (`JV-`): Inventory 1300, Goods in transit 1310, Opening balance equity 3900, Stock adjustments 5200 (seeded as reference data at setup and on upgrade) |
+| Stock screen: search by article number, thumbnail, size × colour grid (available / reserved / damaged / total), per-location table, retail price, average cost and value for "View purchase costs", stock history | ✅ | Paged list (50 per page) with location and status filters |
+| Stock adjustments: location, reason, article, sizes and colours, quantities, approval | ✅ | People with "Approve stock adjustments" post at once; others send it for approval, a manager approves or rejects with a reason |
+| Physical stock counts: count sheet for a location / category / brand / article, manual search, barcode or item-code scanning (+1), counted vs system, differences, submit, send back, approve and post | ✅ | One open count per location; approving posts `CNT-` corrections with their journal |
+| Transfers: Draft → Approved (reserved) → Dispatched (on the way) → Received → Completed, between locations and between branches | ✅ | Short receipts stay "Received" until a manager completes them, writing off the missing pieces; cancel only before dispatch |
+| Stock locations: add, rename, main location, switch off (only when empty) | ✅ | New permission `inventory.manage_locations` |
+| Alerts: low stock, out of stock, slow-moving, dead stock, overstock, missing sizes, reorder suggestions | ✅ | Slow/dead days are chosen on screen (default 45/90); overstock uses the article's maximum stock per size |
+| Reports: article-wise, size-wise, colour-wise, location stock, movement history, inventory valuation, damaged stock, dead stock, stock ageing, reorder, reconciliation; Excel export | ✅ | Valuation and reconciliation need "View purchase costs"; export needs "Export data" |
+| Reconciliation: ledger = balances (quantity and value per kind of stock); Inventory account = stock value; Goods in transit account = value on the way | ✅ | `StockReportService.ReconcileAsync` |
+| New permission `inventory.approve_transfer` | ✅ | Managers and inventory managers have it |
+| Tests | ✅ | 14 integration tests (`InventoryManagementTests` incl. upgrading a database that already has stock, with the missing accounts entries of its opening stock; product unit/maximum in `StockAndImportTests`) incl. 20 parallel sales of the last 10 pairs, version conflicts and ledger/balance/account reconciliation; 8 unit tests (`InventoryRulesTests`); every page was checked on screen (see `TESTING.md`) |
+
+### Known limitations / follow-ups from Prompt 07
+
+- Opening stock entered before this version had no accounts entry: at start-up each one gets it once (Inventory
+  against Opening balance equity, dated the day the stock was entered, with an audit entry). If that month's accounts
+  are closed, nothing is posted, a warning is logged and the reconciliation shows the difference.
+- Opening stock entered from the Products page is not listed under Stock Adjustments, although it takes an ADJ number,
+  so the list there can start at ADJ-000002.
+- Branches are created by setup only; a screen to add branches comes with multi-branch (phase 16). Branch transfers
+  work as soon as a second branch exists.
+- Reserved stock is used by transfers today; the point of sale will use it for held sales.
+- Sales have no screen yet (phases 7–8); the stock engine already posts them. Purchase receipts and supplier returns got their screens in Prompt 08.
+
+## Prompt 08 — Purchase entry and supplier accounts (Phase 6) ✅
+
+| Area | Status | Notes |
+|---|---|---|
+| Supplier profile: name, company, contact person, phone, WhatsApp, address, email, opening balance, credit limit, payment terms, NTN, STRN, notes, active | ✅ | Automatic codes `S0001…`; duplicate names refused; the opening balance is entered once (owed or advance) and posts Opening balance equity 3900 against Suppliers 2000 |
+| Direct purchase (default): supplier, location, date, supplier bill no., due date, article search, size × colour matrix with price each and optional new retail price, discount, freight, tax, total, amount paid, payment method and reference, outstanding | ✅ | One transaction: goods receipt `GRN-` (stock in), supplier bill `PI-`, optional payment `SP-`, cost/retail price updates with price history, journals and supplier ledger rows. Cash purchase = paid in full; credit purchase = nothing or part paid |
+| Create a new article without leaving the purchase | ✅ | The article form (shared with Products) opens on the purchase tab; after saving, the article opens in the size matrix |
+| Rapid quantity entry with the size matrix (e.g. 1056 Black 36–40 = 5/10/15/10/5 = 45 pairs) | ✅ | The same matrix as stock adjustments and transfers, with price per article and a value column |
+| Landed cost: discount, freight and tax are spread over the lines by value (by pieces when every price is zero) | ✅ | `GoodsReceiptLine.LandedCost`; the moving average cost of each size/colour uses the landed cost |
+| Purchase orders: draft, approve, cancel (drafts), close (remaining pieces no longer expected) | ✅ | `PO-`; closing is recorded in the append-only `PurchaseOrderClosures` |
+| Goods receiving against an order, in parts, with discount/freight/tax and delivery note | ✅ | Over-receiving is refused; prices come from the order |
+| Supplier bill for received goods (one or more receipts) | ✅ | `PurchaseInvoiceReceipts` (unique receipt) means a receipt is billed once; the bill posts Goods received not billed 2150 against Suppliers 2000, the difference to Purchase price differences 5100. **Stock is only ever added by goods receipts, so receiving and billing cannot add stock twice** |
+| Duplicate supplier invoice detection | ✅ | Bill numbers are compared by letters and digits only ("INV-0042" = "inv 0042") per supplier |
+| Supplier payments: partial, on account or for one bill, advances (paying more than owed), idempotent | ✅ | Cash, bank transfer, cheque, JazzCash, Easypaisa (seeded reference data with their accounts 1000/1100/1120); reference required for non-cash |
+| Purchase returns (debit/credit notes) | ✅ | `PR-`; the supplier credits the last price paid to them (or a typed price for people who may see costs); stock leaves at average cost, the difference goes to 5100 |
+| Supplier ledger (append-only `SupplierLedgerEntries`), totals (purchases, payments, returns, outstanding, advances), statement with running balance, payment history, open bills with due dates, ageing (not due, 1–30, 31–60, 61–90, over 90) | ✅ | Payments and returns tied to a bill settle that bill first, the rest the oldest due date first; reconciliation of the supplier ledgers with account 2000 |
+| Printable A4 purchase invoice, supplier payment voucher (amount in words) and supplier statement | ✅ | Windows print dialog (any printer or "Microsoft Print to PDF"), business logo scaled without cropping |
+| Permissions | ✅ | New `purchasing.view` and `purchasing.manage_suppliers`; amounts need "View supplier cost" (or "Supplier payment" for balances) |
+| Screens | ✅ | **Purchases** (New purchase, Purchases, Purchase orders, Supplier bills, Returns to supplier) in both menus; **Suppliers** (list, profile, account, payments, ageing) in the advanced menu |
+| Tests | ✅ | 5 integration tests (`PurchasingTests`): purchase costs and landed cost, accounts, inventory quantities, duplicate bills, rollback, partial receiving and billing, closing and cancelling orders, opening balance, credit limit, payments, vouchers, returns, advances, statement balances, ageing, permissions by role; unit tests for amounts in words and the menu entries |
+
+### Known limitations / follow-ups from Prompt 08
+
+- Posted purchases, receipts, bills, payments and returns cannot be changed or deleted; corrections are made with a
+  return (goods) or a further payment / opening entry (money). A "reverse payment" entry is not offered yet.
+- Supplier reports in the Reports page (purchases by supplier, by article) and Excel export of the supplier ledger
+  come with reports and analytics (phase 11); the statement and ageing can be printed or seen on the Suppliers page.
+- Freight on a supplier bill entered later (after the goods were received) goes to Purchase price differences, not
+  into the stock cost: enter freight with the goods receipt to include it in the landed cost.
+
+## Prompt 09 — Point of sale (Phase 7) ✅
+
+| Area | Status | Notes |
+|---|---|---|
+| Article search: the article box has the focus when the till opens; Enter searches | ✅ | An exact article number, barcode, item code (SKU) or supplier's article number shows the article at once (a barcode or item code also picks its size and colour); part of a number or name gives a short list to choose from (arrow keys + Enter) |
+| Article panel: photo, article number, name, brand, price, available sizes and colours with the pieces left, quantity, Add to bill | ✅ | Stock is what is in the till's location less reserved pieces; sold-out sizes and colours are shown greyed out and cannot be chosen; a single colour or size is chosen automatically. Purchase cost is never sent to the till |
+| Bill: article, name, size/colour, quantity (− / +), price, item discount, line total, remove; subtotal, discount, sales tax (when the article has a tax category), total | ✅ | The same size and colour added again increases its quantity; more than in stock is refused |
+| Payment: cash, debit card, credit card, bank transfer, Easypaisa, JazzCash, Raast, customer credit, gift card, split payment | ✅ | Change is worked out automatically (only cash can be more than the bill). Cards, wallets and transfers are recorded by hand (no provider is integrated); a reference that looks like a card number (12+ digits) is refused — only the slip or approval number is kept. Each way of paying says whether it is offered at the till, for suppliers or both (cheque: suppliers only; cards, gift cards and customer credit: till only) |
+| Walk-in customer by default; choose or register a customer (F3) | ✅ | Name, phone (duplicates refused), automatic code `C0001…`; a credit limit needs the new permission "Set customer credit limits" |
+| Credit sale and partial payment | ✅ | The unpaid part goes on the chosen customer's account (Customers 1200) only within their credit limit (balance = credit taken − payments received) |
+| Retail and wholesale prices | ✅ | The Wholesale switch uses the article's wholesale price (retail when none); the price is checked again when the sale is completed |
+| Discounts: fixed or percentage, per item and on the whole bill; manager-approved override | ✅ | The bill discount is spread over the items by value (`SaleLines.BillDiscountShare`). A person with "Apply discount" gives up to the shop's limit (Settings → Till, default 10 % of the bill) alone; below an article's minimum price, above the limit, or without that permission a manager approves with username and password at the till; "Approve large discounts" (new) needs nobody. The approval is stored with the sale (`Sales.DiscountApprovalId`) |
+| Hold bill (F5), resume (F6), several held bills, throw a held bill away | ✅ | Held pieces are reserved so nobody else sells them; resuming brings today's prices back and names items that changed or are no longer sold. Throwing away needs "Cancel draft sale" or a manager |
+| Cancel the bill on the screen | ✅ | Needs "Cancel draft sale" or a manager's approval; recorded in the audit log (nothing was saved, so nothing else changes) |
+| Price check (F7) | ✅ | Every size and colour with retail and wholesale price and stock; "Sell this article" puts it on the till |
+| Receipt: 80 mm, printed straight to the receipt printer from Settings (no dialog), or with the Windows print dialog when none is chosen; reprint (F9) | ✅ | Settings → Till: offer a Print button after each sale (default), print every receipt, or never. The cashier prints their own receipt within 15 minutes; later copies need "Reprint invoice" and say REPRINT; every reprint is in the audit log. The cash drawer opens for cash sales when it is connected |
+| Sale history | ✅ | New page (advanced menu, and the Sales history button on the till). Without "View all sales" (new) a person sees only their own sales of today; cost and profit only with "View profit" or "View gross profit". Search by invoice or customer; print a receipt again |
+| Shortcuts F2–F10, Esc | ✅ | Handled by the till page before the main window, so on the till F3 chooses the customer and F5 holds the bill; listed on the Help page |
+| Hardware independence | ✅ | No scanner, drawer, printer, touchscreen or internet is needed; a sale completes without printing |
+| Transaction safety | ✅ | One database transaction: invoice (`Sales`, number with the branch's invoice prefix), items with their **historical cost** (average cost at the moment of sale), payments, stock out through the stock ledger, gift card redemption, journal entry (payments / Sales 4000; tax to Sales tax payable 2200; Cost of goods sold 5000 / Inventory 1300) and audit entry. Validated first: permissions, prices, discount rule, stock, payment totals, credit limit, gift card balance |
+| Idempotent sale IDs | ✅ | The till creates a key when the bill starts; completing it again (double click, retry after an error, printer failure) returns the first sale (`Sales.IdempotencyKey` is unique) |
+| After the sale | ✅ | Invoice number and change shown, receipt printed when set, bill cleared, focus back on the article box. A printer error never touches the saved sale: the message says the sale is saved and F9 prints it |
+| Permissions | ✅ | New `sales.discount_override`, `sales.credit_limit`, `sales.view_all` (59 permissions); the Cashier role keeps new sale, hold, resume and exchange |
+| Database | ✅ | Migrations `PointOfSale` + `PointOfSaleTriggers` (SQLite) and `PointOfSale` (PostgreSQL): `Sales.PriceLevel`, `Sales.DiscountApprovalId`, `SaleLines.BillDiscountShare` (with the net-amount check), `PaymentMethods.UsedFor`; accounts 1200, 2200, 2300, 4000, 5000 and the new ways of paying are added at start-up |
+| Tests | ✅ | 14 integration tests (`SalesTests`): article lookup, cash with change and idempotent retry, refused sales change nothing, split payment accounts, item and bill discounts with approval and limit, wholesale and tax, credit and partial payment within the limit, gift cards, held bills with reservations, resumed prices, receipt and reprint rules, history visibility and profit, permissions, payment method uses; unit tests for the sale arithmetic, card-number detection, the till's discount parsing and the menu |
+
+### Known limitations / follow-ups from Prompt 09
+
+- ~~Exchange shortcut~~: done in Prompt 10 (the till's "Return or exchange" button).
+- Gift cards can be redeemed but not yet sold or topped up (Promotions and loyalty); receiving money from a customer
+  against their credit balance comes with the Customers module (phase 9). The balance shown at the till already
+  counts such payments.
+- Cash sessions (opening float, day close) are not required to sell yet; they come with the cash book (phase 10).
+- Digital payments (cards, Easypaisa, JazzCash, Raast) are recorded by hand: there is no verified provider
+  integration.
+
+## Prompt 10 — Returns and exchanges (Phase 8) ✅
+
+| Area | Status | Notes |
+|---|---|---|
+| Find the original sale | ✅ | One box for the invoice number (`DH-000012`, `dh-000012` or just `12`), the **receipt barcode** (every sale receipt now ends with a Code 128 barcode of its invoice number), an article number, the customer's phone (any spacing) or name; optional sold-from / sold-to dates. One match opens at once; several are listed newest first with the pieces already returned |
+| Full and partial return | ✅ | Per item: − / + / All pieces, condition (good, damaged or worn, faulty) and reason (common reasons offered, any text allowed). The value of the pieces is their share of what the customer really paid (item and bill discounts included, the last pieces take exactly what is left, rounded to the paisa) |
+| Item condition and stock | ✅ | Good pieces go back into saleable stock of the counter's location; damaged and faulty pieces go to the **damaged stock** of the location chosen in Settings → Returns (default: the counter's own location, damaged state), never back on sale. Both at the **original cost of the sale** |
+| Refund method | ✅ | Cash, card reversal, bank transfer, Easypaisa / JazzCash / Raast, or **customer credit** (on the customer's account, used at the till like any credit; a walk-in sale asks whose account). A transaction number is asked where the way of paying requires it; a card number is refused |
+| Manager approval | ✅ | Beyond the shop's refund or exchange period, or a refund above the approval amount, someone with the new permission "Approve refunds" (Owner, Administrator, Manager) approves with username and password; the approval is stored with the return |
+| Return policy validation, configurable | ✅ | Settings → Returns and exchanges: refund period, exchange period (days; **empty = not set — no period is assumed**), refund approval amount, whether money may be paid back at all (otherwise customer credit or exchange only), and where damaged returns go |
+| Return receipt, refund history, reports | ✅ | 80 mm return or exchange receipt (original invoice, items and condition, refund or difference, approver, signature line, barcode); printed per the till's receipt setting; reprints marked REPRINT and audited. "Refund history" tab: returns and exchanges with totals of money paid back, credit given, value exchanged, return rate (pieces back ÷ pieces sold), cost of pieces back (with cost permission), and totals by reason, condition, way of paying back and article. A person without "View all sales" sees only their own returns of today |
+| Exchanges | ✅ | Same article other size or colour, or a different article, in one step: the returned value pays for the new items. Equal value: no money; dearer: the customer pays the difference (any way of paying at the till, change worked out); cheaper: the difference is paid back or put on the customer's account. Stock available is shown per size and checked again when posting. The prompt's example (1056 Black 38 → 1056 Black 39, Rs 3,500 / here Rs 4,500) is an automated test and was done on screen |
+| The original invoice is never changed | ✅ | A return is its own document (`SaleReturns`, number `SR-000001`); an exchange adds a new sale (`DH-…`, paid partly with "Exchange credit") and an exchange record (`EX-000001`) linking both. Posted returns and their lines are locked by database triggers |
+| Accounting adjustment | ✅ | Sales returns 4100 debit with the value less tax; Sales tax payable 2200 debit with the tax; credit Cash / bank / wallet (money back), Customers 1200 (customer credit) or **Exchange credit 2310** (value used by the new sale, which clears it); Inventory 1300 debit / Cost of goods sold 5000 credit at the original cost. All in one transaction with the stock ledger, the documents and the audit entry |
+| Prevented | ✅ | More pieces than sold (counted again inside the transaction); duplicate refunds and exchanges (idempotency key on the return; the exchange's new sale key is derived from it); unauthorised refunds (permissions in the service; a cashier may exchange but not refund); refunds above the eligible value (never more than the pieces' share, and money back never more than the money paid less change and earlier money refunds — over the whole exchange chain, so items bought on account and then exchanged are never paid out in cash) |
+| Permissions | ✅ | Uses "Process return" (`sales.return`: Owner, Administrator, Manager), "Exchange items" (`sales.exchange`: also Cashier) and "Approve refunds" (`sales.approve_refund`); the menu entry opens with either of the first two |
+| Database | ✅ | Migrations `ReturnsAndExchanges` + `ReturnsAndExchangesTriggers` (SQLite) and `ReturnsAndExchanges` (PostgreSQL): return lines get tax, condition, reason, restock flag and stock location; returns get the cashier, refund way of paying and reference, exchange credit, money paid back and approval, with checks (`RefundPaid + ExchangeCredit = RefundTotal`, restock only for good pieces). Accounts 2310 and 4100 and the "Exchange credit" way of paying are added at start-up |
+| Tests | ✅ | 10 integration tests (`ReturnsTests`) and 11 unit tests (`ReturnRulesTests`, menu) — see TESTING.md |
+
+### Known limitations / follow-ups from Prompt 10
+
+- Card refunds are recorded by hand (the reversal is done on the card machine); no provider is integrated.
+- The shop's own return and exchange periods are not set by default: the owner sets them in Settings when decided.
+- Returns of sales made before the shop used this software (no invoice in the system) are not supported; such
+  pieces are brought in with a stock adjustment.
+- Gift cards are not offered as a refund method (gift card sales come with Promotions and loyalty).
+
+## Prompt 11 — Cash management and cashier shifts ✅
+
+- **Shifts per counter**: open by counting the drawer (note by note for the configured values, plus coins/other); one open shift per counter; sales and returns on the counter are attached to its open shift. "Sell only while a shift is open" is on by default (Settings → Cash and shifts); a computer that is not a registered counter sells without a shift.
+- **Expected cash** = opening + cash sales (after change) + other cash received + cash added − cash refunds − expenses − petty cash − cash taken out − bank deposits. Sales and refunds are read from their own documents, never typed again.
+- **Cash entries** (expense, other cash received, cash added, cash taken out, petty cash, bank deposit) each post one journal entry (unique index on the cash drawer source prevents double posting; idempotency key per entry). Corrections are reversing entries. Owner cash, petty cash and bank deposits always need "Approve cash"; expenses above the limit (default: every expense).
+- **Closing**: counted cash vs expected; a difference needs a note and, above the limit (default 0), a manager; shortages/excesses post to 5400. Opening counts that differ from the last closing need a note and are posted too.
+- **Hand-over**: the incoming cashier confirms with their own password; the shift closes and theirs opens with the same count.
+- **Reports**: current shift / closing report (screen and receipt printer), daily cash collection, payment method summary, cashier performance, cash differences (Cash and Shifts → Cash reports, permission "View cash reports").
+- **Permissions**: `sales.shift`, `sales.approve_cash`, `sales.cash_reports`. Electronic cash drawer remains optional and off by default; all cash handling works without hardware.
+- Migrations `CashShifts` (both providers) and `CashShiftsTriggers` (SQLite). Tests: `CashShiftTests` (8 integration), `CashRulesTests` (unit).
+- Limitations: a branch's first counter is the only one a computer can be linked to from the page.
+- Added after the on-screen check: **Use this computer as Counter 1** on Cash and Shifts (`ShiftService.UseThisComputerAsCounterAsync`,
+  needs *Manage settings*, audited). Before it, a shop whose computer was renamed or replaced could not open a shift.
+  The till warns when it sells outside shifts.
+
+## Prompt 12 — Easy expense management (phase 10, first part) ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| Quick Add Expense on the dashboard (people who may enter expenses), with today's and this month's expenses, bills to pay and approvals waiting | ✅ | `DashboardView`, `ExpenseService.GetGlanceAsync` |
+| Form: date, category, description, amount, way of paying, paid or unpaid, branch, paid to, reference, receipt, notes. Only amount and category must be filled in | ✅ | `ExpensePanel`, `ExpensesViewModel.Form` |
+| The 15 default categories, each with its own account; custom categories | ✅ | `DefaultExpenseCategories`, `ExpenseSetupService` |
+| Cash (drawer of the open shift, petty cash, owner's own cash), bank, wallet and cheque expenses; unpaid bills paid later | ✅ | `ExpenseService` |
+| Approval above a limit (Settings → Expenses; default 0 = every expense): own permission, on the spot, or waiting list | ✅ | `ExpenseService.ApproveAsync` |
+| Reversal with approval; recorded expenses, payments and receipts cannot be changed or deleted (triggers) | ✅ | `Expense.Reversal`, migration `ExpensesTriggers` |
+| Receipts (photo or PDF), A4 expense voucher, history of each expense | ✅ | `ReceiptFiles`, `PurchaseDocuments.ExpenseVoucher` |
+| Regular expenses that only remind; each due date entered or skipped once (unique index) | ✅ | `RecurringExpense` |
+| Monthly budget per category, with use in % | ✅ | `ExpenseBudgetViewModel` |
+| Double entry: expense, bill, payment, reversal | ✅ | `ExpensePosting`, ACCOUNTING_RULES §4 |
+| Operating expenses, stock, freight, supplier payments, drawings and capital kept apart | ✅ | `OwnerMoneyService`, report "Where the money went" |
+| Reports: daily, monthly, yearly, category, way of paying, budget and actual, unpaid, trend, where the money went; Excel | ✅ | `ExpenseReportService` |
+| Permissions, including private salaries and confidential categories | ✅ | SECURITY.md |
+
+New permissions: `accounts.manage_expenses`, `accounts.owner_money`. Migrations: `Expenses` (both providers),
+`ExpensesTriggers` (SQLite).
+
+### Known limitations / follow-ups from Prompt 12
+
+- The approval limit starts at 0, so every expense needs approval until the owner sets an amount.
+- A bill is paid in one payment; part payments are not supported.
+- Till expenses entered by a cashier on the Cash page have no category (account 5300); the reports show them on a line
+  of their own.
+- Bank and wallet payments are recorded by hand; nothing is sent to a bank. Petty cash is checked for enough money,
+  bank accounts are not.
+
+## Prompt 13 — Accounting and profit (phase 10 complete; phase 9 mostly) ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| Owner's dashboard: today's sales, gross profit, expenses, operating profit; the month's gross and net profit; cash, bank, stock, suppliers, customers | ✅ | `DashboardView`, `DashboardService` |
+| Figures hidden without permission: the Accounts page needs *View financial reports* and *View profit*; each group of dashboard figures has its own permission | ✅ | `AccountsAccess`, `DashboardService` |
+| Complete chart of accounts; own accounts, renaming, switching off | ✅ | `SystemAccounts`, `ChartOfAccountsService` |
+| Automatic balanced entries for sales, split payments, credit, returns, exchanges, purchases, payments, expenses, stock, owner's money, gift cards | ✅ | ACCOUNTING_RULES §4 |
+| Loyalty adjustments | — | No loyalty programme exists, so nothing is posted |
+| Payment, receipt, contra, journal and opening vouchers; printed voucher; reversal | ✅ | `VoucherService` |
+| Customer payments, balances from before, bad debts, statement, ageing | ✅ | `CustomerAccountService` |
+| Supplier payments can be taken back; cash payments leave the open drawer | ✅ | `SupplierService` |
+| Gift cards: sell, add money, end | ✅ | `GiftCardService` |
+| Bank accounts, the account of each way of paying, bank reconciliation | ✅ | `BankService` |
+| Financial years and months; closing, opening again, year closing; nothing can be posted in a closed month (also a database trigger) | ✅ | `PeriodService`, `FiscalCalendar` |
+| Checks of the books against stock, customers, suppliers, gift cards and unpaid bills | ✅ | `AccountsChecks` |
+| Reports: daily, monthly and annual profit, profit and loss, balance sheet, trial balance, cash flow, owner's equity, expense analysis, gross profit by article, size, colour, category and brand, inventory valuation, general ledger, journal, cash book, bank book; Excel | ✅ | `FinancialReportService` |
+| Assumptions for the accountant | ✅ | ACCOUNTING_RULES §9 |
+
+No new permission was needed. Migrations: `Accounting` (both providers), `AccountingTriggers` (SQLite).
+
+### Known limitations / follow-ups from Prompt 13
+
+- The accountant has not reviewed the assumptions yet (ACCOUNTING_RULES §9).
+- Depreciation and income tax are entered by hand with a journal voucher.
+- A shop upgraded from an earlier version may show cash or bank below zero until its opening balances are entered.
+- A supplier paid in cash is taken from the drawer only while a shift is open on that computer; otherwise only the books
+  change.
+- The reports cover the whole shop; a filter by branch comes with multi-branch.
+- The Customers page itself (adding and editing customers) is still a later module; customers are added at the till.
+
+## Roadmap
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1. Foundation | Solution, security, setup, users, audit log, backup | ✅ |
+| 2. Branding and user experience | Logo, icon, themes, styles, menus, status bar, help | ✅ |
+| 3. First-run setup and sign-in | Setup wizard, opening balances, devices, automatic backups, PIN, owner recovery | ✅ |
+| 4. Catalogue | Brands, categories, articles (article number), colours, size scales, variants (article × colour × size), SKU/barcode generation, selling prices, article search | ✅ Prompt 06 |
+| 5. Inventory | Warehouses/locations, immutable stock ledger, opening stock, adjustments, transfers, stock counts, low-stock alerts, size/colour stock matrix | ✅ Prompt 07 |
+| 6. Suppliers & purchasing | Suppliers, purchase orders, goods receipt, purchase returns, supplier ledger and payments, weighted average cost | ✅ Prompt 08 |
+| 7. Point of sale | Fast keyboard-first sale screen, optional barcode scanner, discounts, multiple tenders (cash, card, bank, wallet), hold/recall, idempotent posting, receipt printing (Windows printer, optional ESC/POS), cash sessions / day close | ✅ Prompt 09 (cash sessions / day close in Prompt 11) |
+| 8. Returns & exchanges | Returns against receipts, size/colour exchanges, refunds, reversal postings | ✅ Prompt 10 |
+| 9. Customers | Customer records, credit sales, receivables ledger, payments | 🟡 credit sales (Prompt 09), payments, statements and ageing (Prompt 13) done; the Customers page to do |
+| 10. Expenses & accounting | Chart of accounts, double-entry journal, vouchers, expenses, cash and bank books, reconciliation, closing, statements, profit | ✅ Prompts 11–13 |
+| 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; LiveCharts2 dashboards; PDF (PDFsharp/MigraDoc) and Excel (ClosedXML) export | ⬜ |
+| 12. Data maintenance | In-app restore, backup reminders, data import from Excel (daily automatic backups were done in phase 3; product import/export in Prompt 06) | ⬜ |
+| 13. Licensing (optional) | Offline signed licence file, machine binding | ⬜ |
+| 14. Release hardening | Installer build in CI, code signing, start-up performance, accessibility review | ⬜ |
+| 15. Local network mode | Desktop client over HTTP, HTTPS (API token authentication was done in Prompt 05; the PostgreSQL provider and migrations in Prompt 04) | ⬜ |
+| 16. Multi-branch | Controlled offline synchronisation | ⬜ |

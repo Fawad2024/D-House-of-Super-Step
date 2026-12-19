@@ -1,0 +1,752 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.PointOfSaleView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:PointOfSaleViewModel}"
+             PreviewKeyDown="OnPreviewKeyDown">
+    <UserControl.Resources>
+        <!-- A tile to choose a colour, size or way of paying: large enough to touch; sold-out tiles are greyed out. -->
+        <Style x:Key="TileItem" TargetType="ListBoxItem">
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Root" Background="{DynamicResource App.Surface}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1.5"
+                                CornerRadius="6" Padding="10,5" MinWidth="54" MinHeight="40">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource App.BorderStrong}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Brand.Primary}" />
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource Brand.AccentSubtle}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource App.TextDisabled}" />
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource App.SurfaceAlt}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="TileList" TargetType="ListBox">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource TileItem}" />
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SellableTile" TargetType="ListBoxItem" BasedOn="{StaticResource TileItem}">
+            <Setter Property="IsEnabled" Value="{Binding CanSell}" />
+        </Style>
+        <Style x:Key="PanelCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Width" Value="560" />
+            <Setter Property="MaxHeight" Value="560" />
+            <Setter Property="BorderBrush" Value="{DynamicResource App.BorderStrong}" />
+        </Style>
+        <Style x:Key="TotalLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
+            <Setter Property="Margin" Value="0,1" />
+        </Style>
+        <Style x:Key="TotalValue" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Margin" Value="0,1" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="20,8,20,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <controls:MessageBanners />
+            <Border Style="{StaticResource WarningBanner}" Visibility="{Binding NeedsShift, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Open a shift" Margin="10,0,0,0" VerticalAlignment="Center"
+                            controls:Ui.Glyph="{x:Static controls:Icons.Bank}" Command="{Binding OpenCashCommand}"
+                            Visibility="{Binding Till.CanOpenShift, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Warning}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding NoShiftText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="300" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="1.2*" MinWidth="360" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ============================ Left: the article ============================ -->
+            <Border Style="{StaticResource Card}" Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Article number or barcode  (F2)" />
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ArticleBox" Text="{Binding ArticleText, UpdateSourceTrigger=PropertyChanged}" FontSize="22" MinHeight="46"
+                                     VerticalContentAlignment="Center" MaxLength="100" controls:Ui.Placeholder="e.g. 1056" controls:Ui.SelectAllOnFocus="True"
+                                     controls:Ui.IsPrimarySearch="True" AutomationProperties.Name="Article number or barcode">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding SearchCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Margin="6,0,0,0" MinHeight="46" Content="Find"
+                                    controls:Ui.Glyph="{x:Static controls:Icons.Search}" Command="{Binding SearchCommand}" />
+                        </Grid>
+                        <TextBlock Style="{StaticResource CaptionText}" Margin="0,3,0,0" Text="Type or scan, then press Enter. Part of a name lists the matches." />
+                    </StackPanel>
+
+                    <ScrollViewer Grid.Row="1" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <Grid>
+                            <StackPanel Visibility="{Binding HasArticle, Converter={StaticResource BoolToVisibility}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="96" Height="96" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource App.Border}"
+                                            Background="{DynamicResource App.SurfaceAlt}" Margin="0,0,12,0" VerticalAlignment="Top">
+                                        <Grid>
+                                            <TextBlock Style="{StaticResource IconText}" Text="{x:Static controls:Icons.Tag}" FontSize="28" HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource App.TextMuted}" />
+                                            <Image Source="{Binding ArticleImage}" Stretch="Uniform" Margin="2" />
+                                        </Grid>
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding ArticleNumber}" FontSize="17" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding ArticleTitle}" TextWrapping="Wrap" Margin="0,1,0,0" />
+                                        <TextBlock Text="{Binding PriceText}" Style="{StaticResource StatValueText}" Foreground="{DynamicResource Brand.Primary}" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding StockText}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Colour" Margin="0,10,0,4" />
+                                <ListBox x:Name="ColoursList" Style="{StaticResource TileList}" ItemsSource="{Binding Colours}" SelectedItem="{Binding SelectedColour}"
+                                         ItemContainerStyle="{StaticResource SellableTile}" AutomationProperties.Name="Colour">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:ColourOption}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="11" HorizontalAlignment="Center" Opacity="0.8" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Size" Margin="0,6,0,4" />
+                                <ListBox x:Name="SizesList" Style="{StaticResource TileList}" ItemsSource="{Binding Sizes}" SelectedItem="{Binding SelectedSize}"
+                                         ItemContainerStyle="{StaticResource SellableTile}" AutomationProperties.Name="Size" KeyDown="OnSizesKeyDown">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:SizeOption}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Label}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="11" HorizontalAlignment="Center" Opacity="0.8" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Quantity" Width="90" Margin="0,0,10,0">
+                                        <TextBox x:Name="QuantityBox" Text="{Binding QuantityText, UpdateSourceTrigger=PropertyChanged}" FontSize="16" MaxLength="5"
+                                                 HorizontalContentAlignment="Center" controls:Ui.SelectAllOnFocus="True" AutomationProperties.Name="Quantity">
+                                            <TextBox.InputBindings>
+                                                <KeyBinding Key="Return" Command="{Binding AddToBillCommand}" />
+                                            </TextBox.InputBindings>
+                                        </TextBox>
+                                    </HeaderedContentControl>
+                                    <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Content="Add to bill" MinHeight="44" VerticalAlignment="Bottom"
+                                            Margin="0,0,0,2" controls:Ui.Glyph="{x:Static controls:Icons.Add}" Command="{Binding AddToBillCommand}" />
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding HasArticle, Converter={StaticResource InverseBoolToVisibility}}" Margin="0,24,0,0">
+                                <TextBlock Style="{StaticResource IconText}" Text="{x:Static controls:Icons.Cart}" FontSize="36" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource App.TextMuted}" />
+                                <TextBlock Text="Type an article number and press Enter" HorizontalAlignment="Center" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                <TextBlock Style="{StaticResource SubtleText}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="Its sizes, colours and price appear here. Then choose the size and colour and add it to the bill." />
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+
+                    <WrapPanel Grid.Row="2" Margin="0,8,0,0">
+                        <Button Style="{StaticResource SubtleButton}" Content="Price check (F7)" Command="{Binding OpenPriceCheckCommand}"
+                                controls:Ui.Glyph="{x:Static controls:Icons.Tag}" Margin="0,0,4,4" />
+                        <Button Style="{StaticResource SubtleButton}" Content="Hold (F5)" Command="{Binding OpenHoldCommand}"
+                                Visibility="{Binding CanHold, Converter={StaticResource BoolToVisibility}}" controls:Ui.Glyph="{x:Static controls:Icons.Clock}" Margin="0,0,4,4" />
+                        <Button Style="{StaticResource SubtleButton}" Content="Held bills (F6)" Command="{Binding OpenResumeCommand}"
+                                Visibility="{Binding CanResume, Converter={StaticResource BoolToVisibility}}" controls:Ui.Glyph="{x:Static controls:Icons.List}" Margin="0,0,4,4" />
+                        <Button Style="{StaticResource SubtleButton}" Content="Reprint (F9)" Command="{Binding PrintLastCommand}"
+                                controls:Ui.Glyph="{x:Static controls:Icons.Report}" Margin="0,0,4,4" />
+                        <Button Style="{StaticResource SubtleButton}" Content="Sales history" Command="{Binding OpenHistoryCommand}"
+                                controls:Ui.Glyph="{x:Static controls:Icons.History}" Margin="0,0,4,4" />
+                        <Button Style="{StaticResource SubtleButton}" Content="Return or exchange" Command="{Binding OpenReturnsCommand}"
+                                Visibility="{Binding CanOpenReturns, Converter={StaticResource BoolToVisibility}}"
+                                controls:Ui.Glyph="{x:Static controls:Icons.Return}" Margin="0,0,4,4" />
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
+            <!-- ============================ Right: the bill ============================ -->
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" MinHeight="90" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitleText}" Text="Current bill" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource CaptionText}" Text="{Binding PiecesText}" VerticalAlignment="Center" />
+                                <Button Style="{StaticResource LinkButton}" Content="Cancel bill" Command="{Binding CancelBillCommand}" Margin="8,0,0,0"
+                                        Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                            <CheckBox Content="Wholesale" IsChecked="{Binding IsWholesale}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                      ToolTip="Use the wholesale price list for this bill" />
+                            <Button Style="{StaticResource SecondaryButton}" Command="{Binding OpenCustomerCommand}" ToolTip="Choose the customer (F3)"
+                                    controls:Ui.Glyph="{x:Static controls:Icons.People}" MaxWidth="200">
+                                <TextBlock Text="{Binding CustomerText}" TextTrimming="CharacterEllipsis" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="0,8,0,0">
+                        <ListBox x:Name="CartList" ItemsSource="{Binding Cart}" SelectedItem="{Binding SelectedLine}" HorizontalContentAlignment="Stretch"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="Items on the bill">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:CartLine}">
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="86" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding ArticleNumber, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Name, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <TextBlock Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Item, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding UnitPriceText, Mode=OneWay}" /><Run Text=" each" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0">
+                                            <Button Style="{StaticResource IconButton}" Content="−" FontSize="16" Width="30" Height="30" ToolTip="One less"
+                                                    Command="{Binding DataContext.DecreaseCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
+                                            <TextBlock Text="{Binding Quantity}" FontSize="15" FontWeight="SemiBold" MinWidth="26" TextAlignment="Center" VerticalAlignment="Center" />
+                                            <Button Style="{StaticResource IconButton}" Content="+" FontSize="16" Width="30" Height="30" ToolTip="One more"
+                                                    Command="{Binding DataContext.IncreaseCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding LineTotalText}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding DiscountShown}" Style="{StaticResource CaptionText}" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                        <Button Grid.Column="3" Style="{StaticResource IconButton}" Content="{x:Static controls:Icons.Close}" FontFamily="{StaticResource IconFont}"
+                                                Width="30" Height="30" Margin="4,0,0,0" ToolTip="Remove from the bill" AutomationProperties.Name="Remove"
+                                                Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Style="{StaticResource SubtleText}" HorizontalAlignment="Center" VerticalAlignment="Center" Text="The bill is empty."
+                                   Visibility="{Binding Cart.Count, Converter={StaticResource ZeroToVisibility}}" IsHitTestVisible="False" />
+
+                        <!-- The sale just completed -->
+                        <Border Style="{StaticResource SuccessBanner}" VerticalAlignment="Bottom" Margin="0"
+                                Visibility="{Binding LastSale, Converter={StaticResource NullToCollapsed}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding LastSale.Heading}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding LastSale.ChangeText}" FontSize="20" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding LastSale.Detail}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Print receipt (F9)" VerticalAlignment="Center"
+                                        controls:Ui.Glyph="{x:Static controls:Icons.Report}" Command="{Binding PrintLastCommand}" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Totals -->
+                    <Grid Grid.Row="2" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource TotalLabel}" Text="Subtotal" />
+                        <TextBlock Grid.Column="1" Style="{StaticResource TotalValue}" Text="{Binding SubtotalText}" />
+                        <TextBlock Grid.Row="1" Style="{StaticResource TotalLabel}" Text="Discount"
+                                   Visibility="{Binding DiscountTotalText, Converter={StaticResource TextToVisibility}}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource TotalValue}" Text="{Binding DiscountTotalText}"
+                                   Visibility="{Binding DiscountTotalText, Converter={StaticResource TextToVisibility}}" />
+                        <TextBlock Grid.Row="2" Style="{StaticResource TotalLabel}" Text="Sales tax (included)"
+                                   Visibility="{Binding TaxText, Converter={StaticResource TextToVisibility}}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource TotalValue}" Text="{Binding TaxText}"
+                                   Visibility="{Binding TaxText, Converter={StaticResource TextToVisibility}}" />
+                        <TextBlock Grid.Row="3" Text="Total" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding TotalText}" FontSize="26" FontWeight="Bold" HorizontalAlignment="Right"
+                                   Foreground="{DynamicResource Brand.Primary}" />
+                    </Grid>
+
+                    <!-- Payment -->
+                    <StackPanel Grid.Row="3" Margin="0,6,0,0">
+                        <ListBox x:Name="MethodsList" Style="{StaticResource TileList}" ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding SelectedMethod}"
+                                 AutomationProperties.Name="Paid by" Visibility="{Binding IsSplit, Converter={StaticResource InverseBoolToVisibility}}">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource TileItem}">
+                                    <Setter Property="Margin" Value="0,0,4,4" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" FontSize="12" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Grid Visibility="{Binding IsSplit, Converter={StaticResource InverseBoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Cash received (F8)"
+                                                    Visibility="{Binding IsCash, Converter={StaticResource BoolToVisibility}}">
+                                <TextBox x:Name="ReceivedBox" Text="{Binding AmountReceivedText, UpdateSourceTrigger=PropertyChanged}" FontSize="16" MaxLength="14"
+                                         controls:Ui.Placeholder="Exact amount" controls:Ui.SelectAllOnFocus="True" AutomationProperties.Name="Cash received">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Return" Command="{Binding CompleteCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="{Binding ReferenceLabel}"
+                                                    Visibility="{Binding NeedsReference, Converter={StaticResource BoolToVisibility}}">
+                                <TextBox x:Name="ReferenceBox" Text="{Binding PaymentReference, UpdateSourceTrigger=PropertyChanged}" MaxLength="100"
+                                         AutomationProperties.Name="Payment reference" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Gift card number"
+                                                    Visibility="{Binding NeedsGiftCard, Converter={StaticResource BoolToVisibility}}">
+                                <TextBox x:Name="GiftCardBox" Text="{Binding GiftCardNumber, UpdateSourceTrigger=PropertyChanged}" MaxLength="40"
+                                         AutomationProperties.Name="Gift card number" />
+                            </HeaderedContentControl>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0" MinWidth="110" VerticalAlignment="Bottom">
+                                <TextBlock Style="{StaticResource CaptionText}" Text="Change" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding ChangeText}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                           Foreground="{DynamicResource Status.SuccessText}" />
+                            </StackPanel>
+                        </Grid>
+                        <Border Style="{StaticResource InfoBanner}" Margin="0,0,0,4" Visibility="{Binding IsSplit, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="Split payment" FontWeight="SemiBold" />
+                                <ItemsControl ItemsSource="{Binding PaymentParts}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Text}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding SplitRemainingText}" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="{Binding PaymentWarning}" Foreground="{DynamicResource Status.WarningText}" TextWrapping="Wrap"
+                                   Visibility="{Binding PaymentWarning, Converter={StaticResource TextToVisibility}}" />
+                    </StackPanel>
+
+                    <Grid Grid.Row="4" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource SecondaryButton}" Content="Discount (F4)" Command="{Binding OpenDiscountCommand}" Margin="0,0,6,0"
+                                controls:Ui.Glyph="{x:Static controls:Icons.Tag}" />
+                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Split / credit" Command="{Binding OpenSplitCommand}" Margin="0,0,6,0"
+                                controls:Ui.Glyph="{x:Static controls:Icons.Payment}" ToolTip="Pay in parts, or put part of the bill on the customer's account" />
+                        <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Content="Complete sale (F10)" MinHeight="46" FontSize="16"
+                                controls:Ui.Glyph="{x:Static controls:Icons.CheckMark}" Command="{Binding CompleteCommand}" />
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ============================ Panels over the till (Esc closes) ============================ -->
+            <Grid Grid.ColumnSpan="3" Visibility="{Binding IsPanelOpen, Converter={StaticResource BoolToVisibility}}">
+                <Rectangle Fill="{DynamicResource App.Background}" Opacity="0.85" />
+
+                <!-- Several articles match -->
+                <Border Style="{StaticResource PanelCard}" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Matches}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitleText}" Text="Choose the article" />
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource SubtleText}" Text="Use the arrow keys and press Enter, or click it." Margin="0,2,0,8" />
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                            <Button Style="{StaticResource SubtleButton}" Content="Close (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="Choose" Command="{Binding ChooseMatchCommand}" />
+                        </StackPanel>
+                        <ListBox x:Name="MatchesList" ItemsSource="{Binding Matches}" SelectedItem="{Binding SelectedMatch}" HorizontalContentAlignment="Stretch"
+                                 MouseDoubleClick="OnMatchDoubleClick" AutomationProperties.Name="Matching articles">
+                            <ListBox.InputBindings>
+                                <KeyBinding Key="Return" Command="{Binding ChooseMatchCommand}" />
+                            </ListBox.InputBindings>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:MatchRow}">
+                                    <Grid Margin="0,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="44" Height="44" CornerRadius="4" Background="{DynamicResource App.SurfaceAlt}" Margin="0,0,10,0">
+                                            <Image Source="{Binding Image}" Stretch="Uniform" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock>
+                                                <Run Text="{Binding Match.ArticleNumber, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Match.Name, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <TextBlock Style="{StaticResource CaptionText}" Text="{Binding StockText}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding PriceText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+
+                <!-- Customer (F3) -->
+                <Border Style="{StaticResource PanelCard}" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Customer}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitleText}" Text="Customer" />
+                        <Grid DockPanel.Dock="Top" Margin="0,8,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="CustomerSearchBox" Text="{Binding CustomerSearch, UpdateSourceTrigger=PropertyChanged}" MaxLength="100"
+                                     controls:Ui.Placeholder="Name, phone or customer code" AutomationProperties.Name="Find a customer">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding SearchCustomersCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Find" Margin="6,0,0,0" Command="{Binding SearchCustomersCommand}" />
+                        </Grid>
+                        <StackPanel DockPanel.Dock="Bottom">
+                            <Separator Margin="0,8" />
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="New customer" />
+                            <WrapPanel Margin="0,4,0,0">
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Name" Width="200" Margin="0,0,8,6">
+                                    <TextBox Text="{Binding NewCustomerName, UpdateSourceTrigger=PropertyChanged}" MaxLength="150" AutomationProperties.Name="New customer name" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Phone (optional)" Width="150" Margin="0,0,8,6">
+                                    <TextBox Text="{Binding NewCustomerPhone, UpdateSourceTrigger=PropertyChanged}" MaxLength="30" AutomationProperties.Name="New customer phone" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Credit limit" Width="110" Margin="0,0,8,6"
+                                                        Visibility="{Binding CanSetCreditLimit, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBox Text="{Binding NewCustomerLimit, UpdateSourceTrigger=PropertyChanged}" MaxLength="14" controls:Ui.Placeholder="0"
+                                             AutomationProperties.Name="Credit limit" />
+                                </HeaderedContentControl>
+                            </WrapPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                <Button Style="{StaticResource SubtleButton}" Content="Close (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Walk-in customer" Command="{Binding WalkInCommand}" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Add customer" Command="{Binding AddCustomerCommand}" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource PrimaryButton}" Content="Choose" Command="{Binding ChooseCustomerCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <ListBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomerRow}" HorizontalContentAlignment="Stretch" MinHeight="80"
+                                 MouseDoubleClick="OnCustomerDoubleClick" AutomationProperties.Name="Customers">
+                            <ListBox.InputBindings>
+                                <KeyBinding Key="Return" Command="{Binding ChooseCustomerCommand}" />
+                            </ListBox.InputBindings>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:CustomerRow}">
+                                    <StackPanel Margin="0,2">
+                                        <TextBlock Text="{Binding Text}" FontWeight="SemiBold" />
+                                        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+
+                <!-- Discount (F4) -->
+                <Border Style="{StaticResource PanelCard}" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Discount}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="Discount" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,2,0,10"
+                                   Text="Type an amount (500) or a percentage (10%). The item discount is for the item selected on the bill." />
+                        <TextBlock FontWeight="SemiBold" Margin="0,0,0,4">
+                            <Run Text="{Binding SelectedLine.ArticleNumber, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding SelectedLine.Item, Mode=OneWay}" />
+                            <Run Text="  ·  " /><Run Text="{Binding SelectedLine.Quantity, Mode=OneWay}" /><Run Text=" × " /><Run Text="{Binding SelectedLine.UnitPriceText, Mode=OneWay}" />
+                        </TextBlock>
+                        <WrapPanel>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Discount on this item" Width="200" Margin="0,0,12,8">
+                                <TextBox x:Name="LineDiscountBox" Text="{Binding SelectedLine.DiscountText, UpdateSourceTrigger=PropertyChanged}" MaxLength="14"
+                                         controls:Ui.SelectAllOnFocus="True" AutomationProperties.Name="Discount on this item" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Discount on the whole bill" Width="200" Margin="0,0,0,8">
+                                <TextBox Text="{Binding BillDiscountText, UpdateSourceTrigger=PropertyChanged}" MaxLength="14" controls:Ui.SelectAllOnFocus="True"
+                                         AutomationProperties.Name="Discount on the whole bill" />
+                            </HeaderedContentControl>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding SelectedLine.DiscountError}" Foreground="{DynamicResource Status.ErrorText}" TextWrapping="Wrap"
+                                   Visibility="{Binding SelectedLine.DiscountError, Converter={StaticResource TextToVisibility}}" />
+                        <TextBlock Text="{Binding BillDiscountError}" Foreground="{DynamicResource Status.ErrorText}" TextWrapping="Wrap"
+                                   Visibility="{Binding BillDiscountError, Converter={StaticResource TextToVisibility}}" />
+                        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding DiscountRuleText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Margin="0,8,0,0" FontSize="16" FontWeight="SemiBold">
+                            <Run Text="New total: " /><Run Text="{Binding TotalText, Mode=OneWay}" />
+                        </TextBlock>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                            <Button Style="{StaticResource SubtleButton}" Content="Remove all discounts" Command="{Binding ClearDiscountsCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="Done (Esc)" Command="{Binding ClosePanelCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Split payment and partial payment -->
+                <Border Style="{StaticResource PanelCard}" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Payment}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="Split payment" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,2,0,8"
+                                   Text="Add each part as it is paid. Card, wallet and bank payments are recorded here only; take them on the machine or phone as usual." />
+                        <TextBlock FontSize="16" FontWeight="SemiBold">
+                            <Run Text="Bill total: " /><Run Text="{Binding TotalText, Mode=OneWay}" />
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding PaymentParts}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:PaymentPart}">
+                                    <Grid Margin="0,1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Style="{StaticResource LinkButton}" Content="Remove"
+                                                Command="{Binding DataContext.RemovePartCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding SplitRemainingText}" FontWeight="SemiBold" Margin="0,4,0,8" />
+                        <WrapPanel>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Paid by" Width="150" Margin="0,0,8,6">
+                                <ComboBox x:Name="PartMethodBox" ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding PartMethod}" DisplayMemberPath="Name"
+                                          AutomationProperties.Name="Paid by" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Amount" Width="110" Margin="0,0,8,6">
+                                <TextBox Text="{Binding PartAmountText, UpdateSourceTrigger=PropertyChanged}" MaxLength="14" controls:Ui.SelectAllOnFocus="True"
+                                         AutomationProperties.Name="Amount">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Return" Command="{Binding AddPartCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Slip / transaction no." Width="150" Margin="0,0,8,6">
+                                <TextBox Text="{Binding PartReference, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Slip or transaction number" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Gift card no." Width="110" Margin="0,0,0,6">
+                                <TextBox Text="{Binding PartGiftCard, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Gift card number" />
+                            </HeaderedContentControl>
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                            <Button Style="{StaticResource SecondaryButton}" Content="Add this part" Command="{Binding AddPartCommand}" Margin="0,0,8,0"
+                                    controls:Ui.Glyph="{x:Static controls:Icons.Add}" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Rest on the customer's account" Command="{Binding RestOnCreditCommand}"
+                                    ToolTip="Partial payment: the customer pays the rest later (needs a chosen customer with enough credit)" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                            <Button Style="{StaticResource SubtleButton}" Content="Pay in one go instead" Command="{Binding ClearSplitCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Back to the bill (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="Complete sale (F10)" Command="{Binding CompleteCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Hold (F5) -->
+                <Border Style="{StaticResource PanelCard}" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Hold}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="Hold this bill" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,2,0,10"
+                                   Text="Its items are kept aside so nobody else sells them. Bring it back with Held bills (F6)." />
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Name for the bill (optional)">
+                            <TextBox x:Name="HoldLabelBox" Text="{Binding HoldLabel, UpdateSourceTrigger=PropertyChanged}" MaxLength="50"
+                                     controls:Ui.Placeholder="e.g. Lady in red dress" AutomationProperties.Name="Name for the bill">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding HoldCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                        </HeaderedContentControl>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                            <Button Style="{StaticResource SubtleButton}" Content="Close (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="Hold bill" Command="{Binding HoldCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Held bills (F6) -->
+                <Border Style="{StaticResource PanelCard}" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Resume}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitleText}" Text="Held bills" Margin="0,0,0,8" />
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                            <Button Style="{StaticResource SubtleButton}" Content="Close (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource DangerButton}" Content="Throw away" Command="{Binding DiscardHeldCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="Resume" Command="{Binding ResumeHeldCommand}" />
+                        </StackPanel>
+                        <Grid>
+                            <ListBox x:Name="HeldList" ItemsSource="{Binding HeldBills}" SelectedItem="{Binding SelectedHeld}" HorizontalContentAlignment="Stretch"
+                                     MinHeight="80" MouseDoubleClick="OnHeldDoubleClick" AutomationProperties.Name="Held bills">
+                                <ListBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding ResumeHeldCommand}" />
+                                </ListBox.InputBindings>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:HeldBillRow}">
+                                        <StackPanel Margin="0,2">
+                                            <TextBlock Text="{Binding Text}" FontWeight="SemiBold" />
+                                            <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Detail}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Style="{StaticResource SubtleText}" Text="No bills are on hold." HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding HeldBills.Count, Converter={StaticResource ZeroToVisibility}}" IsHitTestVisible="False" />
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <!-- Price check (F7) -->
+                <Border Style="{StaticResource PanelCard}" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=PriceCheck}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitleText}" Text="Price check" />
+                        <Grid DockPanel.Dock="Top" Margin="0,8,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="PriceCheckBox" Text="{Binding PriceCheckText, UpdateSourceTrigger=PropertyChanged}" FontSize="16" MaxLength="100"
+                                     controls:Ui.Placeholder="Article number, barcode or name" AutomationProperties.Name="Article to check">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding PriceCheckCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Check" Margin="6,0,0,0" Command="{Binding PriceCheckCommand}" />
+                        </Grid>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                            <Button Style="{StaticResource SubtleButton}" Content="Close (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="Sell this article" Command="{Binding SellPriceCheckedCommand}"
+                                    Visibility="{Binding PriceCheckArticle, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                        <Grid>
+                            <DockPanel Visibility="{Binding PriceCheckArticle, Converter={StaticResource NullToCollapsed}}">
+                                <TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Margin="0,0,0,4">
+                                    <Run Text="{Binding PriceCheckArticle.ArticleNumber, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding PriceCheckArticle.Name, Mode=OneWay}" />
+                                </TextBlock>
+                                <DataGrid ItemsSource="{Binding PriceCheckVariants}" AutomationProperties.Name="Sizes, colours and prices" MaxHeight="300">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Colour / size" Binding="{Binding Label}" Width="*" />
+                                        <DataGridTextColumn Header="Retail" Binding="{Binding RetailPrice, StringFormat={}{0:#,##0.##}}" Width="90" />
+                                        <DataGridTextColumn Header="Wholesale" Binding="{Binding WholesalePrice, StringFormat={}{0:#,##0.##}}" Width="90" />
+                                        <DataGridTextColumn Header="In stock" Binding="{Binding Available}" Width="80" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                            <ListBox ItemsSource="{Binding PriceCheckMatches}" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Matching articles"
+                                     Visibility="{Binding HasPriceCheckMatches, Converter={StaticResource BoolToVisibility}}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:MatchRow}">
+                                        <Button Style="{StaticResource SubtleButton}" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch"
+                                                Command="{Binding DataContext.PriceCheckMatchCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}">
+                                            <TextBlock>
+                                                <Run Text="{Binding Match.ArticleNumber, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Match.Name, Mode=OneWay}" />
+                                                <Run Text="  ·  " /><Run Text="{Binding PriceText, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </Button>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <!-- Manager approval -->
+                <Border Style="{StaticResource PanelCard}" Width="440" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Approval}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="Manager approval" />
+                        <TextBlock Text="{Binding ApprovalMessage}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Manager's username" Margin="0,0,0,8">
+                            <TextBox x:Name="ManagerUserBox" Text="{Binding ManagerUsername, UpdateSourceTrigger=PropertyChanged}" MaxLength="50"
+                                     AutomationProperties.Name="Manager's username" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Manager's password" Margin="0,0,0,8">
+                            <PasswordBox controls:PasswordHelper.Attach="True" controls:PasswordHelper.Password="{Binding ManagerPassword, Mode=TwoWay}"
+                                         AutomationProperties.Name="Manager's password">
+                                <PasswordBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding ApproveCommand}" />
+                                </PasswordBox.InputBindings>
+                            </PasswordBox>
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Reason (optional)">
+                            <TextBox Text="{Binding ApprovalReason, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Reason" />
+                        </HeaderedContentControl>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                            <Button Style="{StaticResource SubtleButton}" Content="Cancel (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="Approve" Command="{Binding ApproveCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

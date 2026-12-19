@@ -1,0 +1,341 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.StockView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:StockViewModel}">
+    <UserControl.Resources>
+        <controls:BindingProxy x:Key="PageProxy" Data="{Binding}" />
+    </UserControl.Resources>
+    <Grid Margin="28,16,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <controls:MessageBanners />
+
+        <TabControl Grid.Row="1" Margin="0,4,0,0">
+            <!-- Stock by article -->
+            <TabItem Header="Stock">
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="6*" MinWidth="560" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="5*" />
+                    </Grid.ColumnDefinitions>
+                    <!-- The list -->
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <WrapPanel Margin="0,0,0,8">
+                            <TextBox Width="240" Margin="0,0,8,6" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Glyph="{x:Static controls:Icons.Search}"
+                                     controls:Ui.Placeholder="Article number, code or name" AutomationProperties.Name="Search stock">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding FindCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <Button Content="Find" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Command="{Binding FindCommand}" />
+                            <ComboBox Width="170" Margin="0,0,8,6" ItemsSource="{Binding LocationFilters}" SelectedItem="{Binding Location}" DisplayMemberPath="Name"
+                                      AutomationProperties.Name="Location" />
+                            <ComboBox Width="200" Margin="0,0,0,6" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" DisplayMemberPath="Text"
+                                      AutomationProperties.Name="Show" />
+                        </WrapPanel>
+                        <Grid Grid.Row="1">
+                            <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Stock list">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="54">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="{x:Type vm:StockRow}">
+                                                <Border Width="40" Height="40" CornerRadius="5" Background="{DynamicResource App.SurfaceAlt}" ClipToBounds="True" Margin="0,2">
+                                                    <Grid>
+                                                        <TextBlock Text="{x:Static controls:Icons.Package}" Style="{StaticResource IconText}" FontSize="16"
+                                                                   Foreground="{DynamicResource App.TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Article" Binding="{Binding Item.ArticleNumber}" Width="80" />
+                                    <DataGridTextColumn Header="Name" Binding="{Binding Item.Name}" Width="*" MinWidth="120" />
+                                    <DataGridTextColumn Header="Available" Binding="{Binding Item.Available, StringFormat={}{0:N0}}" Width="76" />
+                                    <DataGridTextColumn Header="Damaged" Binding="{Binding Item.Damaged, StringFormat={}{0:N0}}" Width="80" />
+                                    <DataGridTextColumn Header="Total" Binding="{Binding Item.Total, StringFormat={}{0:N0}}" Width="65" />
+                                    <DataGridTextColumn Header="Low / out" Width="84">
+                                        <DataGridTextColumn.Binding>
+                                            <MultiBinding StringFormat="{}{0} / {1}">
+                                                <Binding Path="Item.LowItems" />
+                                                <Binding Path="Item.OutItems" />
+                                            </MultiBinding>
+                                        </DataGridTextColumn.Binding>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="100"
+                                                        Visibility="{Binding Data.CanSeeCost, Source={StaticResource PageProxy}, Converter={StaticResource BoolToVisibility}}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <controls:EmptyState Glyph="{x:Static controls:Icons.Library}" Heading="No stock to show"
+                                                 Message="Articles appear here once they are added on the Products page."
+                                                 Visibility="{Binding Items.Count, Converter={StaticResource ZeroToVisibility}}" />
+                        </Grid>
+                        <DockPanel Grid.Row="2" Margin="0,8,0,0" LastChildFill="False">
+                            <TextBlock DockPanel.Dock="Left" Text="{Binding TotalsText}" Style="{StaticResource SubtleText}" VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" Content="Next" Style="{StaticResource SubtleButton}" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNext}" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding PageText}" Style="{StaticResource SubtleText}" VerticalAlignment="Center" Margin="8,0" />
+                            <Button DockPanel.Dock="Right" Content="Previous" Style="{StaticResource SubtleButton}" Command="{Binding PreviousPageCommand}"
+                                    IsEnabled="{Binding HasPrevious}" />
+                        </DockPanel>
+                    </Grid>
+
+                    <!-- The selected article -->
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <Grid>
+                            <controls:EmptyState Glyph="{x:Static controls:Icons.Library}" Heading="Choose an article"
+                                                 Message="Pick an article in the list, or type its number and press Enter, to see its sizes and colours."
+                                                 Visibility="{Binding HasArticle, Converter={StaticResource InverseBoolToVisibility}}" />
+                            <StackPanel Visibility="{Binding HasArticle, Converter={StaticResource BoolToVisibility}}">
+                                <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="110" Height="110" CornerRadius="8" Background="{DynamicResource App.SurfaceAlt}" ClipToBounds="True" Margin="0,0,14,0">
+                                            <Grid>
+                                                <TextBlock Text="{x:Static controls:Icons.Package}" Style="{StaticResource IconText}" FontSize="36"
+                                                           Foreground="{DynamicResource App.TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <Image Source="{Binding ArticlePhoto}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding ArticleHeading}" Style="{StaticResource SectionTitleText}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding ArticleInfo}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                                            <TextBlock TextWrapping="Wrap"><Run Text="Retail price " /><Run Text="{Binding ArticlePrice, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                                            <TextBlock Text="{Binding ArticleCost}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                       Visibility="{Binding ArticleCost, Converter={StaticResource TextToVisibility}}" />
+                                            <TextBlock Text="{Binding ArticleCounts}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="Show" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <ComboBox Width="150" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" DisplayMemberPath="Text" AutomationProperties.Name="Pieces shown" />
+                                    <TextBlock Text="pieces per size and colour" Style="{StaticResource SubtleText}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                </StackPanel>
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,0,12">
+                                    <StackPanel HorizontalAlignment="Left">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                            <TextBlock Text="Colour \ Size" Width="150" Style="{StaticResource CaptionText}" VerticalAlignment="Bottom" />
+                                            <ItemsControl ItemsSource="{Binding Sizes}" Focusable="False">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding}" Width="62" Margin="0,0,4,0" TextAlignment="Center" FontWeight="SemiBold" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="Total" Width="60" TextAlignment="Center" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <ItemsControl ItemsSource="{Binding Grid}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:StockGridRow}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Colour}" Width="150" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                                   ToolTip="{Binding Colour}" />
+                                                        <ItemsControl ItemsSource="{Binding Cells}" Focusable="False">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate DataType="{x:Type vm:StockGridCell}">
+                                                                    <Border Style="{StaticResource MatrixCellBorder}" ToolTip="{Binding ToolTip}">
+                                                                        <TextBlock Text="{Binding Text}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" />
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <TextBlock Text="{Binding Total}" Width="60" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                            <TextBlock Text="Total" Width="150" FontWeight="SemiBold" />
+                                            <ItemsControl ItemsSource="{Binding SizeTotals}" Focusable="False">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding}" Width="62" Margin="0,0,4,0" TextAlignment="Center" FontWeight="SemiBold" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="{Binding GridTotal}" Width="60" TextAlignment="Center" FontWeight="Bold" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </ScrollViewer>
+
+                                <TextBlock Text="By location" Style="{StaticResource SectionTitleText}" Margin="0,0,0,6" />
+                                <DataGrid ItemsSource="{Binding ArticleLocations}" Margin="0,0,0,12" AutomationProperties.Name="Stock by location">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Location" Binding="{Binding Stock.Warehouse}" Width="*" />
+                                        <DataGridTextColumn Header="Available" Binding="{Binding Stock.Available}" Width="80" />
+                                        <DataGridTextColumn Header="Reserved" Binding="{Binding Stock.Reserved}" Width="80" />
+                                        <DataGridTextColumn Header="Damaged" Binding="{Binding Stock.Damaged}" Width="88" />
+                                        <DataGridTextColumn Header="Total" Binding="{Binding Stock.Total}" Width="70" />
+                                        <DataGridTextColumn Header="On the way" Binding="{Binding Stock.InTransit}" Width="100" />
+                                        <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="110"
+                                                            Visibility="{Binding Data.CanSeeCost, Source={StaticResource PageProxy}, Converter={StaticResource BoolToVisibility}}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <Button HorizontalAlignment="Left" Style="{StaticResource SubtleButton}" controls:Ui.Glyph="{x:Static controls:Icons.History}"
+                                        Command="{Binding ToggleMovementsCommand}">
+                                    <Button.Content>
+                                        <TextBlock>
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="Show stock history" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ShowMovements}" Value="True">
+                                                            <Setter Property="Text" Value="Hide stock history" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Button.Content>
+                                </Button>
+                                <DataGrid ItemsSource="{Binding Movements}" MaxHeight="360" Margin="0,8,0,0" AutomationProperties.Name="Stock history"
+                                          Visibility="{Binding ShowMovements, Converter={StaticResource BoolToVisibility}}">
+                                    <DataGrid.RowStyle>
+                                        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                            <Setter Property="ToolTip" Value="{Binding Details}" />
+                                        </Style>
+                                    </DataGrid.RowStyle>
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="When" Binding="{Binding When}" Width="150" />
+                                        <DataGridTextColumn Header="Movement" Binding="{Binding Item.Movement}" Width="130" />
+                                        <DataGridTextColumn Header="Document" Binding="{Binding Item.DocumentNumber}" Width="95" />
+                                        <DataGridTextColumn Header="Colour / size" Binding="{Binding Item.Variant}" Width="115" />
+                                        <DataGridTextColumn Header="Change" Binding="{Binding Change}" Width="65" />
+                                        <DataGridTextColumn Header="After" Binding="{Binding Item.BalanceAfter}" Width="55" />
+                                        <DataGridTextColumn Header="Cost each" Binding="{Binding Cost}" Width="90"
+                                                            Visibility="{Binding Data.CanSeeCost, Source={StaticResource PageProxy}, Converter={StaticResource BoolToVisibility}}" />
+                                        <DataGridTextColumn Header="Reason" Binding="{Binding Item.Reason}" Width="180" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- Alerts -->
+            <TabItem Header="Alerts">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <WrapPanel Margin="0,0,0,8">
+                        <ComboBox Width="180" Margin="0,0,8,6" ItemsSource="{Binding LocationFilters}" SelectedItem="{Binding AlertLocation}" DisplayMemberPath="Name"
+                                  AutomationProperties.Name="Location for alerts" />
+                        <TextBlock Text="Slow-moving after" VerticalAlignment="Center" Margin="4,0,6,6" />
+                        <TextBox Width="60" Margin="0,0,4,6" Text="{Binding SlowDays, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Slow-moving days" />
+                        <TextBlock Text="days, dead after" VerticalAlignment="Center" Margin="0,0,6,6" />
+                        <TextBox Width="60" Margin="0,0,4,6" Text="{Binding DeadDays, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Dead stock days" />
+                        <TextBlock Text="days without a sale" VerticalAlignment="Center" Margin="0,0,12,6" />
+                        <Button Content="Check stock" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6" controls:Ui.Glyph="{x:Static controls:Icons.Warning}"
+                                Command="{Binding LoadAlertsCommand}" />
+                        <ComboBox Width="170" Margin="0,0,0,6" ItemsSource="{Binding AlertKinds}" SelectedItem="{Binding AlertKind}" DisplayMemberPath="Text"
+                                  AutomationProperties.Name="Kind of alert" />
+                    </WrapPanel>
+                    <TextBlock Grid.Row="1" Text="{Binding AlertSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <Grid Grid.Row="2">
+                        <DataGrid ItemsSource="{Binding Alerts}" AutomationProperties.Name="Stock alerts">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Alert" Binding="{Binding Alert.KindText}" Width="120" />
+                                <DataGridTextColumn Header="Article" Binding="{Binding Alert.ArticleNumber}" Width="100" />
+                                <DataGridTextColumn Header="Name" Binding="{Binding Alert.ProductName}" Width="180" />
+                                <DataGridTextColumn Header="Colour / size" Binding="{Binding Alert.Item}" Width="150" />
+                                <DataGridTextColumn Header="Pieces" Binding="{Binding Alert.Quantity}" Width="70" />
+                                <DataGridTextColumn Header="Order" Binding="{Binding Alert.Suggested}" Width="70" />
+                                <DataGridTextColumn Header="Value (Rs)" Binding="{Binding Value}" Width="100"
+                                                    Visibility="{Binding Data.CanSeeCost, Source={StaticResource PageProxy}, Converter={StaticResource BoolToVisibility}}" />
+                                <DataGridTextColumn Header="What it means" Binding="{Binding Alert.Message}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <controls:EmptyState Glyph="{x:Static controls:Icons.Warning}" Heading="No alerts shown"
+                                             Message="Press Check stock to find low, out-of-stock, slow-moving, dead and overstocked items, broken size runs and what to reorder."
+                                             Visibility="{Binding Alerts.Count, Converter={StaticResource ZeroToVisibility}}" />
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- Locations -->
+            <TabItem Header="Locations">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Refresh" Style="{StaticResource SubtleButton}" controls:Ui.Glyph="{x:Static controls:Icons.Refresh}"
+                                Command="{Binding LoadLocationsCommand}" />
+                        <TextBlock Text="Shops and store rooms where stock is kept." Style="{StaticResource SubtleText}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </StackPanel>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Locations}" SelectedItem="{Binding SelectedLocation}" AutomationProperties.Name="Stock locations">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Location" Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Header="Branch" Binding="{Binding Branch}" Width="180" />
+                            <DataGridTemplateColumn Header="Main" Width="60">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{x:Static controls:Icons.CheckMark}" Style="{StaticResource IconText}" HorizontalAlignment="Center"
+                                                   Visibility="{Binding IsDefault, Converter={StaticResource BoolToVisibility}}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="In use" Width="70">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{x:Static controls:Icons.CheckMark}" Style="{StaticResource IconText}" HorizontalAlignment="Center"
+                                                   Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Pieces" Binding="{Binding Pieces, StringFormat={}{0:N0}}" Width="90" />
+                            <DataGridTextColumn Header="On the way" Binding="{Binding InTransit, StringFormat={}{0:N0}}" Width="100" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <StackPanel Grid.Row="2" Margin="0,12,0,0" Visibility="{Binding CanManageLocations, Converter={StaticResource BoolToVisibility}}">
+                        <WrapPanel Margin="0,0,0,8">
+                            <TextBox Width="240" Margin="0,0,8,6" Text="{Binding NewLocationName, UpdateSourceTrigger=PropertyChanged}" MaxLength="100"
+                                     controls:Ui.Placeholder="New location, e.g. Store room" AutomationProperties.Name="New location name" />
+                            <Button Content="Add location" Style="{StaticResource PrimaryButton}" Margin="0,0,24,6" controls:Ui.Glyph="{x:Static controls:Icons.Add}"
+                                    Command="{Binding AddLocationCommand}" />
+                        </WrapPanel>
+                        <WrapPanel Visibility="{Binding SelectedLocation, Converter={StaticResource NullToCollapsed}}">
+                            <TextBox Width="240" Margin="0,0,8,6" Text="{Binding RenameTo, UpdateSourceTrigger=PropertyChanged}" MaxLength="100"
+                                     AutomationProperties.Name="New name of the selected location" />
+                            <Button Content="Rename" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Command="{Binding RenameLocationCommand}" />
+                            <Button Content="Make it the main location" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Command="{Binding MakeDefaultCommand}" />
+                            <Button Content="Switch on / off" Style="{StaticResource SubtleButton}" Margin="0,0,0,6" Command="{Binding ToggleActiveCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

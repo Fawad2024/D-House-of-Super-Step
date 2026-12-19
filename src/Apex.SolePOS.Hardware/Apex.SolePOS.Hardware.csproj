@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>Apex.SolePOS.Hardware</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <!-- RawPrinter pins a span for the Windows spooler. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>

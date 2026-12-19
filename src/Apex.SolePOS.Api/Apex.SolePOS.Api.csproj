@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Apex.SolePOS.Api</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Apex.SolePOS.Application\Apex.SolePOS.Application.csproj" />
+    <ProjectReference Include="..\Apex.SolePOS.Infrastructure\Apex.SolePOS.Infrastructure.csproj" />
+    <ProjectReference Include="..\Apex.SolePOS.Persistence\Apex.SolePOS.Persistence.csproj" />
+    <ProjectReference Include="..\Apex.SolePOS.Persistence.PostgreSql\Apex.SolePOS.Persistence.PostgreSql.csproj" />
+  </ItemGroup>
+</Project>

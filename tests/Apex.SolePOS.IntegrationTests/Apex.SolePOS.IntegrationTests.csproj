@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Apex.SolePOS.IntegrationTests</RootNamespace>
+    <NoWarn>$(NoWarn);CA1707;CA2201;CA1063;CA1816;xUnit1051;CA2234;CA1849;CA2100</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Apex.SolePOS.Api\Apex.SolePOS.Api.csproj" />
+    <ProjectReference Include="..\..\src\Apex.SolePOS.Application\Apex.SolePOS.Application.csproj" />
+    <ProjectReference Include="..\..\src\Apex.SolePOS.Infrastructure\Apex.SolePOS.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Apex.SolePOS.Persistence\Apex.SolePOS.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\Apex.SolePOS.Persistence.PostgreSql\Apex.SolePOS.Persistence.PostgreSql.csproj" />
+  </ItemGroup>
+</Project>

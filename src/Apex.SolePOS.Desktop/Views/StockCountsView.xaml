@@ -1,0 +1,166 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.StockCountsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:StockCountsViewModel}">
+    <UserControl.Resources>
+        <controls:BindingProxy x:Key="PageProxy" Data="{Binding}" />
+        <Style x:Key="DifferenceText" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasDifference}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Status.ErrorText}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="28,16,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <controls:MessageBanners />
+
+        <!-- Counts and starting a new one -->
+        <Grid Grid.Row="1" Visibility="{Binding IsSheetOpen, Converter={StaticResource InverseBoolToVisibility}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Style="{StaticResource Card}" Padding="16" Margin="0,4,0,12" Visibility="{Binding CanCount, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="Start a count" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Stock location" Width="220" Margin="0,0,12,8">
+                            <ComboBox ItemsSource="{Binding Warehouses}" SelectedItem="{Binding Warehouse}" DisplayMemberPath="Name" AutomationProperties.Name="Stock location" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="What to count" Width="230" Margin="0,0,12,8">
+                            <ComboBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}" DisplayMemberPath="Text" AutomationProperties.Name="What to count" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Which" Width="220" Margin="0,0,12,8"
+                                                Visibility="{Binding NeedsScopeOption, Converter={StaticResource BoolToVisibility}}">
+                            <ComboBox ItemsSource="{Binding ScopeOptions}" SelectedItem="{Binding ScopeOption}" DisplayMemberPath="Name" AutomationProperties.Name="Which" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Article number" Width="200" Margin="0,0,12,8"
+                                                Visibility="{Binding NeedsArticle, Converter={StaticResource BoolToVisibility}}">
+                            <TextBox Text="{Binding ScopeArticle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Article number to count" />
+                        </HeaderedContentControl>
+                    </WrapPanel>
+                    <CheckBox Content="Also list sizes with no stock in the system (to find pieces the system does not know about)" IsChecked="{Binding IncludeItemsWithoutStock}"
+                              Margin="0,0,0,10" />
+                    <Button Content="Generate count sheet" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" controls:Ui.Glyph="{x:Static controls:Icons.Checklist}"
+                            Command="{Binding StartCommand}" />
+                </StackPanel>
+            </Border>
+            <Grid Grid.Row="1">
+                <DataGrid ItemsSource="{Binding Counts}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Stock counts">
+                    <DataGrid.InputBindings>
+                        <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenCommand}" />
+                        <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
+                    </DataGrid.InputBindings>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Number" Binding="{Binding Item.Number}" Width="110" />
+                        <DataGridTextColumn Header="Started" Binding="{Binding When}" Width="170" />
+                        <DataGridTextColumn Header="Location" Binding="{Binding Item.Warehouse}" Width="140" />
+                        <DataGridTextColumn Header="Counting" Binding="{Binding Item.Scope}" Width="*" />
+                        <DataGridTextColumn Header="Items" Binding="{Binding Item.Lines}" Width="70" />
+                        <DataGridTextColumn Header="Counted" Binding="{Binding Item.Counted}" Width="80" />
+                        <DataGridTextColumn Header="Differences" Binding="{Binding Item.Differences}" Width="100" />
+                        <DataGridTextColumn Header="Status" Binding="{Binding Item.Status}" Width="150" />
+                        <DataGridTemplateColumn Width="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:CountRow}">
+                                    <Button Content="Open" Style="{StaticResource LinkButton}"
+                                            Command="{Binding Data.OpenCommand, Source={StaticResource PageProxy}}" CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <controls:EmptyState Glyph="{x:Static controls:Icons.Checklist}" Heading="No stock counts"
+                                     Message="Generate a count sheet, count the shelves, and the differences correct the stock once approved."
+                                     Visibility="{Binding Counts.Count, Converter={StaticResource ZeroToVisibility}}" />
+            </Grid>
+        </Grid>
+
+        <!-- The count sheet -->
+        <Grid Grid.Row="1" Visibility="{Binding IsSheetOpen, Converter={StaticResource BoolToVisibility}}" Margin="0,4,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel>
+                <Button Content="Back to the counts" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Command="{Binding CloseSheetCommand}" />
+                <TextBlock Text="{Binding SheetHeading}" Style="{StaticResource SectionTitleText}" TextWrapping="Wrap" Margin="0,6,0,2" />
+                <TextBlock Text="{Binding SheetProgress}" Style="{StaticResource SubtleText}" Margin="0,0,0,10" />
+            </StackPanel>
+            <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,6" Visibility="{Binding SheetIsEditable, Converter={StaticResource BoolToVisibility}}">
+                    <TextBox Width="260" Text="{Binding ScanText, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Placeholder="Scan or type a barcode / item code"
+                             AutomationProperties.Name="Scan a barcode">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding ScanCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <Button Content="Add one" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" controls:Ui.Glyph="{x:Static controls:Icons.Add}"
+                            Command="{Binding ScanCommand}" ToolTip="Adds one piece to the item's count (and the item to the sheet if it is not there)" />
+                </StackPanel>
+                <TextBox Width="240" Margin="0,0,12,6" Text="{Binding SheetFilter, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Placeholder="Find on the sheet: article, code, colour"
+                         controls:Ui.Glyph="{x:Static controls:Icons.Search}" AutomationProperties.Name="Find on the sheet" />
+                <CheckBox Content="Only differences" IsChecked="{Binding OnlyDifferences}" VerticalAlignment="Center" Margin="0,0,0,6" />
+            </WrapPanel>
+            <DataGrid Grid.Row="2" ItemsSource="{Binding LinesView}" SelectedItem="{Binding SelectedLine}" AutomationProperties.Name="Count sheet"
+                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" EnableRowVirtualization="True">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Article" Binding="{Binding Line.ArticleNumber}" Width="110" />
+                    <DataGridTextColumn Header="Name" Binding="{Binding Line.ProductName}" Width="*" />
+                    <DataGridTextColumn Header="Colour / size" Binding="{Binding Line.Variant}" Width="160" />
+                    <DataGridTextColumn Header="Item code" Binding="{Binding Line.Sku}" Width="140" />
+                    <DataGridTextColumn Header="System" Binding="{Binding Line.Expected}" Width="80" />
+                    <DataGridTemplateColumn Header="Counted" Width="100">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type vm:CountSheetLine}">
+                                <Grid>
+                                    <TextBox controls:Ui.SelectAllOnFocus="True" Text="{Binding Counted, UpdateSourceTrigger=PropertyChanged}" Width="80" TextAlignment="Center"
+                                             Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}"
+                                             AutomationProperties.Name="{Binding Line.Variant, StringFormat=Counted pieces of {0}}" />
+                                    <TextBlock Text="{Binding Counted}" Width="80" TextAlignment="Center" VerticalAlignment="Center"
+                                               Visibility="{Binding IsEditable, Converter={StaticResource InverseBoolToVisibility}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Difference" Width="100">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type vm:CountSheetLine}">
+                                <TextBlock Text="{Binding DifferenceText}" Style="{StaticResource DifferenceText}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Value change" Binding="{Binding ValueText}" Width="130"
+                                        Visibility="{Binding Data.CanSeeCost, Source={StaticResource PageProxy}, Converter={StaticResource BoolToVisibility}}" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <WrapPanel Grid.Row="3" Margin="0,12,0,0">
+                <Button Content="Save counts" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                        Command="{Binding SaveCommand}" Visibility="{Binding SheetIsEditable, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="Count the rest as 0" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Command="{Binding MarkRestZeroCommand}"
+                        Visibility="{Binding SheetIsEditable, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="Send for approval" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Command="{Binding SubmitCommand}"
+                        Visibility="{Binding SheetIsEditable, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="Approve and post differences" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" controls:Ui.Glyph="{x:Static controls:Icons.CheckMark}"
+                        Command="{Binding ApproveCommand}" Visibility="{Binding CanApproveSheet, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="Send back for recount" Style="{StaticResource SubtleButton}" Margin="0,0,8,0" Command="{Binding ReopenCommand}"
+                        Visibility="{Binding CanReopenSheet, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="Cancel count" Style="{StaticResource DangerButton}" Command="{Binding CancelCountCommand}"
+                        Visibility="{Binding SheetIsOpenDocument, Converter={StaticResource BoolToVisibility}}" />
+            </WrapPanel>
+        </Grid>
+    </Grid>
+</UserControl>

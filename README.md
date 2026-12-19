@@ -1,0 +1,108 @@
+# D House of Super Steps POS
+
+A Windows desktop point-of-sale and retail ERP for footwear retail, built for **D House of Super Steps**
+(BA Mall, Airport Road, Quetta) on the **Apex SolePOS** engine.
+
+| | |
+|---|---|
+| Application | D House of Super Steps POS |
+| Engine | Apex SolePOS 1.0.0 |
+| Developer | Apex Integrated Services (Pvt.) Ltd. |
+| Support (WhatsApp) | 0371 2218055 · +92 371 2218055 · <https://wa.me/923712218055> |
+| Currency / country | PKR · Pakistan |
+| Display time zone | Asia/Karachi (all data stored in UTC) |
+
+The system runs **fully offline** on an ordinary Windows 10/11 PC or laptop. A printer, barcode scanner, cash drawer
+and internet connection are all optional.
+
+## Status
+
+This repository is at **Prompt 13: accounting and profit**. What works today:
+
+- Eight-step first-run setup wizard: installation mode, business and tax details, owner account, opening cash and
+  bank balance, devices (printers, cash drawer, scanner), automatic daily backups
+- Sign-in with show/hide password, "remember my username" (never the password), lockout after 5 failed attempts,
+  forced password change for temporary passwords, optional 6-digit PIN for staff
+- Owner recovery with a single-use recovery key written down at setup (no master password, no developer backdoor)
+- User management with eight built-in roles (Owner, Administrator, Manager, Cashier, Inventory Manager, Purchase Officer, Accountant, Auditor), custom roles, a searchable permission editor, manager approval, screen lock and session control; permission checks inside every application service
+- Products by article number: add/change/copy articles with sizes, colours and widths in bulk, automatic SKUs,
+  optional manufacturer or generated Code 128 barcodes, photos, bulk price and cost changes with history, a colour ×
+  size stock matrix with approved opening stock, Excel template/import (with preview)/export, F3 article search
+- Stock by location: ledger, adjustments, transfers, counts, alerts and reports; purchases, supplier accounts and payments
+- Point of sale with several ways of paying, held bills and receipts; returns and exchanges against the original invoice
+- Cashier shifts: opening and closing counts, cash entries, hand-over, cash reports
+- Expenses: quick entry, bills to pay, approval, reversal, receipts, vouchers, budgets, regular expenses and reports; the
+  owner's drawings and capital kept apart; every posting in a double-entry journal
+- Accounts: profit on the dashboard, profit and loss, balance sheet, trial balance, cash flow, gross profit by article, size,
+  colour, category and brand; vouchers, customer payments, gift cards, bank reconciliation, month and year closing
+- Categories and brands (16 footwear categories to start), managed by the owner
+- Business settings (name, branch, address, shop contact, tax registration, exchange policy, receipt footer, logo)
+- Database backup on demand and automatically every day (consistent online copy, verified, old copies removed)
+- Append-only audit log (protected in code **and** by database triggers)
+- Dashboard with real system status; Help and Support page with the developer's WhatsApp support button
+- The official logo throughout, an application icon from its monogram, a splash screen and installer images
+- Light and dark themes in the brand colours, reusable WPF styles, keyboard shortcuts, inline validation
+- Simple and Advanced menus (switchable for roles allowed the advanced menu), status bar with branch, database
+  and backup status
+- Installed Windows printers: choose, print a test page, open the cash drawer
+
+The customer and report pages, in-app restore, licensing and the network mode come in later phases. The accounting assumptions
+wait for review by the customer's accountant ([docs/ACCOUNTING_RULES.md](docs/ACCOUNTING_RULES.md), section 9).
+See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the full roadmap.
+
+## Quick start (developers)
+
+Requirements: Windows 10/11 x64, .NET SDK 10.0.102 or later (pinned in `global.json`).
+
+```powershell
+dotnet build ApexSolePOS.sln
+dotnet test --solution ApexSolePOS.sln
+dotnet run --project src/Apex.SolePOS.Desktop
+```
+
+On first start the app creates its database in `%ProgramData%\ApexSolePOS\Data` and opens the setup window.
+To use another folder, set `Storage:DataRoot` in `src/Apex.SolePOS.Desktop/appsettings.json`.
+
+> If drive C: is full, dot-source `build/dev-env.ps1` (PowerShell) or source `build/dev-env.sh` (Git Bash) first;
+> they move the NuGet cache and temp files into `.build-cache/` on the project drive.
+
+Release build and installer: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Solution layout
+
+```
+ApexSolePOS.sln
+src/
+  Apex.SolePOS.Domain          Entities and business rules (no dependencies)
+  Apex.SolePOS.Application     Use-case services, authorization, DTOs
+  Apex.SolePOS.Infrastructure  Password hashing, file-system paths
+  Apex.SolePOS.Persistence     EF Core DbContext, SQLite, migrations, backup
+  Apex.SolePOS.Desktop         WPF application (MVVM)
+  Apex.SolePOS.Reporting       Receipts, PDF/Excel reports (later phase)
+  Apex.SolePOS.Hardware        Printers and optional devices
+  Apex.SolePOS.Api             ASP.NET Core API for network deployments (foundation only)
+tests/
+  Apex.SolePOS.UnitTests
+  Apex.SolePOS.IntegrationTests
+Assets/      Branding (official logo), Icons, Templates
+installer/   Inno Setup script
+build/       Publish, brand-asset (icon, splash, installer images) and environment scripts
+docs/        Project documentation
+```
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Database](docs/DATABASE.md)
+- [Implementation status and roadmap](docs/IMPLEMENTATION_STATUS.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Accounting rules](docs/ACCOUNTING_RULES.md)
+- [Security](docs/SECURITY.md)
+- [Testing](docs/TESTING.md)
+- [User guide](docs/USER_GUIDE.md)
+- [Guidance for contributors and AI agents](AGENTS.md)
+
+## Licence
+
+Proprietary software of Apex Integrated Services (Pvt.) Ltd. All rights reserved.
+The D House of Super Steps name and logo belong to their owner and are used with permission.

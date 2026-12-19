@@ -1,0 +1,62 @@
+using Apex.SolePOS.Application.Catalog;
+using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Apex.SolePOS.Application;
+
+public static class DependencyInjection
+{
+    /// <summary>
+    /// Registers application services. The host must also register <see cref="Security.IUserContext"/>,
+    /// <see cref="Abstractions.IAppDbContextFactory"/>, <see cref="Abstractions.IPasswordHasher"/> and the
+    /// database maintenance services (see the Infrastructure and Persistence projects).
+    /// </summary>
+    public static IServiceCollection AddApplication(this IServiceCollection services, string? displayTimeZoneId = null)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton(new DisplayTimeZone(displayTimeZoneId));
+
+        services.AddTransient<SetupService>();
+        services.AddTransient<AuthenticationService>();
+        services.AddTransient<UserManagementService>();
+        services.AddTransient<RoleManagementService>();
+        services.AddTransient<ManagerApprovalService>();
+        services.AddTransient<BusinessProfileService>();
+        services.AddTransient<AuditLogService>();
+        services.AddTransient<BackupService>();
+        services.AddTransient<DashboardService>();
+        services.AddTransient<UserPreferencesService>();
+        services.AddTransient<StatusBarService>();
+        services.AddTransient<SystemSettingsService>();
+        services.AddTransient<CatalogService>();
+        services.AddTransient<ProductService>();
+        services.AddTransient<StockService>();
+        services.AddTransient<ProductImportService>();
+        services.AddTransient<Inventory.WarehouseService>();
+        services.AddTransient<Inventory.StockAdjustmentService>();
+        services.AddTransient<Inventory.StockTransferService>();
+        services.AddTransient<Inventory.StockCountService>();
+        services.AddTransient<Inventory.StockAlertService>();
+        services.AddTransient<Inventory.StockReportService>();
+        services.AddTransient<Purchasing.SupplierService>();
+        services.AddTransient<Purchasing.PurchaseService>();
+        services.AddTransient<Sales.SaleService>();
+        services.AddTransient<Sales.ReturnService>();
+        services.AddTransient<Sales.ShiftService>();
+        services.AddTransient<Sales.CashReportService>();
+        services.AddTransient<Expenses.ExpenseService>();
+        services.AddTransient<Expenses.ExpenseSetupService>();
+        services.AddTransient<Expenses.ExpenseReportService>();
+        services.AddTransient<Expenses.OwnerMoneyService>();
+        services.AddTransient<Accounts.ChartOfAccountsService>();
+        services.AddTransient<Accounts.VoucherService>();
+        services.AddTransient<Accounts.CustomerAccountService>();
+        services.AddTransient<Accounts.GiftCardService>();
+        services.AddTransient<Accounts.BankService>();
+        services.AddTransient<Accounts.PeriodService>();
+        services.AddTransient<Accounts.FinancialReportService>();
+        return services;
+    }
+}

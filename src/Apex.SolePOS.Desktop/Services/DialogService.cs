@@ -1,0 +1,159 @@
+using System.Diagnostics;
+using System.Windows;
+using Apex.SolePOS.Desktop.Views;
+using Microsoft.Win32;
+
+namespace Apex.SolePOS.Desktop.Services;
+
+public sealed class DialogService(ThemeService themes)
+{
+    /// <summary>Asks before an important operation. Returns true only when the user chose <paramref name="confirmText"/>.</summary>
+    public bool Confirm(string heading, string message, string confirmText = "Yes", string cancelText = "Cancel", bool destructive = false) =>
+        Show(MessageKind.Question, heading, message, confirmText, cancelText, destructive);
+
+    public void ShowError(string message, string heading = "Something needs attention") =>
+        Show(MessageKind.Error, heading, message, "OK", null, false);
+
+    public void ShowInfo(string message, string heading) =>
+        Show(MessageKind.Information, heading, message, "OK", null, false);
+
+    public void ShowSuccess(string message, string heading) =>
+        Show(MessageKind.Success, heading, message, "OK", null, false);
+
+    public string? PickFolder(string title, string? initialFolder)
+    {
+        var dialog = new OpenFolderDialog { Title = title, Multiselect = false };
+        if (!string.IsNullOrWhiteSpace(initialFolder) && Directory.Exists(initialFolder))
+        {
+            dialog.InitialDirectory = initialFolder;
+        }
+
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FolderName : null;
+    }
+
+    /// <summary>Lets the user choose a PNG or JPEG image. Returns the file path, or null when cancelled.</summary>
+    public string? PickImageFile(string title)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = title,
+            Filter = "Images (*.png, *.jpg, *.jpeg)|*.png;*.jpg;*.jpeg",
+            Multiselect = false,
+            CheckFileExists = true,
+        };
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FileName : null;
+    }
+
+    /// <summary>Lets the user choose a photo or PDF of a bill. Returns the file path, or null when cancelled.</summary>
+    public string? PickReceiptFile(string title)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = title,
+            Filter = "Photos and PDF files (*.png, *.jpg, *.jpeg, *.pdf)|*.png;*.jpg;*.jpeg;*.pdf",
+            Multiselect = false,
+            CheckFileExists = true,
+        };
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FileName : null;
+    }
+
+    /// <summary>Lets the user choose one or more PNG or JPEG photos. Returns the file paths (empty when cancelled).</summary>
+    public IReadOnlyList<string> PickImageFiles(string title)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = title,
+            Filter = "Photos (*.png, *.jpg, *.jpeg)|*.png;*.jpg;*.jpeg",
+            Multiselect = true,
+            CheckFileExists = true,
+        };
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FileNames : [];
+    }
+
+    /// <summary>Lets the user choose an Excel workbook to read. Returns the file path, or null when cancelled.</summary>
+    public string? PickSpreadsheet(string title)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = title,
+            Filter = "Excel workbooks (*.xlsx)|*.xlsx",
+            Multiselect = false,
+            CheckFileExists = true,
+        };
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FileName : null;
+    }
+
+    /// <summary>Asks where to save an Excel workbook. Returns the file path, or null when cancelled.</summary>
+    public string? PickSpreadsheetToSave(string title, string suggestedName)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = title,
+            Filter = "Excel workbook (*.xlsx)|*.xlsx",
+            FileName = suggestedName,
+            DefaultExt = ".xlsx",
+            AddExtension = true,
+            OverwritePrompt = true,
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+        };
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FileName : null;
+    }
+
+    /// <summary>Opens a file (e.g. a saved workbook) with the program Windows uses for it.</summary>
+    public static void OpenFile(string path) => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+
+    /// <summary>
+    /// Opens a web link (https only) in the default browser. Called only from a button the user clicked; nothing
+    /// about the shop or its customers is added to the link.
+    /// </summary>
+    public static void OpenUrl(Uri url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (url.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new ArgumentException("Only https links can be opened.", nameof(url));
+        }
+
+        Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true });
+    }
+
+    /// <summary>Opens a folder in Windows Explorer.</summary>
+    public static void OpenFolder(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+    }
+
+    private static Window? ActiveWindow() =>
+        System.Windows.Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
+        ?? System.Windows.Application.Current?.MainWindow;
+
+    private bool Show(MessageKind kind, string heading, string message, string primary, string? secondary, bool destructive)
+    {
+        var dialog = new MessageDialog(kind, heading, message, primary, secondary, destructive);
+        var owner = ActiveWindow();
+        if (owner is not null && !ReferenceEquals(owner, dialog) && owner.IsVisible)
+        {
+            dialog.Owner = owner;
+        }
+        else
+        {
+            dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        themes.ApplyTitleBar(dialog);
+        return dialog.ShowDialog() == true;
+    }
+}

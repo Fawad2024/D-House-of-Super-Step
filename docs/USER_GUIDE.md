@@ -1,0 +1,561 @@
+# User Guide — D House of Super Steps POS
+
+Version 1.0.0. Software support: **Apex Integrated Services (Pvt.) Ltd.**, WhatsApp **0371 2218055**
+(+92 371 2218055).
+
+## 1. First start
+
+While the program starts, a window with the shop's logo appears. The first time the program opens on a computer
+it then shows **First-time setup**, eight steps. The left side shows where you are. **Back** goes to the previous
+step; nothing is saved until the last step.
+
+1. **Welcome**: the software and developer, and what to have ready (shop contact details, NTN/STRN if registered,
+   a password only the owner knows, today's cash, paper and a pen). Press **Get started**.
+2. **Installation**: keep **Standalone PC** (one computer runs the shop). The network choices are marked **Soon**.
+3. **Business**: name and address are filled in (D House of Super Steps, BA Mall, Airport Road, Quetta); currency
+   PKR and time zone Asia/Karachi are fixed. Optionally enter the **shop's own** telephone, WhatsApp and e-mail.
+   These are printed for customers. The developer's support number is shown separately and never printed. Choose
+   the **tax registration status**: the **NTN** is needed when registered, and the **STRN** only when registered
+   for sales tax. Optionally write an **exchange policy** and a **receipt footer**, and choose the shop's own
+   **logo** (PNG or JPEG, up to 2 MB). Without one, the official logo is used.
+4. **Administrator**: the owner's name, a username (3–32 letters, digits, `.`, `_` or `-`) and a password typed
+   twice (at least 8 characters with at least one letter and one digit). There is no default password.
+5. **Opening setup**: the branch name, the stock location (warehouse), the **cash in the shop today**, the
+   financial year (July–June by default) and the start of invoice numbers (e.g. `DH-`). Tick **Add a bank account**
+   to record the shop's bank account and its balance today. Opening balances are kept permanently; later
+   corrections are made with adjusting entries.
+6. **Devices** (all optional): choose the receipt printer, whether a cash drawer is connected to it, the label
+   printer and whether a barcode scanner is used. **Print test page** and **Open drawer** try them out. Install a
+   printer's Windows driver first. Or choose **Skip hardware setup** and do it later in Settings.
+7. **Backup**: the folder for backups (a USB drive or another disk is best; a warning appears if it is on the same
+   drive as the data), whether to back up **automatically every day**, at what time, and how many backups to keep.
+8. **Check and finish**: check the summary (**Change** goes back to a step) and press **Finish setup**.
+   Everything is saved in one go. Then the **owner recovery key** appears (25 letters and digits). **Write it on
+   paper and keep it somewhere safe, away from the computer.** It is the only way to set a new owner password if
+   the password is forgotten. It is shown only once. Tick **I have written down the recovery key** and press
+   **Open sign-in**.
+
+If you close the window before finishing, the program asks first; nothing is saved and setup starts again next time.
+
+## 2. Signing in
+
+- Type your username and password and press **Enter** (or **Sign in**). Usernames are not case-sensitive.
+- The eye button shows or hides the password. A warning appears if **Caps Lock** is on.
+- **Remember my username on this computer** fills in your username next time. The password is never stored.
+- After **5 wrong attempts** (password, PIN or recovery key) the account is locked for **15 minutes**. A manager
+  can unlock it at once: after a locked-out attempt press **Ask a manager to unlock**; the manager enters their own
+  username and password (the approval is recorded with both names). An administrator can also unlock it on the
+  Users page.
+- After **10 wrong attempts on one computer** (any usernames) sign-in pauses there for 10 minutes.
+- If your session ends while you work (it expired, an administrator ended it, or your access was changed), you
+  return to the sign-in screen with the reason. Sign in again.
+- If an Administrator gave you a temporary password, you are asked to choose your own password straight away.
+- **Sign in with a PIN** appears only when an Administrator has turned PIN sign-in on (see 7). Staff who have set a
+  PIN enter their username and the 6-digit PIN. Administrators always use their password.
+
+### Forgotten password
+
+- **Staff**: ask the shop's Administrator to set a temporary password (Users and Permissions → Reset password).
+- **Owner (Administrator)**: on the sign-in screen press **Forgot password?**, enter the administrator username,
+  the **recovery key** written down at setup (dashes and spaces do not matter), and a new password twice, then
+  **Set new password**. A **new recovery key** is shown: the old one no longer works. Write the new one down,
+  tick the box and press **Continue to sign in**.
+- There is no master password, and the developer cannot unlock the account. If the recovery key is also lost,
+  the account cannot be recovered; the shop's data stays safe in its backups. Contact support for advice.
+
+## 3. The main window
+
+| Area | What it shows |
+|---|---|
+| Left menu | The logo, business and branch name, the **Simple / Advanced** switch and the modules |
+| Top bar | The page name, the theme button (moon/sun), Help (?) and your name. Click your name for **Change password**, **Help and Support**, **Switch theme** and **Sign out** |
+| Status bar (bottom) | Who is signed in, the branch, whether the database is connected (green dot), date and time (Pakistan time), the last backup and the version |
+
+**Menus.** The **Simple** menu shows the daily shop tasks: Dashboard, New Sale, Products, Stock, Purchases,
+Returns and Exchanges, Expenses, Reports. The **Advanced** menu shows every module. Administrators and Managers can
+switch between them (the switch at the top of the menu, or Ctrl+Shift+M); Cashiers always use the simple menu.
+The choice is remembered for your account. Both menus show only what your role may open.
+
+Modules marked **Soon** arrive in later updates; they cannot be opened yet.
+
+**Theme.** The program starts in the light theme. The moon button (or Ctrl+Shift+T) switches to the dark theme,
+which some people find easier in a dim shop. The choice is remembered for your account.
+
+**Unsaved changes.** If you move to another page while typing, what you typed is kept until you come back.
+If you sign out or close the program with unsaved changes, it asks first. Passwords are never kept.
+
+**Dashboard** shows a greeting, the business details, a reminder when a backup is due, the number of staff
+accounts, the last backup, your previous sign-in time (if you do not recognise it, tell your manager) and the size
+of the shop data. **Quick actions** open the modules your role can use. People allowed to see the results also see sales,
+profit, expenses, cash, stock and what is owed (section 5j).
+
+## 4. Keyboard shortcuts
+
+| Keys | Action |
+|---|---|
+| Ctrl+1 … Ctrl+9 | Open the 1st … 9th item of the menu |
+| Ctrl+F | Go to the search box of the page |
+| F3 | Find an article (opens Products with the search box ready) |
+| F5 | Refresh the page |
+| F1 | Help and Support |
+| Ctrl+Shift+M | Switch between the simple and the advanced menu |
+| Ctrl+Shift+T | Switch between the light and the dark theme |
+| Ctrl+Shift+P | Change your password |
+| Ctrl+L | Lock the screen (your open work stays; unlock with your password or PIN) |
+| Ctrl+Shift+L | Sign out |
+| Enter | The main button of a form or dialog |
+| F2 … F10 | On **New Sale** only — see section 5f |
+| Esc | Close a dialog or drop-down list without changes; clear a search |
+| Tab / Shift+Tab | Next / previous field (the focused field has a coloured border) |
+
+Drop-down lists can be searched: type part of a name and pick it with the arrow keys and **Enter**.
+
+## 5. Users and Permissions
+
+| Role | Can do (by default) |
+|---|---|
+| Owner | Everything, including profit, balances, salaries and closing periods. Cannot be changed |
+| Administrator | Runs the system: users, roles, settings, backups, all daily work; not the owner's figures |
+| Manager | Shop floor: sales with discounts and refunds, stock, receiving goods, approvals, unlocking accounts |
+| Cashier | New sale, hold and resume bills, authorised exchanges, their own cash shift, available stock. Never costs, profit or balances |
+| Inventory Manager | Products, prices, stock adjustments, transfers and counts |
+| Purchase Officer | Purchases, receiving goods, supplier returns and payments |
+| Accountant | Expenses, journal entries, financial reports |
+| Auditor | Looks at figures, reports and the audit log; changes nothing |
+
+A person can have **several roles**: they may do everything any of their roles allows.
+
+**Staff tab**
+
+- **Search** by name, username, role, branch or status (Ctrl+F; Esc clears). **Add user** opens the form.
+- **Add a user**: full name, username, tick one or more roles, the counter (or any counter), optionally an
+  existing employee record, and a temporary password twice → **Create user**. The person chooses their own password
+  at first sign-in.
+- Select a person to see their account in tabs:
+  - **Account**: when created and last signed in; change name or username; **Unlock account**, **Remove quick
+    PIN**, **Ask for a new password**, **Reset password** (temporary password); **Disable** / **Enable account**.
+  - **Access**: tick their roles → **Save roles**; tick branches and choose a counter → **Save branch and counter**.
+  - **Employee**: link an existing employee record or create one (employee number, job title, phone, joining date).
+    Salaries are not shown here.
+  - **Sign-ins**: every attempt with the result and computer. **Activity**: what they did (needs "View audit
+    logs"). **Sessions**: where they are signed in now; **End** one or **Sign out everywhere**.
+- Changes to roles, branches, passwords or status sign the person out at once so the new access applies.
+- Accounts are never deleted: a disabled account keeps its sales and history.
+- You cannot change your own account here, you can only give roles you have yourself, and only an owner can manage
+  an owner. The last active owner cannot be disabled. Greyed-out entries show the reason when you point at them.
+
+**Roles and permissions tab**
+
+- Pick a role on the left. Its permissions are grouped (Dashboard, Sales, Inventory, Purchasing, Accounts,
+  Administration). Tick or clear single permissions, or a group's own box (a dash means "some"). **Search** finds
+  permissions by word (e.g. "refund"); **Show only allowed** hides the rest.
+- **Save permissions** shows what changes and how many people are affected; they are signed out so the change
+  applies at once. **Discard changes** goes back.
+- **New role**: name, purpose, optionally start from another role → **Create role**, then tick its permissions.
+  Custom roles can be renamed and deleted (when nobody has them). Built-in roles keep their names; the Owner role
+  cannot be changed.
+- Permissions you do not have yourself are greyed out: nobody can give more than they have.
+
+## 5a. Products (articles)
+
+Every article is found by its **article number**, exactly as printed on the box (`1056`, `LAD-001`, `00125`).
+Leading zeros count: `00125` and `125` are different articles. Upper and lower case do not matter.
+
+**Finding an article.** Press **F3** from any page (or open **Products**) and type the article number. The exact
+article is listed first, then article numbers that start with or contain what you typed, then names. Press
+**Enter** (or scan a barcode) to open the exact article straight away. Use the category and status lists to narrow
+the list; it shows 50 articles a page.
+
+**Adding an article.** Choose **Add article** and fill in the article number, name, category, purchase cost and
+retail price. **More details** holds the brand, supplier, supplier's article number, material, gender, season,
+collection, wholesale price, lowest selling price, reorder level, **counted in** (pairs for footwear, pieces for
+accessories such as bags, socks and polish), **maximum stock per size** (more is shown as overstock) and notes; a name you type that does not exist yet
+(a new brand, for example) is added for you. Under **Sizes and colours** choose the size system and type the
+colours (`Black, Beige`) and sizes (`36-41`, `36, 37, 37.5`, or labels such as `S, M, L`); tick *half sizes* to add
+36.5, 37.5… to a range. Every colour is created in every size, and each gets its own code (SKU) such as
+`1056-BLK-36`; you never need to type it. Photos can be added too.
+
+**An article's page** (open it from the list) shows:
+
+- **Stock by size and colour**: a table with colours down the side and sizes across the top. Green is in stock,
+  amber is low (at or below the reorder level), red is out of stock, and grey means that size is not made in that
+  colour. **Enter opening stock** turns the boxes into fields: type the pairs you counted and press **Add**. The
+  pairs are *added* to the stock as a numbered stock adjustment (`ADJ-000001`); stock is never typed over. If your
+  role cannot approve adjustments, a manager enters their username and password to approve it.
+- **Sizes, colours and barcodes**: every size and colour with its code, price and stock. Add more sizes or colours,
+  select one to give it its own price or reorder level or to switch it off, scan the manufacturer's barcode into it,
+  or let **Create missing barcodes** give each one an internal Code 128 barcode.
+- **Photos** (up to 8; the one marked *Shown in lists* appears in the product list), **Price history** and
+  **Stock movements**.
+
+**Change** edits the article; a new retail price or cost applies to every size that still had the old one.
+**Copy as new article** makes a new article with the same details, sizes, colours and photos (no stock).
+**Deactivate** hides an article from sale and from the normal list without losing its history.
+
+**Changing many prices at once.** Tick articles in the list, choose *Retail price* (or *Purchase cost*), how to
+change it (set to, increase/decrease by rupees or by %) and press **Apply**. Nothing changes if any price would go
+below an article's lowest selling price.
+
+**Excel.** **Template** saves an empty workbook with the columns, a list of categories and instructions: one row per
+size and colour, article number and the other text columns as text so leading zeros stay. **Import from Excel**
+shows a preview first: each row is *Ready*, *Already exists* (never changed by an import) or *Needs fixing* with the
+reason. Only complete articles are imported. **Export** saves the articles that match the current search.
+
+Purchase costs are shown only to people allowed to see them.
+
+## 5c. Stock (inventory)
+
+Stock is never typed over. Every change is a numbered document, and the stock ledger keeps it permanently: what changed, where, at
+what cost, who did it, who approved it and why. A mistake is corrected with another adjustment, never by editing.
+
+**Stock.** Type an article number and press **Enter** to open it: its photo, retail price, and a size × colour grid.
+Choose what the grid shows: **Available** (can be sold), **Reserved** (set aside for a transfer), **Damaged** or
+**Total**. Below the grid is the stock in each location; **Show stock history** lists every movement. People allowed
+to see purchase costs also see the average cost and the value. The **Alerts** tab lists low and out-of-stock sizes,
+slow-moving and dead stock (choose the number of days), overstock, colours with missing sizes and how many to
+reorder. The **Locations** tab shows your shops and store rooms; an inventory manager adds a location (for example
+*Store room*), renames it, makes it the main location (sales take stock from there), or switches off an empty one.
+
+**Stock Adjustments.** Choose the location and the reason: *Damaged* (moves good pieces to damaged), *Damaged written
+off*, *Damaged repaired* (damaged back to good), *Missing*, *Found*, *Given as sample*, or *Correction*/*Other*
+(type a minus sign to take pieces out, e.g. `-2`). Find the article, type the pieces under the sizes, press **Put on
+the list**, and repeat for more articles. **Post adjustment** changes the stock at once if your role may approve
+adjustments; otherwise **Send for approval**, and a manager approves or rejects it (with a reason) on the
+*Adjustments* tab.
+
+**Stock Transfers.** Choose *From* and *To* (another location or another branch), put the sizes on the list and
+**Save transfer**. Then, on the *Transfers* tab:
+
+1. **Approve**: the transfer gets its number (`TRF-000001`) and the pieces are reserved so they are not sold.
+2. **Dispatch** when the stock leaves: it is now *on the way* and counted at neither location.
+3. **Receive** where it arrives: type the pieces that actually arrived. If everything arrived the transfer is
+   completed; if some are missing, a manager presses **Complete**, which writes the missing pieces off.
+
+A transfer can be cancelled before it is dispatched.
+
+**Stock Counts.** Choose the location and what to count (everything, one category, one brand or one article) and
+press **Generate count sheet**. Type the pieces counted next to each size, or scan barcodes into the scan box (each
+scan adds one; an item not on the sheet is added). **Save counts** as you go, **Count the rest as 0** for anything
+not found, then **Send for approval**. A manager checks the differences (*Only differences*), sends it back for a
+recount, or presses **Approve and post differences**: the stock is corrected to what was counted (`CNT-000001`).
+
+**Reports.** Choose a report (article-wise, size-wise, colour-wise, location stock, movement history, valuation,
+damaged, dead stock, ageing, reorder, reconciliation), a location and, for the movement history, a period
+(`dd-mm-yyyy`), then **Show report**. **Save to Excel** saves the same report. The stock reconciliation checks that
+the stock ledger, the stock balances and the accounts agree; it lists anything that does not.
+
+## 5d. Purchases
+
+Most purchases are entered in one go on **Purchases → New purchase** (a direct purchase): the goods go into stock and
+the supplier's bill goes on their account at the same moment.
+
+1. Choose the **supplier**, the **location** the goods go into, the **date** and the **supplier's bill number**. The
+   due date is filled in from the supplier's payment terms unless you type one.
+2. Type the **article number** and press Enter. Type the **price each** (what the supplier charges per pair) and,
+   if the shop price changes, the **new retail price**. Then type the pairs under each size of the colour, for
+   example *1056 Black: 36 = 5, 37 = 10, 38 = 15, 39 = 10, 40 = 5* (45 pairs), and press **Put on the list**.
+   Repeat for other colours and articles. An article that is not in the system yet is added with **New article**
+   without leaving the purchase; it opens on the purchase as soon as it is saved.
+3. Type any **discount**, **freight** and **tax**. The **total amount** is worked out. Discount, freight and tax are
+   spread over the pairs by value, so the stock carries what it really cost (the *landed cost*).
+4. Type the **amount paid now** (all of it for a cash purchase, part or nothing for a credit purchase), how it was
+   paid and the reference (slip, cheque or transaction number). The **outstanding** balance stays on the
+   supplier's account.
+5. Press **Enter purchase** and confirm. The purchase gets numbers (`PI-` for the bill, `GRN-` for the goods) and
+   the purchase invoice can be printed.
+
+If the same supplier bill number was already entered, the program refuses it ("INV-0042" and "inv 0042" count as the
+same), so a bill is never entered twice. A posted purchase cannot be changed: send wrong goods back with a return.
+
+**Purchases** lists every purchase; choose *Not fully paid* or *Overdue* to see what is still owed. Select one to see
+its lines, the landed cost of each size, its payments, **Print invoice**, or **Return goods from this purchase**.
+
+**Purchase orders** (optional, for goods that come later or in parts): **New order**, put the sizes and prices on the
+list, then **Save and approve** (or save a draft for a manager to approve). When goods arrive, select the order,
+type the pairs that came in **Arrived now** (all or part), the location, any discount/freight/tax and the delivery
+note, and press **Receive into stock**. Receive the rest when it comes; if nothing more is coming, **Close order**
+with a reason. When the supplier's bill comes, enter it on **Supplier bills**: choose the supplier, tick the goods
+receipts it covers, type the bill number and press **Enter bill**. The stock is already in, so the bill only adds to
+what is owed (never to the stock).
+
+**Returns to supplier**: choose the supplier, the location the goods leave from, the purchase (if known), the reason,
+put the sizes going back on the list and press **Return goods**. The supplier credits the price last paid to them,
+which reduces what is owed.
+
+## 5e. Suppliers
+
+**Add supplier** and fill in the name, company, contact person, phone, WhatsApp, email, address, NTN, STRN, payment
+terms (days of credit; 0 = pays on delivery), credit limit and notes. Select a supplier to see their **balance**
+(what is owed, or an advance paid to them), bills, payments, what is **overdue**, the bills still to pay with their due
+dates and the full account with a running balance.
+
+- **Record payment**: amount, date, how it was paid, reference, and whether it is for one bill or on account (oldest
+  bills are settled first). Paying more than is owed keeps the rest as an advance for the next bill. The payment
+  voucher (with the amount in words) can be printed at once or later from the **Payments** tab.
+- **Take back a payment** entered by mistake: choose it on the **Payments** tab, write why, and take it back. The amount is
+  owed again and both entries stay in the account.
+- **Opening balance**: what was owed to the supplier (or paid in advance) on the day the shop started using the
+  program. It is entered once.
+- **Print statement**: the supplier's account on A4.
+- The **Ageing** tab shows what is owed to each supplier by how late it is: not due yet, 1–30, 31–60, 61–90 and
+  over 90 days after the due date.
+
+Only people allowed to see supplier costs see prices, totals and balances.
+
+## 5f. New Sale (point of sale)
+
+Open **New Sale** (simple menu) or **Point of Sale** (advanced menu). The cursor is already in the article box.
+
+1. **Type or scan the article number** (or a barcode) and press **Enter**. The article appears with its photo, price
+   and the sizes and colours in stock. Part of a name or number shows a short list: pick with the arrow keys and
+   **Enter**.
+2. **Choose the colour and the size.** Each shows how many are left; sold-out ones are greyed out. A single colour or
+   size is chosen for you; a scanned barcode chooses both.
+3. **Type the quantity** (1 by default) and press **Enter** or **Add to bill**. The cursor goes back to the article
+   box for the next item. Use **−** / **+** on the bill to change a quantity, **×** to remove an item.
+4. **Take the payment.** Click how the customer pays (Cash is chosen). For cash, type the **cash received** (empty =
+   exact amount): the **change** is shown at once. For a card, type only the **slip or approval number** from the
+   card machine — never the card number. Easypaisa, JazzCash, Raast and bank transfers need the transaction number.
+   Card and wallet payments are only recorded here; take them on the machine or phone as usual.
+5. Press **F10** (or **Complete sale**). The invoice number and the change to give are shown; the bill is cleared.
+6. **Print the receipt** with **Print receipt (F9)** — or it prints by itself when Settings → Till says so. If the
+   printer has a problem, the sale is still saved: fix the printer and press **F9**. A receipt printed later says
+   "REPRINT".
+
+| Key | On New Sale |
+|---|---|
+| F2 | Go to the article box |
+| F3 | Choose or register the customer (walk-in customer by default) |
+| F4 | Discount on the selected item or on the whole bill — type an amount (500) or a percentage (10%) |
+| F5 | Hold the bill (give it a name, e.g. "Lady in red"); its pieces are kept aside |
+| F6 | Held bills: resume one (Enter) or throw it away |
+| F7 | Price check: prices and stock of every size and colour, without selling |
+| F8 | Go to the payment (or open the split payment) |
+| F9 | Print the last receipt again |
+| F10 | Complete the sale |
+| Esc | Close the open panel |
+
+- **Split payment / credit**: **Split / credit** lets the customer pay in parts (e.g. part card, part cash). **Rest
+  on the customer's account** puts the unpaid part on a chosen customer's credit (partial payment); this works only
+  for a registered customer with a credit limit that is not used up.
+- **Wholesale**: tick **Wholesale** to use the wholesale prices for the bill.
+- **Discounts**: up to the shop's limit (Settings → Till, 10% by default) for staff who may give discounts. Larger
+  discounts, or any discount by a cashier without that permission, need a manager: when you complete the sale a panel
+  asks for the manager's username and password.
+- **Cancel bill** removes everything from the screen (nothing is sold). A cashier needs a manager for this too.
+- **Sales history** shows your sales of today (managers see every sale and can search by invoice or customer, and
+  pick dates) and lets you print a receipt again.
+- Nothing extra is needed to sell: no scanner, cash drawer, printer, touchscreen or internet.
+- **Return or exchange** (on the till) opens the returns desk — see section 5g.
+
+## 5g. Returns and Exchanges
+
+Open **Returns and Exchanges** in the menu (or **Return or exchange** on the till). Cashiers can exchange; refunds
+need a manager or the owner.
+
+1. **Find the sale.** Scan the barcode at the bottom of the customer's receipt, or type the invoice number (`DH-000012`
+   or just `12`), an article number, the customer's phone or name, and/or pick the dates → **Find sale** (Enter). One
+   sale opens straight away; when several are found, double-click one (or **Open this sale**). The original invoice is
+   never changed.
+2. **Choose the pieces brought back** with **+** / **−** (or **All**). For each item choose the **condition** — *Good –
+   back on the shelf*, *Damaged or worn*, *Faulty (manufacturing)* — and the **reason**. Good pieces go back on sale;
+   damaged and faulty ones go to damaged stock, never back on sale. The value shown is what the customer paid for
+   those pieces (discounts included).
+3. **Refund** — choose how the value goes back: cash, card reversal, bank transfer, Easypaisa, JazzCash, Raast (with
+   the transaction number), or **Customer credit** (put on the customer's account, to spend at the till later; for a
+   walk-in sale find the customer by phone or name). Money back is never more than was paid in money for the sale.
+   **— or — Exchange**: type or scan the new article, choose the size and colour (pieces left are shown; double-click
+   or **Add**), and add as many items as needed. The screen shows the difference:
+   - *Equal value*: nothing to pay (e.g. 1056 Black size 38 → 1056 Black size 39).
+   - *Customer pays*: choose how, and type the cash received to see the change.
+   - *Pay back*: choose how the difference goes back.
+4. **Complete return** / **Complete exchange**. If the sale is older than the shop's period, or the refund is above
+   the approval amount, a panel asks for a manager's username and password. Then the receipt is printed (or **Print
+   the receipt**, as set in Settings → Till), and **Next return** starts again. Pressing Complete twice never records
+   it twice.
+
+The **Refund history** tab lists returns and exchanges with what was paid back, credited or exchanged, the return
+rate, and totals by reason, condition, way of paying back and article; select one and **Print receipt again**. Staff
+who may not see all sales see their own returns of today.
+
+## 5h. Cash and Shifts
+
+Open **Cash and Shifts** in the menu.
+
+On a new, replaced or renamed computer the page first offers **Use this computer as Counter 1** (the owner or an
+administrator presses it, once, on the computer with the cash drawer).
+
+1. **Open the shift**: count the cash in the drawer (type how many of each note, plus coins) → **Open shift**. If the amount
+   is not what the last person left, write why.
+2. **During the day** sales and refunds are added by themselves. Enter other cash here: an expense paid from the drawer,
+   other cash received, cash added or taken out by the owner, petty cash, a bank deposit. Some need a manager's username
+   and password.
+3. **Close the shift**: **Count the cash and close**, and count again. The program shows what should be there and the difference. A difference needs a note
+   and, above the shop's limit, a manager. The closing report can be printed.
+4. **Hand over** passes the drawer to the next cashier, who confirms with their own password.
+
+A wrong cash entry is corrected with **Correct the selected entry**, which adds the opposite entry; nothing is ever deleted. **Cash
+reports** (Manager, Accountant, owner) show daily cash, ways of paying, cashiers and differences.
+
+## 5i. Expenses
+
+**Quick way:** on the dashboard press **Quick Add Expense**.
+
+**Enter an expense.** Click the category, type the amount, choose how it was paid → **Save expense**. That is enough.
+You can also add what it was for, who was paid, a bill number, a photo or PDF of the bill, and notes. The date is today
+unless you change it.
+
+- **Not paid yet**: choose *Not paid yet* and, if known, the date to pay by. The bill is listed under *Bills to pay*
+  until you open it and press **Record the payment**.
+- **Paid with cash**: choose where the cash came from — the till's drawer (a shift must be open), petty cash, or the
+  owner's own money.
+- **Waiting for approval**: expenses above the shop's limit wait until someone who may approve them agrees, or that
+  person types their username and password straight away. The shop starts with the limit 0, so **every** expense is
+  approved; change it in Settings → Expenses.
+- **The same again?** When an expense with the same category, amount and date is already there, the program asks first.
+
+**A mistake?** Recorded expenses are never changed or deleted. Open it → **Reverse this expense**, write why, and enter it
+again correctly. Both stay in the list. **Print voucher** prints an A4 expense voucher for signatures.
+
+**Not here:** shoes bought for the shop (Purchases), freight on a purchase (enter it on the purchase), payments to
+suppliers (Suppliers) and money the owner takes home (**Owner's money**).
+
+- **Reports**: daily, monthly and yearly expenses, by category, by way of paying, budget and actual, bills to pay, trend,
+  and *Where the money went* (shop costs, stock, freight, suppliers and owner, apart). **Save to Excel** saves the table.
+- **Monthly budget**: type what each category may cost in a month; the bars show how much is used.
+- **Owner's money**: money the owner took out or put in. It never counts as an expense or income.
+- **Categories and regular expenses**: add or rename categories, switch off unused ones, mark one as private, and set up
+  regular expenses such as rent. A regular expense **only reminds you**: when it is due press **Enter**, check the
+  amount and save; or **Skip**. It can never be entered twice for the same date.
+
+## 5j. Accounts
+
+**For the owner.** The dashboard answers three questions: what the shop earned **today**, what it earned **this month**,
+and what it has and owes **right now**. Green links lead to the details. People without permission see only the sales, or
+nothing.
+
+- **Gross profit** is what is left of the sales after the cost of the shoes sold.
+- **Operating profit** is what is left after rent, salaries and the other costs of the shop as well.
+- **Net profit** is what is left after everything, including income tax if your accountant entered it.
+- Cash or bank **below zero** means something was not entered, usually the opening balance. Enter it under
+  Vouchers → Opening balances.
+
+**Reports.** Choose a report and a period → **Show**. *Profit and loss* starts with a sentence in plain words. *Daily
+profit* can look bad on the day the rent is entered; judge the month. The reports by article, size, colour, category and
+brand show **gross** profit: they do not include rent or salaries. **Save to Excel** saves the table.
+
+**Customers.** Choose a customer → **Payment received**, type the amount → **Receive payment**. It is not a second sale.
+*Balance from before* enters, once, what the customer owed before the program was used. *Write off* is for money that will
+never come.
+
+**Gift cards.** **Sell a card**, **Add money**, or **End a card** (pay the rest back, or keep it when the card expired).
+
+### For the accountant
+
+- **Books**: trial balance, general ledger, journal, cash book, bank book and the check of the books.
+- **Vouchers**: *Money paid*, *Money received*, *Transfer* (between cash and banks), *Journal* and *Opening balances*. Sales,
+  purchases and expenses post by themselves and are never entered here. A wrong voucher is opened, given a reason and
+  **taken back**; both stay in the books.
+- **Banks**: add a bank account, choose which account each way of paying goes to, and compare the books with the bank's
+  statement. Tick what is on the statement; **It agrees: finish** works only when the amounts are equal.
+- **Chart of accounts**: balances, the entries behind each, renaming, and new accounts.
+- **Closing**: check the books, then close a month that has ended. After that, nothing can be entered or changed in it.
+  Closing the **year** is final: it moves the profit to retained earnings. Make a backup first. Only the owner can close,
+  unless they give the permission to someone else.
+
+Show your accountant the list of assumptions in `docs/ACCOUNTING_RULES.md`, section 9, before the first month is closed.
+
+## 5b. Categories and Brands
+
+The shop starts with 16 footwear categories (Ladies Shoes, Ladies Heels, … Accessories). People allowed to manage
+categories add new ones, rename them, move them up or down, and switch off those no longer used (articles keep
+their category). **Count as accessories** puts the cost of a category under accessories instead of footwear in the profit
+reports, from the next sale on. Brands work the same way and are also added when typed on an article.
+
+## 6. Change password, PIN and recovery key
+
+Open **Change password** from the menu under your name (or Ctrl+Shift+P).
+
+- **Change password**: your current password, then the new one twice.
+- **Sign-in PIN** (staff, when PIN sign-in is turned on): enter your current password and a 6-digit PIN twice,
+  then **Set PIN**. Easy PINs such as 111111 or 123456 are refused. **Remove my PIN** turns it off for you. When
+  an Administrator resets your password, your PIN is removed too.
+- **Recovery key** (Administrators): **Create new recovery key** with your current password if the written-down key
+  was lost or seen by someone else. The old key stops working. Write the new key down; it is shown only once.
+
+## 7. Settings
+
+- **Business details** (Administrator): name, branch, address, shop telephone, WhatsApp and e-mail, tax
+  registration (NTN, STRN), financial year, invoice prefix, exchange policy and receipt footer → **Save details**.
+  **Discard changes** puts back the saved details. Managers can see but not change them.
+- **Logo**: **Choose image…** (PNG or JPEG, up to 2 MB) or **Use official logo**. Saved at once; shown on the
+  sign-in screen, the menu and the dashboard.
+- **Devices on this computer**: receipt printer, cash drawer, label printer and barcode scanner, with test
+  buttons → **Save devices**. The till prints receipts straight to the receipt printer chosen here.
+- **Till**: the largest discount staff may give without a manager (% of the bill) and when receipts are printed
+  (a Print button after each sale, always, or never) → **Save till settings**.
+- **Returns and exchanges**: the shop's refund and exchange periods in days (leave empty until the shop has decided:
+  no period is assumed), the refund amount above which a manager approves (0 = every refund by staff who may not
+  approve refunds), whether money may be paid back at all, and where damaged and faulty returns go → **Save return
+  policy**.
+- **Cash and shifts**: whether the till needs an open shift, the notes to count, and the amounts above which a manager
+  approves till expenses and closing differences → **Save cash rules**.
+- **Expenses**: the amount above which an expense needs approval (0 = every expense) → **Save expense rule**.
+- **Sign-in**: **Allow staff to sign in with a 6-digit PIN**. Off by default. **Lock the screen after** (minutes
+  without use, 1–120, default 5) and **End sessions after** (hours, 1–24, default 12) → **Save screen lock and
+  sessions**.
+- **Where the data is stored** shows the data folder; **Open data folder** opens it.
+
+## 8. Backup and Restore (Administrator, Manager)
+
+1. Choose a folder (**Browse…**), preferably a USB drive, or keep the default backup folder.
+2. Press **Back up now**. The copy is checked automatically. The file is named like
+   `ApexSolePOS-backup-20261213-183000.db`.
+3. Make a backup **at the end of every business day** and keep copies on more than one device.
+   The dashboard and the status bar warn you when no backup was made in the last 7 days; click the backup
+   text in the status bar to come to this page.
+4. **Automatic backups** (Administrator): tick **Back up automatically every day…**, choose the time and how many
+   backups to keep, then **Save schedule**. The backup is made while the program is open; if the computer was off
+   at that time, it is made a few seconds after the next start. Only the oldest automatic backup files in that
+   folder are removed, never other files.
+
+### Restoring a backup (until in-app restore is available)
+
+Restoring replaces all current data, so do it with support's help (**Contact support on WhatsApp** on the
+Backup page). Steps:
+
+1. Close the program on this computer.
+2. Open `C:\ProgramData\ApexSolePOS\Data`. Rename the current `apexsolepos.db` to `apexsolepos-old.db`
+   (do not delete it). Delete `apexsolepos.db-wal` and `apexsolepos.db-shm` if present.
+3. Copy the backup file into this folder and rename it to `apexsolepos.db`.
+4. Start the program and check the data.
+
+## 9. Audit Logs (Administrator, Manager)
+
+A permanent list of sign-ins, failed sign-ins, user changes, settings changes and backups, newest first, in Pakistan
+time, described in plain words (e.g. *Signed in*, *Backup created*). Type in the search box and press **Enter**, or
+choose an activity in the **activity** list to see only that kind. **Clear filters** shows everything again.
+Entries cannot be changed or deleted by anyone.
+
+## 10. Help and Support
+
+**Help and Support** (F1) shows the logo, the version, the developer (**Apex Integrated Services (Pvt.) Ltd.**),
+**Software Support WhatsApp: 0371 2218055**, the keyboard shortcuts and the data and log folders.
+
+**Chat with support on WhatsApp** opens `https://wa.me/923712218055` in your web browser, only when you click
+it. No shop or customer information is sent: you write the message yourself. Support may ask for the log files
+(**Open log folder**); they contain no passwords.
+
+## 11. If something goes wrong
+
+Messages say what happened and what to do, for example:
+
+- *There is not enough free space on the disk* → empty the Recycle Bin or move old files to a USB drive, then
+  try again.
+- *The data is busy with another task* → wait a few seconds and try again.
+- *Windows did not allow access to that folder or file* → choose another folder (a USB drive may be read-only).
+- *The folder or drive could not be found* → check that the USB drive is plugged in.
+- *The data file could not be read* → do not delete anything; contact support so the data can be restored from a
+  backup.
+
+If the message continues, contact support with the exact words of the message.

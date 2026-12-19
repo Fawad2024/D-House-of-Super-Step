@@ -1,0 +1,124 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.StockTransfersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:views="clr-namespace:Apex.SolePOS.Desktop.Views"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:StockTransfersViewModel}">
+    <UserControl.Resources>
+        <controls:BindingProxy x:Key="PageProxy" Data="{Binding}" />
+    </UserControl.Resources>
+    <Grid Margin="28,16,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <controls:MessageBanners />
+
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}" Margin="0,4,0,0">
+            <!-- New transfer -->
+            <TabItem Header="New transfer" Visibility="{Binding CanTransfer, Converter={StaticResource BoolToVisibility}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel Margin="0,12,0,0" MaxWidth="1100" HorizontalAlignment="Left">
+                        <WrapPanel Margin="0,0,0,4">
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="From" Width="240" Margin="0,0,12,12">
+                                <ComboBox ItemsSource="{Binding FromLocations}" SelectedItem="{Binding From}" DisplayMemberPath="Name" AutomationProperties.Name="From" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="To" Width="280" Margin="0,0,12,12">
+                                <ComboBox ItemsSource="{Binding ToLocations}" SelectedItem="{Binding To}" DisplayMemberPath="Name" AutomationProperties.Name="To" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Note (optional)" Width="340" Margin="0,0,0,12">
+                                <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" controls:Ui.Placeholder="e.g. For the weekend sale"
+                                         AutomationProperties.Name="Note" />
+                            </HeaderedContentControl>
+                        </WrapPanel>
+
+                        <views:StockEntryPanel DataContext="{Binding Entry}" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <Button Content="Save transfer" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Switch}"
+                                    Command="{Binding CreateCommand}" />
+                            <Button Content="Empty the list" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" Command="{Binding ClearListCommand}"
+                                    Visibility="{Binding Entry.HasLines, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource SubtleText}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="Saving does not move stock. The transfer is approved (pieces reserved), dispatched when the stock leaves, and received where it arrives." />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Transfers -->
+            <TabItem Header="Transfers">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <ComboBox ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}" DisplayMemberPath="Text" Width="240" AutomationProperties.Name="Show" />
+                        <Button Content="Refresh" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" controls:Ui.Glyph="{x:Static controls:Icons.Refresh}"
+                                Command="{Binding ReloadListCommand}" />
+                    </StackPanel>
+                    <Grid Grid.Row="1">
+                        <DataGrid ItemsSource="{Binding Transfers}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Transfers">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Number" Binding="{Binding Item.Number}" Width="110" />
+                                <DataGridTextColumn Header="Prepared" Binding="{Binding When}" Width="170" />
+                                <DataGridTextColumn Header="From" Binding="{Binding Item.From}" Width="*" />
+                                <DataGridTextColumn Header="To" Binding="{Binding Item.To}" Width="*" />
+                                <DataGridTextColumn Header="Pieces" Binding="{Binding Item.Pieces}" Width="80" />
+                                <DataGridTextColumn Header="Received" Binding="{Binding Item.Received}" Width="90" />
+                                <DataGridTextColumn Header="Stage" Binding="{Binding Item.StageText}" Width="120" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <controls:EmptyState Glyph="{x:Static controls:Icons.Switch}" Heading="No transfers"
+                                             Message="Transfers between your shops and store rooms appear here."
+                                             Visibility="{Binding Transfers.Count, Converter={StaticResource ZeroToVisibility}}" />
+                    </Grid>
+                    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0"
+                            Visibility="{Binding SelectedSummary, Converter={StaticResource TextToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding SelectedSummary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding SelectedHistory}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                            <DataGrid ItemsSource="{Binding SelectedLines}" MaxHeight="220" AutomationProperties.Name="Sizes of the transfer">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Article" Binding="{Binding Line.ArticleNumber}" Width="110" />
+                                    <DataGridTextColumn Header="Name" Binding="{Binding Line.ProductName}" Width="*" />
+                                    <DataGridTextColumn Header="Colour / size" Binding="{Binding Line.Variant}" Width="160" />
+                                    <DataGridTextColumn Header="Sent" Binding="{Binding Line.Quantity}" Width="70" />
+                                    <DataGridTextColumn Header="Received" Binding="{Binding ReceivedText}" Width="90" />
+                                    <DataGridTemplateColumn Header="Arrived now" Width="110"
+                                                            Visibility="{Binding Data.CanReceiveSelected, Source={StaticResource PageProxy}, Converter={StaticResource BoolToVisibility}}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="{x:Type vm:TransferLineRow}">
+                                                <TextBox controls:Ui.SelectAllOnFocus="True" Text="{Binding Arrived, UpdateSourceTrigger=PropertyChanged}" Width="80" TextAlignment="Center"
+                                                         AutomationProperties.Name="{Binding Line.Variant, StringFormat=Pieces arrived of {0}}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Cost each (Rs)" Binding="{Binding Line.UnitCost, StringFormat={}{0:N2}}" Width="120"
+                                                        Visibility="{Binding Data.CanSeeCost, Source={StaticResource PageProxy}, Converter={StaticResource BoolToVisibility}}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <WrapPanel Margin="0,10,0,0">
+                                <Button Content="Approve" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Command="{Binding ApproveCommand}"
+                                        Visibility="{Binding CanApproveSelected, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="Dispatch (stock has left)" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Command="{Binding DispatchCommand}"
+                                        Visibility="{Binding CanDispatchSelected, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="Receive" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Command="{Binding ReceiveCommand}"
+                                        Visibility="{Binding CanReceiveSelected, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="Complete (write off what is missing)" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Command="{Binding CompleteCommand}"
+                                        Visibility="{Binding CanCompleteSelected, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="Cancel transfer" Style="{StaticResource DangerButton}" Command="{Binding CancelTransferCommand}"
+                                        Visibility="{Binding CanCancelSelected, Converter={StaticResource BoolToVisibility}}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

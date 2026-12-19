@@ -1,0 +1,451 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.ReturnsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:ReturnsViewModel}">
+    <UserControl.Resources>
+        <controls:BindingProxy x:Key="PageProxy" Data="{Binding}" />
+        <Style x:Key="ModeCard" TargetType="RadioButton" BasedOn="{StaticResource ChoiceCard}">
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style x:Key="StepTitle" TargetType="TextBlock" BasedOn="{StaticResource SectionTitleText}">
+            <Setter Property="Margin" Value="0,10,0,4" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="20,8,20,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <controls:MessageBanners />
+
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}" Margin="0,4,0,0">
+            <!-- ============================== Return or exchange ============================== -->
+            <TabItem Header="Return or exchange">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- 1. Find the original sale -->
+                    <StackPanel>
+                        <WrapPanel>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Invoice number, receipt barcode, article, phone or name" Width="360" Margin="0,0,10,0">
+                                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" FontSize="16" controls:Ui.IsPrimarySearch="True"
+                                         controls:Ui.SelectAllOnFocus="True" controls:Ui.Placeholder="e.g. DH-000012, 1056 or 0300 1234567"
+                                         AutomationProperties.Name="Invoice number, receipt barcode, article, phone or name">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Return" Command="{Binding FindCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Sold from" Width="140" Margin="0,0,10,0">
+                                <DatePicker SelectedDate="{Binding SearchFrom}" AutomationProperties.Name="Sold from" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Sold to" Width="140" Margin="0,0,10,0">
+                                <DatePicker SelectedDate="{Binding SearchTo}" AutomationProperties.Name="Sold to" />
+                            </HeaderedContentControl>
+                            <Button Style="{StaticResource PrimaryButton}" Content="Find sale" VerticalAlignment="Bottom" controls:Ui.Glyph="{x:Static controls:Icons.Search}"
+                                    Command="{Binding FindCommand}" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding PolicyText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Grid Grid.Row="1" Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MinWidth="380" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="420" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Sales found -->
+                        <Grid Visibility="{Binding HasSale, Converter={StaticResource InverseBoolToVisibility}}">
+                            <DataGrid ItemsSource="{Binding Matches}" SelectedItem="{Binding SelectedMatch}" AutomationProperties.Name="Sales found"
+                                      Visibility="{Binding HasMatches, Converter={StaticResource BoolToVisibility}}" MouseDoubleClick="OnMatchDoubleClick">
+                                <DataGrid.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding OpenSaleCommand}" />
+                                </DataGrid.InputBindings>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Invoice" Binding="{Binding Match.Number}" Width="110" />
+                                    <DataGridTextColumn Header="Date" Binding="{Binding When}" Width="170" />
+                                    <DataGridTextColumn Header="Customer" Binding="{Binding CustomerText}" Width="*" MinWidth="120" />
+                                    <DataGridTextColumn Header="Pieces" Binding="{Binding PiecesText}" Width="80" />
+                                    <DataGridTextColumn Header="Total" Binding="{Binding TotalText}" Width="90" />
+                                    <DataGridTextColumn Header="Cashier" Binding="{Binding Match.Cashier}" Width="120" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <Button Style="{StaticResource SecondaryButton}" Content="Open this sale" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8"
+                                    Command="{Binding OpenSaleCommand}" Visibility="{Binding HasMatches, Converter={StaticResource BoolToVisibility}}" />
+                            <controls:EmptyState Glyph="{x:Static controls:Icons.Return}" Heading="Find the original sale"
+                                                 Message="Scan the barcode on the customer's receipt, or type the invoice number, article number, phone or name. The original invoice is never changed: each return gets its own receipt."
+                                                 Visibility="{Binding HasMatches, Converter={StaticResource InverseBoolToVisibility}}" />
+                        </Grid>
+
+                        <!-- 2. The sale and the pieces brought back -->
+                        <Border Style="{StaticResource Card}" Padding="14" Visibility="{Binding HasSale, Converter={StaticResource BoolToVisibility}}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Content="Other sales" controls:Ui.Glyph="{x:Static controls:Icons.Back}"
+                                                Command="{Binding BackToResultsCommand}" />
+                                        <TextBlock Style="{StaticResource SectionTitleText}" Text="{Binding SaleHeading}" />
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource SubtleText}" Text="{Binding SaleInfo}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding SaleCustomerText}" FontWeight="SemiBold" Margin="0,2,0,6" />
+                                    <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,6" Visibility="{Binding PolicyWarning, Converter={StaticResource TextToVisibility}}">
+                                        <TextBlock Text="{Binding PolicyWarning}" TextWrapping="Wrap" />
+                                    </Border>
+                                    <TextBlock Style="{StaticResource CaptionText}" Text="{Binding EarlierText}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                               Visibility="{Binding EarlierText, Converter={StaticResource TextToVisibility}}" />
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Pieces brought back" />
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding ReturnedText}" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <ItemsControl ItemsSource="{Binding Lines}" Focusable="False" AutomationProperties.Name="Items on the sale" IsEnabled="{Binding CanEditLines}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:ReturnLineRow}">
+                                                <Border BorderBrush="{DynamicResource App.Border}" BorderThickness="0,0,0,1" Padding="0,8" IsEnabled="{Binding CanReturn}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                        </Grid.RowDefinitions>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Text}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Button Style="{StaticResource SecondaryButton}" Content="−" MinWidth="36" Command="{Binding LessCommand}"
+                                                                    AutomationProperties.Name="One piece less" />
+                                                            <TextBlock Text="{Binding Quantity}" FontSize="18" FontWeight="SemiBold" MinWidth="34" TextAlignment="Center" VerticalAlignment="Center" />
+                                                            <Button Style="{StaticResource SecondaryButton}" Content="+" MinWidth="36" Command="{Binding MoreCommand}"
+                                                                    AutomationProperties.Name="One piece more" />
+                                                            <Button Style="{StaticResource SubtleButton}" Content="All" Margin="4,0,0,0" Command="{Binding AllCommand}"
+                                                                    AutomationProperties.Name="All pieces left" />
+                                                            <TextBlock Text="{Binding ValueText}" MinWidth="86" TextAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                                        </StackPanel>
+                                                        <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding IsChosen, Converter={StaticResource BoolToVisibility}}">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="10" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Condition">
+                                                                <ComboBox ItemsSource="{Binding Source={x:Static vm:ReturnLineRow.Conditions}}" SelectedItem="{Binding Condition}"
+                                                                          DisplayMemberPath="Text" AutomationProperties.Name="Condition" />
+                                                            </HeaderedContentControl>
+                                                            <HeaderedContentControl Grid.Column="2" Style="{StaticResource FormField}" Header="Reason">
+                                                                <ComboBox IsEditable="True" ItemsSource="{Binding Data.Reasons, Source={StaticResource PageProxy}}"
+                                                                          Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Reason" />
+                                                            </HeaderedContentControl>
+                                                        </Grid>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- 3. Refund or exchange -->
+                        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14" Visibility="{Binding HasSale, Converter={StaticResource BoolToVisibility}}">
+                            <Grid>
+                                <!-- Done -->
+                                <StackPanel Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Style="{StaticResource SectionTitleText}" Text="{Binding ResultHeading}" />
+                                    <TextBlock Text="{Binding ResultDetail}" TextWrapping="Wrap" FontSize="15" Margin="0,6,0,12" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Print the receipt" HorizontalAlignment="Left" controls:Ui.Glyph="{x:Static controls:Icons.Report}"
+                                            Command="{Binding PrintResultCommand}" Margin="0,0,0,8" />
+                                    <Button Style="{StaticResource PrimaryButton}" Content="Next return" HorizontalAlignment="Left" controls:Ui.Glyph="{x:Static controls:Icons.Return}"
+                                            Command="{Binding NewReturnCommand}" />
+                                </StackPanel>
+
+                                <!-- Manager approval -->
+                                <StackPanel Visibility="{Binding IsApprovalOpen, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Style="{StaticResource SectionTitleText}" Text="Manager approval" />
+                                    <TextBlock Text="{Binding ApprovalMessage}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Manager's username" Margin="0,0,0,8">
+                                        <TextBox Text="{Binding ManagerUsername, UpdateSourceTrigger=PropertyChanged}" MaxLength="50" AutomationProperties.Name="Manager's username" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Manager's password" Margin="0,0,0,8">
+                                        <PasswordBox controls:PasswordHelper.Attach="True" controls:PasswordHelper.Password="{Binding ManagerPassword, Mode=TwoWay}"
+                                                     AutomationProperties.Name="Manager's password">
+                                            <PasswordBox.InputBindings>
+                                                <KeyBinding Key="Return" Command="{Binding ApproveCommand}" />
+                                            </PasswordBox.InputBindings>
+                                        </PasswordBox>
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Reason (optional)">
+                                        <TextBox Text="{Binding ApprovalReason, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Reason for approval" />
+                                    </HeaderedContentControl>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                        <Button Style="{StaticResource SubtleButton}" Content="Cancel" Command="{Binding CancelApprovalCommand}" Margin="0,0,8,0" />
+                                        <Button Style="{StaticResource PrimaryButton}" Content="Approve" Command="{Binding ApproveCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Choose refund or exchange -->
+                                <DockPanel>
+                                    <DockPanel.Style>
+                                        <Style TargetType="DockPanel">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasResult}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsApprovalOpen}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DockPanel.Style>
+                                    <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                                        <TextBlock Text="{Binding DifferenceText}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"
+                                                   Visibility="{Binding DifferenceText, Converter={StaticResource TextToVisibility}}" />
+                                        <Button Style="{StaticResource PrimaryButton}" Content="{Binding ActionText}" MinHeight="44" FontSize="16" HorizontalAlignment="Stretch"
+                                                controls:Ui.Glyph="{x:Static controls:Icons.CheckMark}" Command="{Binding CompleteCommand}" />
+                                    </StackPanel>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                        <StackPanel Margin="0,0,4,0">
+                                            <RadioButton Style="{StaticResource ModeCard}" GroupName="ReturnMode" IsChecked="{Binding IsRefund}" AutomationProperties.Name="Refund"
+                                                         Visibility="{Binding CanReturn, Converter={StaticResource BoolToVisibility}}">
+                                                <StackPanel>
+                                                    <TextBlock Text="Refund" FontWeight="SemiBold" />
+                                                    <TextBlock Style="{StaticResource CaptionText}" Text="Money back, or credit on the customer's account" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </RadioButton>
+                                            <RadioButton Style="{StaticResource ModeCard}" GroupName="ReturnMode" IsChecked="{Binding IsExchange}" AutomationProperties.Name="Exchange"
+                                                         Visibility="{Binding CanExchange, Converter={StaticResource BoolToVisibility}}">
+                                                <StackPanel>
+                                                    <TextBlock Text="Exchange" FontWeight="SemiBold" />
+                                                    <TextBlock Style="{StaticResource CaptionText}" Text="Another size, colour or article; the difference is paid or paid back" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </RadioButton>
+
+                                            <!-- Refund -->
+                                            <StackPanel Visibility="{Binding IsRefund, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Style="{StaticResource StepTitle}" Text="How the money goes back" />
+                                                <ComboBox ItemsSource="{Binding RefundMethods}" SelectedItem="{Binding RefundMethod}" DisplayMemberPath="Name"
+                                                          AutomationProperties.Name="How the money goes back" />
+                                                <HeaderedContentControl Style="{StaticResource FormField}" Header="{Binding RefundReferenceLabel}" Margin="0,8,0,0"
+                                                                        Visibility="{Binding NeedsRefundReference, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBox Text="{Binding RefundReference, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Refund reference" />
+                                                </HeaderedContentControl>
+                                                <StackPanel Margin="0,8,0,0" Visibility="{Binding NeedsCreditCustomer, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Text="The sale had no customer. Choose whose account receives the credit." />
+                                                    <DockPanel Margin="0,4,0,0">
+                                                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Find" Margin="6,0,0,0" Command="{Binding FindCustomerCommand}" />
+                                                        <TextBox Text="{Binding CustomerSearch, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" controls:Ui.Placeholder="Phone or name"
+                                                                 AutomationProperties.Name="Customer phone or name">
+                                                            <TextBox.InputBindings>
+                                                                <KeyBinding Key="Return" Command="{Binding FindCustomerCommand}" />
+                                                            </TextBox.InputBindings>
+                                                        </TextBox>
+                                                    </DockPanel>
+                                                    <ComboBox ItemsSource="{Binding Customers}" SelectedItem="{Binding CreditCustomer}" DisplayMemberPath="Name" Margin="0,6,0,0"
+                                                              AutomationProperties.Name="Customer" Visibility="{Binding Customers.Count, Converter={StaticResource ZeroToVisibility}, ConverterParameter=Invert}" />
+                                                </StackPanel>
+                                            </StackPanel>
+
+                                            <!-- Exchange -->
+                                            <StackPanel Visibility="{Binding IsExchange, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Style="{StaticResource StepTitle}" Text="What the customer takes instead" />
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Find" Margin="6,0,0,0" Command="{Binding FindArticleCommand}" />
+                                                    <TextBox Text="{Binding ArticleText, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" controls:Ui.SelectAllOnFocus="True"
+                                                             controls:Ui.Placeholder="Article number or barcode" AutomationProperties.Name="Replacement article number or barcode">
+                                                        <TextBox.InputBindings>
+                                                            <KeyBinding Key="Return" Command="{Binding FindArticleCommand}" />
+                                                        </TextBox.InputBindings>
+                                                    </TextBox>
+                                                </DockPanel>
+                                                <ListBox ItemsSource="{Binding ArticleMatches}" MaxHeight="150" Margin="0,6,0,0" AutomationProperties.Name="Articles found"
+                                                         Visibility="{Binding ArticleMatches.Count, Converter={StaticResource ZeroToVisibility}, ConverterParameter=Invert}">
+                                                    <ListBox.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:MatchRow}">
+                                                            <Button Style="{StaticResource SubtleButton}" HorizontalContentAlignment="Left"
+                                                                    Command="{Binding Data.ChooseArticleCommand, Source={StaticResource PageProxy}}" CommandParameter="{Binding}">
+                                                                <TextBlock>
+                                                                    <Run Text="{Binding Match.ArticleNumber, Mode=OneWay}" FontWeight="SemiBold" />
+                                                                    <Run Text="{Binding Match.Name, Mode=OneWay}" />
+                                                                </TextBlock>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ListBox.ItemTemplate>
+                                                </ListBox>
+                                                <ListBox ItemsSource="{Binding ReplacementOptions}" SelectedItem="{Binding SelectedOption}" MaxHeight="160" Margin="0,6,0,0"
+                                                         AutomationProperties.Name="Sizes and colours" HorizontalContentAlignment="Stretch"
+                                                         Visibility="{Binding ReplacementOptions.Count, Converter={StaticResource ZeroToVisibility}, ConverterParameter=Invert}"
+                                                         MouseDoubleClick="OnOptionDoubleClick">
+                                                    <ListBox.InputBindings>
+                                                        <KeyBinding Key="Return" Command="{Binding AddReplacementCommand}" />
+                                                    </ListBox.InputBindings>
+                                                    <ListBox.ItemContainerStyle>
+                                                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                                            <Setter Property="IsEnabled" Value="{Binding CanSell}" />
+                                                        </Style>
+                                                    </ListBox.ItemContainerStyle>
+                                                    <ListBox.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:ReplacementOption}">
+                                                            <DockPanel>
+                                                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionText}" Text="{Binding Detail}" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{Binding Text}" FontWeight="SemiBold" />
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ListBox.ItemTemplate>
+                                                </ListBox>
+                                                <DockPanel Margin="0,6,0,0" Visibility="{Binding ReplacementOptions.Count, Converter={StaticResource ZeroToVisibility}, ConverterParameter=Invert}">
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="Add" controls:Ui.Glyph="{x:Static controls:Icons.Add}"
+                                                            Command="{Binding AddReplacementCommand}" />
+                                                    <TextBlock Text="Pieces" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                    <TextBox Text="{Binding ReplacementQuantity, UpdateSourceTrigger=PropertyChanged}" Width="60" HorizontalAlignment="Left" MaxLength="2"
+                                                             AutomationProperties.Name="Pieces of the replacement" />
+                                                </DockPanel>
+                                                <ItemsControl ItemsSource="{Binding Replacements}" Margin="0,8,0,0" Focusable="False" AutomationProperties.Name="New items">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:ReplacementRow}">
+                                                            <DockPanel Margin="0,2">
+                                                                <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Content="Remove" Margin="6,0,0,0"
+                                                                        Command="{Binding Data.RemoveReplacementCommand, Source={StaticResource PageProxy}}" CommandParameter="{Binding}" />
+                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding TotalText}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding Text}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Detail}" />
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Margin="0,4,0,0" Visibility="{Binding Replacements.Count, Converter={StaticResource ZeroToVisibility}, ConverterParameter=Invert}">
+                                                    <Run Text="New items:" /> <Run Text="{Binding NewItemsText, Mode=OneWay}" FontWeight="SemiBold" />
+                                                </TextBlock>
+
+                                                <!-- The customer pays the difference -->
+                                                <StackPanel Visibility="{Binding CustomerPays, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Style="{StaticResource StepTitle}" Text="Customer pays the difference by" />
+                                                    <ComboBox ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding PaymentMethod}" DisplayMemberPath="Name"
+                                                              AutomationProperties.Name="Customer pays by" />
+                                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Cash received (for change)" Margin="0,8,0,0">
+                                                        <TextBox Text="{Binding AmountReceivedText, UpdateSourceTrigger=PropertyChanged}" MaxLength="12" AutomationProperties.Name="Cash received" />
+                                                    </HeaderedContentControl>
+                                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Slip or transaction number (never a card number)" Margin="0,8,0,0">
+                                                        <TextBox Text="{Binding PaymentReference, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Payment reference" />
+                                                    </HeaderedContentControl>
+                                                </StackPanel>
+
+                                                <!-- The shop pays the difference back -->
+                                                <StackPanel Visibility="{Binding ShopPays, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Style="{StaticResource StepTitle}" Text="Pay the difference back by" />
+                                                    <ComboBox ItemsSource="{Binding RefundMethods}" SelectedItem="{Binding RefundMethod}" DisplayMemberPath="Name"
+                                                              AutomationProperties.Name="Pay the difference back by" />
+                                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="{Binding RefundReferenceLabel}" Margin="0,8,0,0"
+                                                                            Visibility="{Binding NeedsRefundReference, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBox Text="{Binding RefundReference, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Refund reference" />
+                                                    </HeaderedContentControl>
+                                                </StackPanel>
+                                            </StackPanel>
+
+                                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Note (optional)" Margin="0,10,0,0">
+                                                <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" AutomationProperties.Name="Note" />
+                                            </HeaderedContentControl>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================== Refund history and report ============================== -->
+            <TabItem Header="Refund history">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <WrapPanel>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="From" Width="150" Margin="0,0,10,0"
+                                                Visibility="{Binding CanSeeAll, Converter={StaticResource BoolToVisibility}}">
+                            <DatePicker SelectedDate="{Binding HistoryFrom}" AutomationProperties.Name="From" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="To" Width="150" Margin="0,0,10,0"
+                                                Visibility="{Binding CanSeeAll, Converter={StaticResource BoolToVisibility}}">
+                            <DatePicker SelectedDate="{Binding HistoryTo}" AutomationProperties.Name="To" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Return, invoice or customer" Width="220" Margin="0,0,10,0">
+                            <TextBox Text="{Binding HistorySearch, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Return, invoice or customer">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding LoadHistoryCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                        </HeaderedContentControl>
+                        <Button Style="{StaticResource SecondaryButton}" Content="Show" VerticalAlignment="Bottom" controls:Ui.Glyph="{x:Static controls:Icons.Search}"
+                                Command="{Binding LoadHistoryCommand}" />
+                        <Button Style="{StaticResource SecondaryButton}" Content="Print receipt again" VerticalAlignment="Bottom" Margin="10,0,0,0"
+                                controls:Ui.Glyph="{x:Static controls:Icons.Report}" Command="{Binding ReprintHistoryCommand}" />
+                    </WrapPanel>
+                    <StackPanel Grid.Row="1" Margin="0,8,0,8">
+                        <TextBlock Text="{Binding HistorySummary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Style="{StaticResource SubtleText}" Text="{Binding HistoryMoney}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="290" />
+                        </Grid.ColumnDefinitions>
+                        <Grid>
+                            <DataGrid ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistory}" AutomationProperties.Name="Returns and exchanges">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Return" Binding="{Binding Item.Number}" Width="104" />
+                                    <DataGridTextColumn Header="Date" Binding="{Binding When}" Width="136" />
+                                    <DataGridTextColumn Header="Invoice" Binding="{Binding Item.OriginalNumber}" Width="104" />
+                                    <DataGridTextColumn Header="How" Binding="{Binding Item.How}" Width="120" />
+                                    <DataGridTextColumn Header="Pieces" Binding="{Binding Item.Pieces}" Width="66" />
+                                    <DataGridTextColumn Header="Value" Binding="{Binding ValueText}" Width="96" />
+                                    <DataGridTextColumn Header="Paid back" Binding="{Binding RefundText}" Width="96" />
+                                    <DataGridTextColumn Header="New sale" Binding="{Binding NewSaleText}" Width="200" />
+                                    <DataGridTextColumn Header="Reason" Binding="{Binding Item.Reasons}" Width="*" MinWidth="150" />
+                                    <DataGridTextColumn Header="Customer" Binding="{Binding Item.Customer, TargetNullValue=Walk-in}" Width="130" />
+                                    <DataGridTextColumn Header="Approved by" Binding="{Binding Item.ApprovedBy}" Width="130" />
+                                    <DataGridTextColumn Header="Cashier" Binding="{Binding Item.Cashier}" Width="120"
+                                                        Visibility="{Binding Data.CanSeeAll, Source={StaticResource PageProxy}, Converter={StaticResource BoolToVisibility}}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <controls:EmptyState Glyph="{x:Static controls:Icons.History}" Heading="No returns"
+                                                 Message="Returns and exchanges of the chosen days appear here."
+                                                 Visibility="{Binding History.Count, Converter={StaticResource ZeroToVisibility}}" />
+                        </Grid>
+                        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitleText}" Text="Why and what comes back" />
+                                <ListBox ItemsSource="{Binding HistoryTotals}" BorderThickness="0" Margin="0,6,0,0" AutomationProperties.Name="Return totals"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:ReturnTotalRow}">
+                                            <StackPanel Margin="0,2">
+                                                <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Group}" />
+                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

@@ -1,0 +1,540 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.UsersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:UsersViewModel}">
+    <UserControl.Resources>
+        <!-- An employee record in a drop-down: name, number and job title. -->
+        <DataTemplate x:Key="EmployeeOptionTemplate">
+            <TextBlock>
+                <Run Text="{Binding FullName, Mode=OneWay}" /><Run Text=" · no. " Foreground="{DynamicResource App.TextMuted}" /><Run Text="{Binding Code, Mode=OneWay}" Foreground="{DynamicResource App.TextMuted}" />
+            </TextBlock>
+        </DataTemplate>
+        <!-- A role as a check box with its description underneath. -->
+        <DataTemplate x:Key="RoleChoiceTemplate" DataType="{x:Type vm:RoleChoice}">
+            <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanChange}" Margin="0,0,0,10" ToolTip="{Binding ToolTipText}" ToolTipService.ShowOnDisabled="True"
+                      AutomationProperties.Name="{Binding Name}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Description}" Style="{StaticResource SubtleText}" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+            </CheckBox>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <TabControl Margin="28,10,28,20">
+        <!-- ============================== Staff ============================== -->
+        <TabItem Header="Staff" AutomationProperties.Name="Staff accounts">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <controls:MessageBanners />
+
+                <DockPanel Grid.Row="1" Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"
+                            controls:Ui.Glyph="{x:Static controls:Icons.Refresh}" Command="{Binding RefreshCommand}" ToolTip="Reload the list (F5)" />
+                    <Button DockPanel.Dock="Right" Content="Add user" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0"
+                            controls:Ui.Glyph="{x:Static controls:Icons.Add}" Command="{Binding StartNewUserCommand}"
+                            Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}" ToolTip="Open the form for a new staff account" />
+                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" controls:Ui.IsPrimarySearch="True" MaxWidth="460" HorizontalAlignment="Left"
+                             controls:Ui.Placeholder="Search by name, username, role, branch or status (Ctrl+F)" AutomationProperties.Name="Search users">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                </DockPanel>
+
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" MinWidth="280" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="2*" MinWidth="380" MaxWidth="500" />
+                    </Grid.ColumnDefinitions>
+
+                    <Grid>
+                        <DataGrid ItemsSource="{Binding UsersView}" SelectedItem="{Binding SelectedUser}" AutomationProperties.Name="Users">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Name" Binding="{Binding DisplayName}" Width="2*" />
+                                <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="1.3*" />
+                                <DataGridTextColumn Header="Roles" Binding="{Binding RolesText}" Width="1.6*" />
+                                <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="1.4*" />
+                                <DataGridTextColumn Header="Last sign-in" Binding="{Binding LastLoginText}" Width="1.5*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <controls:EmptyState Glyph="{x:Static controls:Icons.Search}" Heading="No matching users"
+                                             Message="No user matches your search. Check the spelling or clear the search."
+                                             Visibility="{Binding VisibleCount, Converter={StaticResource ZeroToVisibility}}">
+                            <Button Content="Clear search" Style="{StaticResource SecondaryButton}" Command="{Binding ClearSearchCommand}" />
+                        </controls:EmptyState>
+                    </Grid>
+
+                    <!-- Right: the new-user form when nobody is selected -->
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False"
+                                  Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToVisibility}}">
+                        <StackPanel>
+                            <Border Style="{StaticResource Card}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Text="Add a user" Style="{StaticResource SectionTitleText}" />
+                                    <TextBlock Text="Select a person in the list to see or change their account. To add someone, fill in this form; they choose their own password the first time they sign in."
+                                               Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Full name *">
+                                        <TextBox Text="{Binding NewDisplayName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="New user full name" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Username *" controls:Ui.Hint="Used to sign in, e.g. ali.khan">
+                                        <TextBox Text="{Binding NewUsername, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="New username" />
+                                    </HeaderedContentControl>
+
+                                    <TextBlock Text="Roles *" Style="{StaticResource FieldLabel}" Margin="0,0,0,8"
+                                               ToolTip="A person can have several roles; they may do everything any of their roles allows." />
+                                    <ItemsControl ItemsSource="{Binding NewUserRoles}" ItemTemplate="{StaticResource RoleChoiceTemplate}" Focusable="False"
+                                                  AutomationProperties.Name="Roles of the new user" />
+
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Branch" Margin="0,4,0,0"
+                                                            Visibility="{Binding HasSeveralBranches, Converter={StaticResource BoolToVisibility}}">
+                                        <ComboBox ItemsSource="{Binding Branches}" SelectedItem="{Binding NewBranch}" DisplayMemberPath="Name" AutomationProperties.Name="Branch of the new user" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Counter" controls:Ui.Hint="Fix the person to one till, or let them use any counter.">
+                                        <ComboBox ItemsSource="{Binding NewCounters}" SelectedItem="{Binding NewCounter}" DisplayMemberPath="Name" AutomationProperties.Name="Counter of the new user" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Employee record (optional)"
+                                                            controls:Ui.Hint="Link an existing employee record that has no account yet. You can also create one later.">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Content="None" Margin="6,0,0,0" Command="{Binding ClearNewUserEmployeeCommand}"
+                                                    ToolTip="Do not link an employee record" />
+                                            <ComboBox ItemsSource="{Binding LinkableEmployees}" SelectedItem="{Binding NewEmployee}" ItemTemplate="{StaticResource EmployeeOptionTemplate}"
+                                                      AutomationProperties.Name="Employee record of the new user" />
+                                        </DockPanel>
+                                    </HeaderedContentControl>
+
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Temporary password *">
+                                        <PasswordBox controls:PasswordHelper.Attach="True" controls:PasswordHelper.Password="{Binding NewPassword}"
+                                                     AutomationProperties.Name="New user temporary password" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Confirm temporary password *"
+                                                            controls:Ui.Hint="{Binding PasswordRequirements}">
+                                        <PasswordBox controls:PasswordHelper.Attach="True" controls:PasswordHelper.Password="{Binding NewConfirmPassword}"
+                                                     AutomationProperties.Name="Confirm new user temporary password" />
+                                    </HeaderedContentControl>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Create user" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Add}"
+                                                Command="{Binding CreateUserCommand}" />
+                                        <Button Content="Clear" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" Command="{Binding ClearNewUserCommand}"
+                                                ToolTip="Empty the form" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource InfoBanner}" Visibility="{Binding CanManage, Converter={StaticResource InverseBoolToVisibility}}">
+                                <TextBlock Text="Select a person in the list to see their account, sign-ins and sessions. Only someone allowed to create users can add people or change accounts."
+                                           TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Right: the selected person's account -->
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="18,14"
+                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Ui.Glyph="{x:Static controls:Icons.Close}"
+                                        Command="{Binding StartNewUserCommand}" ToolTip="Close" AutomationProperties.Name="Close the account details" VerticalAlignment="Top" />
+                                <StackPanel>
+                                    <TextBlock Text="{Binding SelectedUser.DisplayName}" FontWeight="SemiBold" FontSize="17" TextWrapping="Wrap" />
+                                    <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap">
+                                        <Run Text="{Binding SelectedUser.Username, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SelectedUser.StatusText, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                            <Border DockPanel.Dock="Top" Style="{StaticResource InfoBanner}" Margin="0,6,0,4"
+                                    Visibility="{Binding EditRestriction, Converter={StaticResource TextToVisibility}}">
+                                <TextBlock Text="{Binding EditRestriction}" TextWrapping="Wrap" />
+                            </Border>
+
+                            <TabControl SelectedIndex="{Binding DetailTab}" Margin="0,6,0,0">
+                                <!-- Account -->
+                                <TabItem Header="Account">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                        <StackPanel Margin="0,0,6,0">
+                                            <TextBlock Text="{Binding AccountFacts}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,14" LineHeight="20" />
+                                            <StackPanel IsEnabled="{Binding CanEditSelected}">
+                                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Full name">
+                                                    <TextBox Text="{Binding EditDisplayName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Full name of selected user" />
+                                                </HeaderedContentControl>
+                                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Username" controls:Ui.Hint="The person signs in with this. Tell them when you change it.">
+                                                    <TextBox Text="{Binding EditUsername, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Username of selected user" />
+                                                </HeaderedContentControl>
+                                                <Button Content="Save name and username" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
+                                                        controls:Ui.Glyph="{x:Static controls:Icons.Save}" Command="{Binding SaveDetailsCommand}" />
+
+                                                <Separator Margin="0,16" />
+                                                <TextBlock Text="Password and PIN" Style="{StaticResource SectionTitleText}" FontSize="15" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                                    <Button Content="Unlock account" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                                            controls:Ui.Glyph="{x:Static controls:Icons.Key}" Command="{Binding UnlockCommand}"
+                                                            Visibility="{Binding SelectedIsLockedOut, Converter={StaticResource BoolToVisibility}}"
+                                                            ToolTip="Let them try their password again now instead of waiting" />
+                                                    <Button Content="Remove quick PIN" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                                            controls:Ui.Glyph="{x:Static controls:Icons.Dialpad}" Command="{Binding RemovePinCommand}"
+                                                            Visibility="{Binding SelectedHasPin, Converter={StaticResource BoolToVisibility}}"
+                                                            ToolTip="Use when a PIN may have been seen by someone else" />
+                                                    <Button Content="Ask for a new password" Style="{StaticResource SecondaryButton}"
+                                                            controls:Ui.Glyph="{x:Static controls:Icons.Lock}" Command="{Binding RequirePasswordChangeCommand}"
+                                                            Visibility="{Binding SelectedMustChangePassword, Converter={StaticResource InverseBoolToVisibility}}"
+                                                            ToolTip="They must choose a new password at their next sign-in" />
+                                                </StackPanel>
+                                                <TextBlock Text="Set a temporary password" Style="{StaticResource FieldLabel}" Margin="0,4,0,6"
+                                                           ToolTip="Use this when someone forgets their password. They must choose a new one when they next sign in." />
+                                                <PasswordBox controls:PasswordHelper.Attach="True" controls:PasswordHelper.Password="{Binding ResetPassword}"
+                                                             AutomationProperties.Name="Temporary password" />
+                                                <PasswordBox controls:PasswordHelper.Attach="True" controls:PasswordHelper.Password="{Binding ResetConfirmPassword}"
+                                                             AutomationProperties.Name="Confirm temporary password" Margin="0,8,0,0" ToolTip="Type the same password again" />
+                                                <TextBlock Text="{Binding PasswordRequirements}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                                <Button Content="Reset password" Style="{StaticResource SecondaryButton}" Margin="0,10,0,0" HorizontalAlignment="Left"
+                                                        controls:Ui.Glyph="{x:Static controls:Icons.Lock}" Command="{Binding ResetUserPasswordCommand}" />
+
+                                                <Separator Margin="0,16" />
+                                                <Button Content="{Binding ToggleActiveText}" Style="{StaticResource DangerButton}" HorizontalAlignment="Left"
+                                                        controls:Ui.Glyph="{Binding ToggleActiveGlyph}" Command="{Binding ToggleActiveCommand}"
+                                                        ToolTip="A disabled account cannot sign in. Its history is kept." />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                                <!-- Roles, branch and counter -->
+                                <TabItem Header="Access">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                        <StackPanel Margin="0,0,6,0" IsEnabled="{Binding CanEditSelected}">
+                                            <TextBlock Text="Roles" Style="{StaticResource SectionTitleText}" FontSize="15" />
+                                            <TextBlock Text="The person may do everything any ticked role allows. Roles you cannot give are greyed out; point at one to see why."
+                                                       Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                                            <ItemsControl ItemsSource="{Binding SelectedUserRoles}" ItemTemplate="{StaticResource RoleChoiceTemplate}" Focusable="False"
+                                                          AutomationProperties.Name="Roles of selected user" />
+                                            <Button Content="Save roles" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                                    controls:Ui.Glyph="{x:Static controls:Icons.Permissions}" Command="{Binding SaveRolesCommand}"
+                                                    ToolTip="They are signed out everywhere so the new access applies at once" />
+
+                                            <Separator Margin="0,16" />
+                                            <TextBlock Text="Branch and counter" Style="{StaticResource SectionTitleText}" FontSize="15" />
+                                            <ItemsControl ItemsSource="{Binding SelectedUserBranches}" Focusable="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:BranchChoice}">
+                                                        <DockPanel Margin="0,0,0,10">
+                                                            <ComboBox DockPanel.Dock="Right" Width="190" ItemsSource="{Binding Counters}" SelectedItem="{Binding SelectedCounter}"
+                                                                      DisplayMemberPath="Name" IsEnabled="{Binding IsChecked}" AutomationProperties.Name="{Binding Name, StringFormat=Counter at {0}}" />
+                                                            <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Name}" VerticalAlignment="Center"
+                                                                      AutomationProperties.Name="{Binding Name, StringFormat=Works at {0}}" />
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Main branch"
+                                                                    Visibility="{Binding HasSeveralBranches, Converter={StaticResource BoolToVisibility}}"
+                                                                    controls:Ui.Hint="Where they work by default (must be one of the ticked branches).">
+                                                <ComboBox ItemsSource="{Binding SelectedUserBranches}" SelectedItem="{Binding DefaultBranch}" DisplayMemberPath="Name"
+                                                          AutomationProperties.Name="Main branch" />
+                                            </HeaderedContentControl>
+                                            <Button Content="Save branch and counter" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
+                                                    controls:Ui.Glyph="{x:Static controls:Icons.Save}" Command="{Binding SaveBranchesCommand}" />
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                                <!-- Employee record -->
+                                <TabItem Header="Employee" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                        <StackPanel Margin="0,0,6,0" IsEnabled="{Binding CanEditSelected}">
+                                            <TextBlock Text="An account can be linked to the person's employee record, so sales and other work are tied to the employee. Salaries are not shown here."
+                                                       Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                                            <StackPanel Visibility="{Binding HasLinkedEmployee, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Text="Linked employee record" Style="{StaticResource FieldLabel}" />
+                                                <TextBlock Text="{Binding LinkedEmployeeText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,12" />
+                                                <Button Content="Unlink" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Command="{Binding UnlinkEmployeeCommand}"
+                                                        ToolTip="The employee record stays; only the link to this account is removed" />
+                                            </StackPanel>
+                                            <StackPanel Visibility="{Binding HasLinkedEmployee, Converter={StaticResource InverseBoolToVisibility}}">
+                                                <TextBlock Text="Link an existing record" Style="{StaticResource SectionTitleText}" FontSize="15" />
+                                                <DockPanel Margin="0,0,0,6">
+                                                    <Button DockPanel.Dock="Right" Content="Link" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Command="{Binding LinkEmployeeCommand}" />
+                                                    <ComboBox ItemsSource="{Binding LinkableEmployees}" SelectedItem="{Binding EmployeeToLink}" ItemTemplate="{StaticResource EmployeeOptionTemplate}"
+                                                              AutomationProperties.Name="Employee record to link" />
+                                                </DockPanel>
+                                                <TextBlock Text="Only records that are not linked to another account are listed." Style="{StaticResource CaptionText}" Margin="0,0,0,16" />
+
+                                                <TextBlock Text="Or create a new record" Style="{StaticResource SectionTitleText}" FontSize="15" />
+                                                <TextBlock Text="The record uses the person's full name from the account." Style="{StaticResource SubtleText}" Margin="0,0,0,10" />
+                                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Employee number *" controls:Ui.Hint="For example E-001">
+                                                    <TextBox Text="{Binding EmployeeCode, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Employee number" />
+                                                </HeaderedContentControl>
+                                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Job title">
+                                                    <TextBox Text="{Binding EmployeeDesignation, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Job title" />
+                                                </HeaderedContentControl>
+                                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Phone">
+                                                    <TextBox Text="{Binding EmployeePhone, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Employee phone" />
+                                                </HeaderedContentControl>
+                                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Joining date *" controls:Ui.Hint="Day/month/year, e.g. 01/12/2026">
+                                                    <TextBox Text="{Binding EmployeeJoinedOn, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Joining date" />
+                                                </HeaderedContentControl>
+                                                <Button Content="Create employee record" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
+                                                        controls:Ui.Glyph="{x:Static controls:Icons.Add}" Command="{Binding CreateEmployeeCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                                <!-- Sign-in history -->
+                                <TabItem Header="Sign-ins">
+                                    <Grid>
+                                        <DataGrid ItemsSource="{Binding SignIns}" AutomationProperties.Name="Sign-in history">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="When" Binding="{Binding When}" Width="1.3*" />
+                                                <DataGridTextColumn Header="How" Binding="{Binding Method}" Width="*" />
+                                                <DataGridTextColumn Header="Result" Binding="{Binding Outcome}" Width="1.5*" />
+                                                <DataGridTextColumn Header="Computer" Binding="{Binding Computer}" Width="*" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                        <controls:EmptyState Glyph="{x:Static controls:Icons.History}" Heading="No sign-ins yet" Message="This person has not tried to sign in."
+                                                             Visibility="{Binding SignIns.Count, Converter={StaticResource ZeroToVisibility}}" />
+                                    </Grid>
+                                </TabItem>
+
+                                <!-- Activity -->
+                                <TabItem Header="Activity" Visibility="{Binding CanViewActivity, Converter={StaticResource BoolToVisibility}}">
+                                    <Grid>
+                                        <DataGrid ItemsSource="{Binding Activity}" AutomationProperties.Name="Activity of selected user">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="When" Binding="{Binding When}" Width="1.2*" />
+                                                <DataGridTextColumn Header="What" Binding="{Binding What}" Width="1.4*" />
+                                                <DataGridTextColumn Header="Details" Binding="{Binding Details}" Width="2*" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                        <controls:EmptyState Glyph="{x:Static controls:Icons.Report}" Heading="No activity yet" Message="Nothing has been recorded for this person yet."
+                                                             Visibility="{Binding Activity.Count, Converter={StaticResource ZeroToVisibility}}" />
+                                    </Grid>
+                                </TabItem>
+
+                                <!-- Open sessions -->
+                                <TabItem Header="Sessions">
+                                    <DockPanel>
+                                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                            <Button DockPanel.Dock="Right" Content="Sign out everywhere" Style="{StaticResource DangerButton}"
+                                                    controls:Ui.Glyph="{x:Static controls:Icons.SignOut}" Command="{Binding EndAllSessionsCommand}"
+                                                    IsEnabled="{Binding CanEditSelected}" />
+                                            <TextBlock Text="Where this person is signed in now." Style="{StaticResource SubtleText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                        <Grid>
+                                            <DataGrid ItemsSource="{Binding Sessions}" AutomationProperties.Name="Open sessions">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="Computer" Binding="{Binding Computer}" Width="1.3*" />
+                                                    <DataGridTextColumn Header="Signed in" Binding="{Binding Started}" Width="1.3*" />
+                                                    <DataGridTextColumn Header="Last active" Binding="{Binding LastActive}" Width="1.3*" />
+                                                    <DataGridTemplateColumn Width="Auto">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate DataType="{x:Type vm:SessionRow}">
+                                                                <Button Content="End" Style="{StaticResource LinkButton}" Margin="4,0"
+                                                                        Command="{Binding DataContext.EndSessionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                        CommandParameter="{Binding}" IsEnabled="{Binding CanEnd}"
+                                                                        ToolTip="Sign them out on this computer" AutomationProperties.Name="{Binding Computer, StringFormat=End session on {0}}" />
+                                                            </DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                            <controls:EmptyState Glyph="{x:Static controls:Icons.SignOut}" Heading="Not signed in" Message="This person is not signed in anywhere."
+                                                                 Visibility="{Binding Sessions.Count, Converter={StaticResource ZeroToVisibility}}" />
+                                        </Grid>
+                                    </DockPanel>
+                                </TabItem>
+                            </TabControl>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+        </TabItem>
+
+        <!-- ============================== Roles and permissions ============================== -->
+        <TabItem Header="Roles and permissions" AutomationProperties.Name="Roles and permissions"
+                 Visibility="{Binding CanSeeRoles, Converter={StaticResource BoolToVisibility}}">
+            <Grid DataContext="{Binding RolesEditor}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <controls:MessageBanners />
+
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1*" MinWidth="220" MaxWidth="300" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="3*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left: the roles and a form for a new one -->
+                    <DockPanel>
+                        <Button DockPanel.Dock="Top" Content="New role" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,0,0,10"
+                                controls:Ui.Glyph="{x:Static controls:Icons.Add}" Command="{Binding StartNewRoleCommand}"
+                                Visibility="{Binding ShowNewRoleButton, Converter={StaticResource BoolToVisibility}}" ToolTip="Create a custom role" />
+                        <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12"
+                                Visibility="{Binding IsCreatingRole, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="New role" Style="{StaticResource SectionTitleText}" FontSize="15" />
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Name *">
+                                    <TextBox Text="{Binding NewRoleName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="New role name" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="What is it for?">
+                                    <TextBox Text="{Binding NewRoleDescription, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="New role description" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Start from" controls:Ui.Hint="Copy another role's permissions, or leave empty to start with none.">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Content="None" Margin="6,0,0,0" Command="{Binding ClearNewRoleCopyCommand}" />
+                                        <ComboBox ItemsSource="{Binding CopySources}" SelectedItem="{Binding NewRoleCopyFrom}" DisplayMemberPath="Name" AutomationProperties.Name="Copy permissions from" />
+                                    </DockPanel>
+                                </HeaderedContentControl>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Create role" Style="{StaticResource PrimaryButton}"
+                                            controls:Ui.Glyph="{x:Static controls:Icons.Add}" Command="{Binding CreateRoleCommand}" />
+                                    <Button Content="Cancel" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" Command="{Binding CancelNewRoleCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock DockPanel.Dock="Top" Text="Save or discard your permission changes before choosing another role."
+                                   Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Visibility="{Binding HasPermissionChanges, Converter={StaticResource BoolToVisibility}}" />
+                        <ListBox ItemsSource="{Binding Roles}" SelectedItem="{Binding SelectedRole}" AutomationProperties.Name="Roles"
+                                 IsEnabled="{Binding HasPermissionChanges, Converter={StaticResource InverseBool}}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:RoleRow}">
+                                    <StackPanel Margin="4,6">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                        <TextBlock Style="{StaticResource CaptionText}">
+                                            <Run Text="{Binding KindText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding MembersText, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+
+                    <!-- Right: the selected role and its permissions -->
+                    <DockPanel Grid.Column="2" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                        <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionText}" VerticalAlignment="Center">
+                                        <Run Text="{Binding SelectedRole.KindText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SelectedRole.MembersText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SelectedRole.PermissionsText, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding SelectedRole.Name}" FontWeight="SemiBold" FontSize="17" />
+                                </DockPanel>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" MaxWidth="220" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="2*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanRename}"
+                                             AutomationProperties.Name="Role name" ToolTip="Built-in roles keep their names" />
+                                    <TextBox Grid.Column="2" Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditDetails}"
+                                             AutomationProperties.Name="Role description" controls:Ui.Placeholder="What this role is for" />
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="8,0,0,0"
+                                                Visibility="{Binding CanEditDetails, Converter={StaticResource BoolToVisibility}}">
+                                        <Button Content="Save" Style="{StaticResource SecondaryButton}" Command="{Binding SaveRoleDetailsCommand}" ToolTip="Save the name and description" />
+                                        <Button Content="Delete" Style="{StaticResource DangerButton}" Margin="8,0,0,0" Command="{Binding DeleteRoleCommand}"
+                                                Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" ToolTip="Delete this custom role (only when nobody has it)" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border DockPanel.Dock="Top" Style="{StaticResource InfoBanner}" Margin="0,0,0,12"
+                                Visibility="{Binding ReadOnlyReason, Converter={StaticResource TextToVisibility}}">
+                            <TextBlock Text="{Binding ReadOnlyReason}" TextWrapping="Wrap" />
+                        </Border>
+
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <CheckBox DockPanel.Dock="Right" Content="Show only allowed" IsChecked="{Binding ShowGrantedOnly}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                      ToolTip="Hide the permissions this role does not have" />
+                            <TextBox Text="{Binding PermissionSearch, UpdateSourceTrigger=PropertyChanged}" MaxWidth="420" HorizontalAlignment="Left"
+                                     controls:Ui.Placeholder="Search permissions, e.g. discount, refund, profit" AutomationProperties.Name="Search permissions">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Escape" Command="{Binding ClearPermissionSearchCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                        </DockPanel>
+
+                        <Border DockPanel.Dock="Bottom" Padding="0,12,0,0" Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Content="Discard changes" Style="{StaticResource SubtleButton}" Margin="0,0,8,0" Command="{Binding DiscardPermissionChangesCommand}"
+                                            IsEnabled="{Binding HasPermissionChanges}" />
+                                    <Button Content="Save permissions" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                            Command="{Binding SavePermissionsCommand}" IsEnabled="{Binding HasPermissionChanges}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding ChangesText}" Style="{StaticResource SubtleText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </DockPanel>
+                        </Border>
+
+                        <Grid>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                <ItemsControl ItemsSource="{Binding Groups}" Focusable="False" AutomationProperties.Name="Permissions">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:PermissionGroup}">
+                                            <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,8,12"
+                                                    Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}">
+                                                <StackPanel>
+                                                    <DockPanel Margin="0,0,0,10">
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                                                        <CheckBox IsChecked="{Binding AllChecked}" IsEnabled="{Binding CanChangeAll}" IsThreeState="False"
+                                                                  AutomationProperties.Name="{Binding Category, StringFormat=All {0} permissions}"
+                                                                  ToolTip="Tick or clear every permission in this group that you may change">
+                                                            <TextBlock Text="{Binding Category}" FontWeight="SemiBold" FontSize="15" />
+                                                        </CheckBox>
+                                                    </DockPanel>
+                                                    <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <UniformGrid Columns="2" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemContainerStyle>
+                                                            <Style TargetType="ContentPresenter">
+                                                                <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}" />
+                                                            </Style>
+                                                        </ItemsControl.ItemContainerStyle>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate DataType="{x:Type vm:PermissionItem}">
+                                                                <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsEditable}" Margin="0,0,16,10" VerticalAlignment="Top"
+                                                                          ToolTip="{Binding ToolTipText}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding Name}">
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding Name}" />
+                                                                        <TextBlock Text="{Binding Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                                                    </StackPanel>
+                                                                </CheckBox>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <controls:EmptyState Glyph="{x:Static controls:Icons.Search}" Heading="No matching permissions"
+                                                 Message="No permission matches your search. Try another word or clear the search."
+                                                 Visibility="{Binding MatchCount, Converter={StaticResource ZeroToVisibility}}">
+                                <Button Content="Clear search" Style="{StaticResource SecondaryButton}" Command="{Binding ClearPermissionSearchCommand}" />
+                            </controls:EmptyState>
+                        </Grid>
+                    </DockPanel>
+                </Grid>
+            </Grid>
+        </TabItem>
+    </TabControl>
+</UserControl>

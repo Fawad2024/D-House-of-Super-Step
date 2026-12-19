@@ -1,0 +1,188 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.ExpensesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:views="clr-namespace:Apex.SolePOS.Desktop.Views"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:ExpensesViewModel}">
+    <UserControl.Resources>
+        <Style x:Key="FigureButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="MinHeight" Value="62" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="20,8,20,12">
+        <TabControl SelectedIndex="{Binding SelectedTab}" Margin="0,4,0,0">
+            <!-- ============================== Expenses ============================== -->
+            <TabItem Header="Expenses">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <controls:MessageBanners />
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MinWidth="420" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="410" />
+                        </Grid.ColumnDefinitions>
+
+                        <DockPanel>
+                            <!-- Figures: the last two open the list they count -->
+                            <UniformGrid DockPanel.Dock="Top" Rows="1" Margin="0,0,-8,10">
+                                <Border Style="{StaticResource Card}" Padding="12,8" Margin="0,0,8,0">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CaptionText}" Text="Today" />
+                                        <TextBlock Text="{Binding TodayText}" FontSize="17" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="12,8" Margin="0,0,8,0">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CaptionText}" Text="This month" />
+                                        <TextBlock Text="{Binding MonthText}" FontSize="17" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Border>
+                                <Button Style="{StaticResource FigureButton}" Command="{Binding ShowFilterCommand}" CommandParameter="Unpaid"
+                                        AutomationProperties.Name="Show the bills not paid yet" ToolTip="Show the bills not paid yet">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding UnpaidDetail}" />
+                                        <TextBlock Text="{Binding UnpaidText}" FontSize="17" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource FigureButton}" Command="{Binding ShowFilterCommand}" CommandParameter="Waiting"
+                                        AutomationProperties.Name="Show the expenses waiting for approval" ToolTip="Show the expenses waiting for approval">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource CaptionText}" Text="To approve" />
+                                        <TextBlock Text="{Binding WaitingText}" FontSize="17" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Button>
+                            </UniformGrid>
+
+                            <!-- Filters -->
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,2">
+                                <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" Width="120" Margin="0,0,8,6" AutomationProperties.Name="Period" />
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding IsCustomPeriod, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,6">
+                                    <DatePicker SelectedDate="{Binding FromDate}" Width="130" Margin="0,0,8,0" AutomationProperties.Name="From" />
+                                    <DatePicker SelectedDate="{Binding ToDate}" Width="130" Margin="0,0,8,0" AutomationProperties.Name="To" />
+                                </StackPanel>
+                                <ComboBox ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" Width="160" Margin="0,0,8,6" AutomationProperties.Name="Which expenses" />
+                                <ComboBox ItemsSource="{Binding CategoryFilters}" SelectedItem="{Binding SelectedCategoryFilter}" Width="160" Margin="0,0,8,6" AutomationProperties.Name="Category" />
+                                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="160" MaxLength="60" Margin="0,0,8,6" VerticalContentAlignment="Center"
+                                         controls:Ui.Placeholder="Find by name, number, amount" controls:Ui.IsPrimarySearch="True" AutomationProperties.Name="Find an expense">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Return" Command="{Binding SearchCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                                <Button Style="{StaticResource SecondaryButton}" Content="Show" Margin="0,0,0,6" controls:Ui.Glyph="{x:Static controls:Icons.Search}" Command="{Binding SearchCommand}" />
+                            </WrapPanel>
+
+                            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                <TextBlock Text="{Binding ListSummary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource CaptionText}" Text="{Binding HiddenNote}" TextWrapping="Wrap"
+                                           Visibility="{Binding HiddenNote, Converter={StaticResource TextToVisibility}}" />
+                                <TextBlock Style="{StaticResource CaptionText}" Text="{Binding ListScopeText}" TextWrapping="Wrap"
+                                           Visibility="{Binding ListScopeText, Converter={StaticResource TextToVisibility}}" />
+                            </StackPanel>
+
+                            <Grid>
+                                <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Expenses" EnableRowVirtualization="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Date" Binding="{Binding DateText}" SortMemberPath="Item.Date" Width="112" MinWidth="112" />
+                                        <DataGridTextColumn Header="Voucher" Binding="{Binding NumberText}" Width="115" MinWidth="115" />
+                                        <DataGridTextColumn Header="Category" Binding="{Binding Item.Category}" Width="150" MinWidth="145" />
+                                        <DataGridTextColumn Header="What for" Binding="{Binding Item.Description}" Width="*" MinWidth="110" />
+                                        <DataGridTextColumn Header="Amount" Binding="{Binding AmountText}" SortMemberPath="Item.Amount" Width="118" MinWidth="118" />
+                                        <DataGridTextColumn Header="Paid" Binding="{Binding StateText}" Width="165" MinWidth="142" />
+                                        <DataGridTextColumn Header="Paid to" Binding="{Binding Item.Payee}" Width="110" />
+                                        <DataGridTextColumn Header="Receipt" Binding="{Binding ReceiptText}" Width="80" MinWidth="80" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <controls:EmptyState Glyph="{x:Static controls:Icons.Payment}" Heading="No expenses here" Message="Nothing matches. Choose another period, or enter an expense on the right."
+                                                     Visibility="{Binding IsListEmpty, Converter={StaticResource BoolToVisibility}}" />
+                            </Grid>
+                        </DockPanel>
+
+                        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14">
+                            <views:ExpensePanel />
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================== Reports ============================== -->
+            <TabItem Header="Reports" Visibility="{Binding CanViewAll, Converter={StaticResource BoolToVisibility}}">
+                <views:ExpenseReportsTab DataContext="{Binding Reports}" />
+            </TabItem>
+
+            <!-- ============================== Budget ============================== -->
+            <TabItem Header="Monthly budget" Visibility="{Binding CanViewAll, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel DataContext="{Binding Budget}" Margin="0,10,0,0">
+                    <controls:MessageBanners DockPanel.Dock="Top" />
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Text="Type how much each category may cost in the month. The bar shows how much of it is spent. A budget only warns; it never stops an expense." />
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <ComboBox ItemsSource="{Binding Months}" SelectedItem="{Binding Month}" Width="190" Margin="0,0,10,0" AutomationProperties.Name="Month" />
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                            <Button Style="{StaticResource PrimaryButton}" Content="Save budget" Margin="0,0,10,0" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                    Command="{Binding SaveCommand}" IsEnabled="{Binding HasUnsavedChanges}" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Undo" Margin="0,0,10,0" Command="{Binding UndoCommand}" IsEnabled="{Binding HasUnsavedChanges}" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Copy last month" Command="{Binding CopyLastMonthCommand}" />
+                        </StackPanel>
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                    <Border Style="{StaticResource Card}" Padding="14,10">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <ItemsControl ItemsSource="{Binding Rows}" Focusable="False" MaxWidth="900" HorizontalAlignment="Left" AutomationProperties.Name="Budget of each category"
+                                          IsEnabled="{Binding CanEdit}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:BudgetRow}">
+                                        <Grid Margin="0,3,8,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="190" />
+                                                <ColumnDefinition Width="130" />
+                                                <ColumnDefinition Width="130" />
+                                                <ColumnDefinition Width="220" />
+                                                <ColumnDefinition Width="190" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Category}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <TextBox Grid.Column="1" Text="{Binding BudgetText, UpdateSourceTrigger=PropertyChanged}" MaxLength="12" controls:Ui.SelectAllOnFocus="True"
+                                                     controls:Ui.Placeholder="No budget" AutomationProperties.Name="{Binding Category, StringFormat='Budget for {0}'}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding SpentText}" VerticalAlignment="Center" TextAlignment="Right" Margin="0,0,14,0" ToolTip="Spent in this month" />
+                                            <ProgressBar Grid.Column="3" x:Name="Bar" Style="{StaticResource MeterBar}" Value="{Binding Percent, Mode=OneWay}" VerticalAlignment="Center"
+                                                         Visibility="{Binding HasBudget, Converter={StaticResource BoolToVisibility}}"
+                                                         AutomationProperties.Name="{Binding Category, StringFormat='Part of the {0} budget spent'}" />
+                                            <TextBlock Grid.Column="4" x:Name="Left" Text="{Binding LeftText}" VerticalAlignment="Center" Margin="14,0,0,0" Style="{StaticResource SubtleText}" />
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsOver}" Value="True">
+                                                <Setter TargetName="Bar" Property="Foreground" Value="{DynamicResource Status.Error}" />
+                                                <Setter TargetName="Left" Property="Foreground" Value="{DynamicResource Status.ErrorText}" />
+                                                <Setter TargetName="Left" Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ============================== Owner's money ============================== -->
+            <TabItem Header="Owner's money" Visibility="{Binding CanUseOwnerMoney, Converter={StaticResource BoolToVisibility}}">
+                <views:OwnerMoneyTab DataContext="{Binding OwnerMoney}" />
+            </TabItem>
+
+            <!-- ============================== Set-up ============================== -->
+            <TabItem Header="Categories and regular expenses" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+                <views:ExpenseSetupTab DataContext="{Binding Setup}" />
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

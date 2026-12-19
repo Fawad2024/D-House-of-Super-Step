@@ -1,0 +1,102 @@
+namespace Apex.SolePOS.Domain.Settings;
+
+/// <summary>A simple key/value application setting stored in the database.</summary>
+public sealed class AppSetting
+{
+    private AppSetting()
+    {
+        Key = string.Empty;
+        Value = string.Empty;
+    }
+
+    public AppSetting(string key, string value, DateTime nowUtc)
+    {
+        Key = key;
+        Value = value;
+        UpdatedAtUtc = nowUtc;
+    }
+
+    public string Key { get; private set; }
+    public string Value { get; private set; }
+    public DateTime UpdatedAtUtc { get; private set; }
+
+    public void SetValue(string value, DateTime nowUtc)
+    {
+        Value = value;
+        UpdatedAtUtc = nowUtc;
+    }
+}
+
+/// <summary>Well-known setting keys.</summary>
+public static class AppSettingKeys
+{
+    public const string LastBackupUtc = "backup.last_utc";
+    public const string LastBackupPath = "backup.last_path";
+
+    /// <summary>Permission codes whose default grants to the built-in roles have been applied (comma-separated).</summary>
+    public const string DefaultPermissionsApplied = "security.default_permissions_applied";
+
+    /// <summary>"true" when users may sign in with a PIN instead of their password.</summary>
+    public const string PinSignInEnabled = "security.pin_signin_enabled";
+
+    /// <summary>Minutes without keyboard or mouse use after which the screen locks.</summary>
+    public const string AutoLockMinutes = "security.auto_lock_minutes";
+
+    /// <summary>Hours after which a session ends and the user must sign in again.</summary>
+    public const string SessionHours = "security.session_hours";
+
+    public const string InstallationMode = "installation.mode";
+
+    /// <summary>"true" once the default product categories were added (so removed ones are not added again).</summary>
+    public const string DefaultCategoriesApplied = "catalog.default_categories_applied";
+
+    /// <summary>The largest discount, in percent of the bill, a cashier with "Apply discount" may give without a manager.</summary>
+    public const string MaxDiscountPercent = "sales.max_discount_percent";
+
+    /// <summary>When the receipt is printed after a sale (<c>ReceiptPrinting</c>).</summary>
+    public const string ReceiptPrinting = "sales.receipt_printing";
+
+    /// <summary>Days after the sale within which items may be returned for a refund; empty when the shop has not set a period.</summary>
+    public const string ReturnDays = "returns.return_days";
+
+    /// <summary>Days after the sale within which items may be exchanged; empty when the shop has not set a period.</summary>
+    public const string ExchangeDays = "returns.exchange_days";
+
+    /// <summary>Refunds above this amount need "Approve refund" or a manager (0 = every refund).</summary>
+    public const string RefundApprovalLimit = "returns.refund_approval_limit";
+
+    /// <summary>Whether a refund may be paid in money (otherwise only exchanges and customer credit).</summary>
+    public const string MoneyRefunds = "returns.money_refunds";
+
+    /// <summary>The stock location for damaged and faulty returns; empty = the damaged stock of the counter's location.</summary>
+    public const string DamagedReturnsLocation = "returns.damaged_location";
+
+    /// <summary>"false" when the till may sell without an open shift (cash is then not counted per shift); open shifts are required by default.</summary>
+    public const string ShiftRequired = "cash.shift_required";
+
+    /// <summary>The note and coin values offered when cash is counted, e.g. "5000,1000,500,100,50,20,10".</summary>
+    public const string CashDenominations = "cash.denominations";
+
+    /// <summary>A closing count differing from the expected cash by more than this needs a manager (0 = any difference).</summary>
+    public const string CashDifferenceLimit = "cash.difference_limit";
+
+    /// <summary>Expenses paid from the drawer above this amount need a manager (0 = every expense).</summary>
+    public const string CashExpenseLimit = "cash.expense_limit";
+
+    /// <summary>Expenses above this amount wait for, or need, someone who may approve expenses (0 = every expense).</summary>
+    public const string ExpenseApprovalLimit = "expenses.approval_limit";
+
+    /// <summary>"true" once the default expense categories were added (so removed ones are not added again).</summary>
+    public const string DefaultExpenseCategoriesApplied = "expenses.default_categories_applied";
+
+    public const string ReceiptPrinter = "hardware.receipt_printer";
+    public const string LabelPrinter = "hardware.label_printer";
+    public const string BarcodeScanner = "hardware.barcode_scanner";
+    public const string CashDrawer = "hardware.cash_drawer";
+
+    public const string BackupFolder = "backup.folder";
+    public const string BackupSchedule = "backup.schedule";
+    public const string BackupTime = "backup.time";
+    public const string BackupRetention = "backup.retention_count";
+    public const string LastAutomaticBackupUtc = "backup.last_automatic_utc";
+}

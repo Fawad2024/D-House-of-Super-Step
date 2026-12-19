@@ -1,0 +1,561 @@
+# Testing
+
+## How to run
+
+```powershell
+dotnet test --solution ApexSolePOS.sln                                            # everything
+dotnet test --project tests/Apex.SolePOS.UnitTests/Apex.SolePOS.UnitTests.csproj
+dotnet test --project tests/Apex.SolePOS.IntegrationTests/Apex.SolePOS.IntegrationTests.csproj
+```
+
+The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts `dotnet test` into that runner
+(required by the .NET 10 SDK). Visual Studio Test Explorer works through `xunit.runner.visualstudio`.
+
+## Test projects
+
+| Project | What it covers | How |
+|---|---|---|
+| `Apex.SolePOS.UnitTests` | Menu catalogue (both menus in the specified order, permissions, planned modules), official logo (embedded bytes equal the supplied file, size, aspect-preserving fit), colour themes (exact brand colours, same keys in both themes, WCAG AA contrast of every text/background pair and 3:1 for borders and focus), plain-language audit action names, user preferences, password hashing (salts, tampering, malformed input, rehash), money rounding and allocation, user lockout rules, username rules, role/permission defaults, business-profile validation (phone, e-mail, invoice prefix, tax status rules), opening-setup entities (warehouse, bank account masking, opening balances), PIN policy (length, digits, easy PINs, which roles may use one), recovery-key generation and normalisation, backup planning (when a daily backup is due, settings checks, which file names retention may remove), remembered-username store (damaged file ignored), App.xaml resources that would stop start-up, Karachi time conversion and day ranges, authorization (`Demand`), password policy | Pure in-memory tests. Since Prompt 04 also: article-number display and normalization (leading zeros, dash variants, invalid characters), SKU building, EAN/UPC check digits, variant keys, posting and reversal rules of documents and journal entries, weighted average cost, document numbering, exact minor-unit money conversion (round trip, refusal of extra decimals and overflow) |
+| `Apex.SolePOS.IntegrationTests` | Migrations and model/migration drift, role seeding and idempotency, WAL and foreign keys, first-run setup (every wizard step saved in one transaction, rollback on any invalid detail or database failure, cannot run twice, network modes refused), opening balances append-only (EF and triggers) and unique, warehouse and profile CHECK constraints, upgrade of a previous-version database, PIN sign-in (off by default, administrators refused, current password required, shared lockout, removed by password reset), owner recovery (single-use key, lower case and spaces accepted, wrong keys lock, waits while locked, staff and unknown users get the same message, deactivated owners refused, key replacement), device and backup settings and the shop logo (permissions, audit), automatic backups (due time, once per day, run after the PC was off, retention touches only backup files, failure audited and retried, schedule off), sign-in (case-insensitive, lockout and expiry, deactivated users, rehash, previous sign-in), change/reset password, user management rules (unique usernames at service *and* database level, self-protection, last-administrator protection), **permission enforcement by calling services directly as Cashier/Manager**, audit-log immutability (EF and raw SQL against triggers), single business-profile constraint, branch name, user preferences (saved per user, cashier refused the advanced menu, fallback when the permission is removed, database CHECK constraints), one-time grant of new default permissions, status bar data, backups (readable copy, names in Pakistan time, no overwrite), dashboard status | `TestHost` wires the real services to a fresh SQLite **file** per test with real migrations, triggers and constraints (each test starts from a copy of a database migrated once per run, then runs the initializer); a `ManualTimeProvider` controls time |
+| ↳ database architecture (Prompt 04) | `DatabaseIntegrityTests`: every declared trigger exists; SQLite settings (foreign keys, synchronous FULL, busy timeout, WAL); money stored as integers and summed exactly in SQL; CHECK and foreign-key enforcement for direct SQL; article numbers unique after normalization with leading zeros kept and an indexed search; unique variants, SKUs and barcodes, optional barcodes; supplier references apart from shop article numbers; posted documents and their lines locked (EF and direct SQL), drafts editable; append-only ledgers; unbalanced journal refused, reversal nets to zero; concurrent edits and duplicate invoice numbers detected; idempotency keys; soft deletion; stock per warehouse and branch. `DatabaseTests`: upgrade of a previous-version shop database (profile → organization and branch, roles, branches, exact amount conversion, triggers restored, pre-upgrade copy). `PostgreSqlSchemaTests`: PostgreSQL migrations match the model and create every trigger with exact numeric types (no server needed); a real-server test runs only when `APEX_TEST_POSTGRES` is set. `SchemaReferenceTests`: `docs/DATABASE_SCHEMA.md` equals the model | |
+
+Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
+(600,000).
+
+## Results — 2026-12-19 (Prompt 13, accounting and profit)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **577 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+
+New tests:
+
+- `AccountingTests` (integration, 20 cases):
+  - **the owner's example**: 4,000 less 200, cost 2,500, expenses 300 → 3,800 / 1,300 / 1,000; no sales → no margin and no
+    error; sales tax is never revenue and its discount is not counted twice;
+  - **cost**: the average moves with purchases, but the cost of a sale and of its return stays what it was; profit by
+    article, size, colour, category and brand adds up to the statement;
+  - **a whole business day** posts balanced entries, and only sales and expenses change the profit (not supplier payments,
+    customer payments, capital or drawings);
+  - **safety**: no second journal entry for a document; posted entries never change; a closed month accepts nothing;
+    vouchers that would make the books wrong are refused; people without permission see no costs or results;
+  - **modules**: every kind of voucher and its reversal, customer payments, old balances, ageing, bad debts, gift cards,
+    supplier cash and payments taken back, bank matching to the rupee, month and year closing, the books with running
+    balances, the chart.
+- `AccountingRulesTests` (unit, 14 cases): the formulas, tax inside a price, financial years, balanced entries and their
+  reversal, account groups, accounts closed to vouchers.
+- `NavigationCatalogTests`: who sees Accounts in the menu.
+
+### Desktop check (Prompt 13)
+
+The real views ran off-screen on a throwaway copy of a database: the dashboard, every report and book, and the vouchers,
+customers, gift cards, banks, chart and closing tabs, between 1012 and 1440 pixels wide, in the light and the dark theme, and
+as Owner, Manager, Cashier and Accountant. A voucher was posted, printed and taken back; a customer payment received and
+taken back; a gift card sold; a bank statement matched; a month closed; a supplier payment taken back. The checks said "the
+books are in order" at the end. The Manager saw sales but no cost or profit; the Cashier saw no figures and no Accounts.
+
+Defects found this way and fixed: amounts below zero were written in two ways; cut-off dates and account names; close
+buttons without their icon; columns too narrow on small screens; margins not lined up with the amounts, and a lone "%" on
+a day without sales.
+
+Not checked: a real printer, and a real PostgreSQL server.
+
+## Results — 2026-12-18 (Prompt 12, expenses; with Prompt 11, cash and shifts)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| Unit tests | **336 passed**, 0 failed, 0 skipped |
+| Integration tests | **206 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+| **Total** | **542 passed, 1 skipped** |
+
+New tests:
+
+- `ExpenseTests` (integration, 14 cases): the 15 categories and their accounts; a paid expense posts once (the same
+  request again records nothing); wrong entries refused in plain words; an unpaid bill owed until paid once; drawer cash
+  lowers the expected cash and is in the accounts once; reversal in an open shift, of a closed shift with and without
+  cash put back; approval by limit, on the spot and waiting; one approved reversal; a regular expense only reminds and
+  each due date is entered once; budget against actual; salaries hidden from lists, reports and receipts; the owner's
+  money is neither expense nor income; every report runs; receipts attach and open; roles without permission refused.
+- `ExpenseRulesTests` (unit): categories, amounts, locked vouchers, due dates (31st of the month, weekly to yearly),
+  budgets, who may open the page.
+- `CashShiftTests` (integration) and `CashRulesTests` (unit): shifts, counts, differences, approvals, hand-over, reports.
+- `DatabaseTests`, `PostgreSqlSchemaTests`, `SchemaReferenceTests`: migrations of both providers match the model.
+- `NavigationCatalogTests`: the planned-module example is now Customers.
+
+### Desktop check (Prompts 11 and 12)
+
+Partly clicked by hand in the running app (dashboard button, form, save, pay a bill, daily report, calendar), and the rest
+run through the real windows and view models off-screen, with a picture of every step, on a copy of test data; light and
+dark theme, 1456 × 790 and 1280 × 720.
+
+- Expenses: add, refuse an empty petty cash, pay later, pay, attach a receipt, voucher, reverse, budget, owner's money,
+  own category, regular expense entered from its reminder, all nine reports. A manager without the approval right gets the
+  approval panel, sends the expense, and the owner approves it. A cashier has no Expenses page.
+- Cash and shifts: set the computer up as the counter, open, petty cash, drawer expense, close with a shortage, reports.
+- Returns: a cashier's damaged refund above the limit is completed with the owner's approval and shown in the history.
+- Fixed on the way: squeezed table columns (tables now scroll sideways and shorten text with "…"), cut-off fields in
+  Settings, the crowded Products search row, old success messages shown again, plain Windows message boxes.
+- **Not tested**: the Windows file chooser for receipts and Save to Excel, the Windows print dialog, a real printer, a
+  real PostgreSQL server.
+
+## Results — 2026-12-18 (Prompt 10, returns and exchanges; with Prompt 09, point of sale)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| Unit tests | **317 passed**, 0 failed, 0 skipped |
+| Integration tests | **183 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+| **Total** | **500 passed, 1 skipped** (Prompt 09 alone: 472 passed, 1 skipped) |
+
+New tests (Prompt 09: `SalesTests`, `SaleRulesTests`, `TillMathTests`, card-number detection — see IMPLEMENTATION_STATUS):
+
+- `ReturnsTests` (integration):
+  - **finding the sale** by invoice number (any case, or just its digits), article, phone with any spacing, name and
+    dates;
+  - **partial and full return**: 3 pairs with a Rs 300 bill discount (Rs 4,400 a pair); one good pair back for cash
+    (stock +1 at the sale's cost, Sales returns 4100, Cash, COGS reversed, Sales 4000 untouched), the same request
+    again records nothing, more than is left refused, the last two as damaged take exactly Rs 8,800 and go to damaged
+    stock; posted returns cannot be changed or deleted in the database;
+  - **tax and damaged location**: GST 18 % inside the price reversed per pair (Rs 686.44); faulty pair to the damaged
+    location chosen in the policy; the return receipt;
+  - **the prompt's example**: 1056 Black 38 exchanged for Black 39 at the same price by a cashier — stock swapped, no
+    money, Exchange credit 2310 back to zero, EX-000001 / DH-000002, the same request again records nothing and the
+    pair cannot be exchanged twice;
+  - **dearer and cheaper exchanges**: a Rs 6,000 pump (customer pays Rs 1,500, change Rs 500; too little refused); a
+    Rs 3,000 slipper (Rs 1,500 paid back, a cashier needs a manager, a wrong password is refused);
+  - **customer credit**: a walk-in return put on a named customer's account (balance −4,500, spent at the till); money
+    back on a part-credit sale limited to the cash paid; **exchange chains**: a cash-paid pair exchanged and returned
+    gets its cash back, a pair bought on account and exchanged twice gets credit only;
+  - **policy and approvals**: no period assumed by default; periods, approval amount and "no money back" saved and
+    audited; a cashier cannot refund; 10 days later a manager refunds alone, a clerk with "Process return" only needs
+    approval (period and amount named in the message);
+  - **report and receipts**: totals by refund, reason, condition and article, return rate, cost only for the owner;
+    a cashier sees only their own exchange of today and may reprint only their own receipt;
+  - **permissions**: an Auditor is refused everywhere and nothing changes.
+- `ReturnRulesTests` (unit): value shares (rounding, last pieces take the remainder), more than sold refused, refund +
+  exchange credit = value, customer credit needs a customer, line checks, the policy check.
+- `NavigationCatalogTests`: Returns and Exchanges opens with "Process return" or "Exchange items".
+- `InventoryManagementTests` upgrade test: going back to an older schema and forward again works with the new "Exchange
+  credit" way of paying. `DatabaseTests` / `PostgreSqlSchemaTests` / `SchemaReferenceTests`: the `ReturnsAndExchanges`
+  migrations of both providers match the model; `DATABASE_SCHEMA.md` regenerated.
+
+### Desktop check (Prompts 09 and 10)
+
+The Debug build was started on copies of the smoke-test data (`.build-cache/smoke-p9`, then `smoke-p10`), dark theme,
+driven by hand through screen control.
+
+- **Till (Prompt 09):** the article box has the focus; "1" + Enter lists the matching articles; 1056 shows Beige and
+  Black with pieces left, then sizes 36–40. 1056 Black 38 added, Rs 5,000 cash received: change Rs 500 shown, F10
+  completed **DH-000001** with "Give change: Rs 500", bill cleared.
+- **Returns (Prompt 10):** opened from the till's **Return or exchange** button. "1" + Enter opened DH-000001 directly
+  with its one pair chosen (Rs 4,500). **Exchange** → 1056 → Black 39 (13 left) → **Add**: "Equal value: nothing to
+  pay" → **EX-000001** completed, new sale **DH-000002**. Search "1056" then listed both sales (the first one showing
+  "1 (1 back)"); DH-000002 opened, "paid by Exchange credit Rs 4,500". **Refund history**: 1 return (1 exchange),
+  Rs 4,500, 50 % of pieces sold, cost of pieces back, totals by reason, condition, way of paying back and article.
+- No receipt printer is set on this computer, so printing opened the Windows print dialog; it was cancelled (nothing
+  printed).
+
+Problems found and fixed during this check:
+
+- Lists had white backgrounds in the dark theme (all list boxes now follow the theme); date boxes were white (now
+  themed); the dashboard still promised sales figures "with the POS"; the till kept "1" in the article box after an
+  article was chosen from the list.
+- Returns: "Pay the difference back by" showed before any new item was chosen; double-clicking a sale or a size did
+  nothing (the rows take the clicks; now handled); the pieces could still be changed after the return was completed;
+  returns always printed instead of following Settings → Till; history columns were too narrow and the totals panel
+  cut its text.
+- Found while checking: an item taken in an exchange could have been refunded in cash even when the first sale was on
+  the customer's account. Money back is now limited across the whole exchange chain (integration test added).
+
+Not seen on screen (the computer's screen locked for good): a damaged-pair refund, the approval panel, the Settings
+return policy card and the last layout fixes (column widths, wrapping totals, Print-button behaviour). These are
+covered by the integration tests and the build only.
+
+## Results — 2026-12-14 (Prompt 08, purchase entry and supplier accounts)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| Unit tests | **268 passed**, 0 failed, 0 skipped |
+| Integration tests | **159 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+| **Total** | **427 passed, 1 skipped** |
+
+New tests:
+
+- `PurchasingTests` (integration):
+  - **purchase costs and landed cost**: article 1056 Black, sizes 36/37/38 = 5/10/15 pairs at Rs 2,000, discount
+    1,000, freight 1,500, paid 20,000 cash: line values 10,083.33 / 20,166.67 / 30,250, average cost 2,016.666…,
+    Inventory 60,500, Goods received not billed 0, Suppliers 40,500 owed, Cash 20,000 out; stock quantities, price
+    history and the purchase details;
+  - **duplicate supplier invoices** ("inv-0042" and "INV 0042" are the same bill), validation, a purchase that fails
+    (a purchase officer sending a retail price) leaves no stock, documents or journals behind;
+  - **partial receiving**: an approved order received 4 + 6 pieces with freight, over-receiving refused, the bill for
+    both receipts (discount to Purchase price differences) adds no stock, billing the same receipt twice is refused;
+    closing and cancelling orders;
+  - **supplier balances**: opening balance, credit purchase with a credit-limit warning, idempotent bank payment with
+    a reference, voucher (balance before/after), return credit, advance, statement running balances, ageing buckets,
+    the supplier ledger is append-only and equals account 2000;
+  - **permissions**: payment methods and accounts seeded; supplier codes; duplicate names; inactive supplier refused;
+    a role without each permission is refused; an Inventory Manager receives goods without seeing costs; a cashier
+    is refused everywhere.
+- `AmountInWordsTests` (unit): thousand, lakh and crore; rupees and paisa on vouchers.
+- `NavigationCatalogTests`: Purchases and Suppliers open with "View purchases and suppliers".
+- `DatabaseTests` / `PostgreSqlSchemaTests` / `SchemaReferenceTests`: the `Purchasing` migrations of both providers
+  match the model; `DATABASE_SCHEMA.md` regenerated.
+
+### Desktop check (Prompt 08)
+
+The Debug build was started on a copy of the Prompt 07 smoke-test data (`.build-cache/smoke-p8`). It was driven by hand
+through screen control in the dark theme, on a 1024 × 768 screen.
+
+- **Suppliers:** added "Bata Wholesale Quetta" with every field (30 days credit, limit Rs 100,000). Gave it an opening
+  balance of Rs 10,000 as at 1 Nov 2026, shown as "Rs 10,000 owed", all of it overdue.
+- **New purchase:** entered the prompt's example, article 1056 Black, sizes 36–40 = 5/10/15/10/5 = 45 pairs, through
+  the size grid. Price each Rs 2,000 (the grid offered the last price, 2,800), retail price kept at 4,500,
+  discount 1,000, freight 1,500, Rs 20,000 paid cash.
+  - Result: PI-000001 / GRN-000001, total Rs 90,500, outstanding Rs 70,500.
+  - The purchase list shows a landed cost of Rs 2,011.11 per pair.
+  - The order screen's stock grid then showed those sizes up by exactly 5/10/15/10/5.
+- **Supplier payment:** Rs 15,000 by bank transfer with a reference (SP-000002), "on account". The balance went to
+  Rs 65,500 owed, overdue Rs 0 (the oldest bill, the opening balance, was paid first). Ageing showed all of it as
+  not yet due.
+- **Purchase order:** PO-000001 for Beige 36–40 at 4 pairs each, Rs 1,800 a pair, saved and approved.
+  - Received 2 + 2 pairs with Rs 200 freight (GRN-000002). The order shows "partly received", 4 of 20.
+  - On Supplier bills the receipt came up with its freight (bill total Rs 7,400).
+  - Bill number BW-5501 was refused as already entered on PI-000001. Entered as BW-5602 (PI-000002), after which the
+    receipt no longer waits for a bill.
+- **Database (read-only):**
+  - Supplier ledger: 10,000 + 90,500 − 20,000 − 15,000 + 7,400 = Rs 72,900 owed.
+  - Landed costs: the discount and freight are spread by value (Rs 10,055.56 for the 5 pairs of size 36). The order
+    freight is spread over its 4 pairs (Rs 1,850 each).
+  - Each receipt is linked to one bill only.
+- **Printed documents:** the purchase invoice was printed from the app (Windows print dialog). The invoice, payment
+  voucher and supplier statement were also rendered to images and checked page by page.
+
+Problems found and fixed during this check:
+
+- **Printing:**
+  - The printed tables were wider than the A4 page, so the right-hand column and the shop name were cut off. Tables
+    now share the page width in proportion.
+  - The invoice total row is now bold with right-aligned figures, and amount headings are right-aligned.
+  - Printing cleared the "Purchase entered" message.
+- **Screen layout on 1024 × 768:**
+  - The Suppliers page did not fit: the supplier list now shows code, name, balance and note. The payment and
+    opening-balance forms open above the figures.
+  - The Supplier column of the purchase, payment and ageing lists, and the Name column of the purchase lines, were
+    squeezed to nothing. They now have a minimum width; ageing dropped the code column.
+  - The Returns to supplier tab could not scroll to its button. It now scrolls, with the list of returns below.
+- **Wording:** "rs 10,000 owed" (lower-case) in messages. A receipt with no delivery note showed "· delivery note"
+  with nothing after it. The Notes box of a new purchase sat off-centre.
+
+The return to supplier was started but not posted, and the "New article" panel of the purchase screen was not opened:
+the computer's screen locked. Both are covered by the service tests (return credit, stock out). The last layout fixes
+(scrolling Returns tab, column widths) are covered by the build only.
+
+## Results — 2026-12-14 (Prompt 07, inventory and stock management)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| Unit tests | **259 passed**, 0 failed, 0 skipped |
+| Integration tests | **154 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+| **Total** | **413 passed, 1 skipped** |
+
+New tests:
+
+- `InventoryRulesTests` (unit): moving-average costing with the residual value on the last piece; damaged and
+  in-transit stock; adjustment reasons (direction, source stock); the transfer stage machine (no skipping, cancel
+  only before dispatch); count sheets (submit only when every line is counted, reopen); alert rules (per-size
+  overstock, reorder up to the maximum or to twice the low level / sales); pairs and pieces.
+- `InventoryManagementTests` (integration):
+  - adjustments posted with ledger rows, balances and a balanced journal on 1300/5200; a role without "Approve
+    stock adjustments" sends for approval, a manager approves or rejects;
+  - the stock engine: purchase receipt, sale (cost kept on the line), sale return at the original cost, supplier
+    return, negative stock refused;
+  - transfers: reserve on approval, in transit on dispatch (1310), short receipt completed by a manager (missing
+    written off), cancel, full receipt; a branch transfer between two branches with journals on each branch;
+  - stock counts: scanning (+1 and adding unknown items), reopen, approve posting `CNT-000001`;
+  - alerts and every report, Excel export;
+  - permissions: a role without each permission is refused (approve transfer, manage locations, adjust, count,
+    reconcile, cost columns, valuation, export);
+  - **concurrency**: 20 parallel sales of the last 10 pairs sell exactly 10 and refuse 10; mixed parallel found and
+    missing postings; a save with a stale balance version is refused (the service turns this into a "try again" message);
+  - **reconciliation**: after all of the above, ledger = balances (quantity and value per kind of stock) and the
+    Inventory and Goods in transit accounts equal the stock values;
+  - stock locations: add, rename, main location, switch off refused while stock is there.
+- `StockAndImportTests`: an article's unit (pairs/pieces) and maximum stock are saved, validated, imported and
+  exported.
+- Upgrade: a database with stock from Prompt 06 (and no accounts entries for it) upgrades, its ledger rows get branch,
+  article, colour, size and value, its opening stock gets its accounts entries once (a second start adds none), the
+  reconciliation balances and the triggers protect the ledger again.
+- Counts: before approval a count sheet values each difference at today's average cost.
+
+### Desktop check (Prompt 07)
+
+The Debug build was started on a copy of the Prompt 06 smoke-test data (`.build-cache/smoke-p7`, with article 1056 and
+35 pairs of opening stock) and driven by hand through screen control, in the dark theme.
+
+- **Upgrade**: the first start failed: SQLite checks foreign keys when it rebuilds a table, and the new branch and
+  article columns of the existing ledger rows were filled in only by the second migration. The fill-in now runs in
+  `InventoryManagement` before the rebuild; the new test
+  `A_database_with_stock_from_the_previous_version_upgrades_and_still_reconciles` takes a database with stock back to
+  the Prompt 06 schema and upgrades it again. The copy then upgraded cleanly. The 35 pairs kept a value of Rs 98,000
+  (35 × 2,800), calculated from the old ledger.
+- Stock: the list, article 1056 with its size × colour grid, the per-location table and the stock history; Alerts
+  (low stock, reorder, missing sizes); Locations (added "Store Room").
+- Stock Adjustments: one pair of Beige/38 posted as damaged (ADJ-000002), shown in the list with its details.
+- Stock Transfers: 5 pairs from Main Store to Store Room (TRF-000001) taken through approve, dispatch (Rs 14,000 on
+  the way), receive with one pair short (4 received) and complete, which wrote the missing pair off.
+- Stock Counts: a count sheet of Main Store (9 sizes) with one item scanned by its code and the rest typed, one pair
+  short and one extra; approved and posted as CNT-000001 (net value Rs 0).
+- Reports: article-wise stock showed 33 available + 1 damaged = 34 pairs worth Rs 95,200 (35 − the pair lost in the
+  transfer, × 2,800). The stock reconciliation showed the Inventory account short by the Rs 98,000 of opening stock
+  entered before this version, which had no accounts entry. Start-up now posts that entry once
+  (`OpeningStockAccounts`, covered by the upgrade test); after a restart the accounts of the copy showed Inventory
+  Rs 95,200 = the stock value, and the lost pair (Rs 2,800) under Stock adjustments.
+
+Problems found and fixed during this check:
+
+- Amounts showed "Rs Rs"; the Name column of the stock list was squeezed out; the stock history had too many columns
+  for its panel (location, kind of stock and user are now in the row's tooltip); the locations list waited for a button
+  press; the missing-sizes alert put its number of sizes in the "Order" column; the location ticks used the default
+  check boxes.
+- A damaged pair showed as "+1" on the entry list but "−1" in the adjustments list. Quantities that can only go one way
+  are now shown without a sign. The details of a damaged or repaired adjustment now say that the total value did not
+  change.
+- Clicking a quantity box (counts, transfer arrivals, entry grid) put the caret after the number, so typing "2" over
+  "3" gave "23". The page refused it, but the boxes now select their number when they get focus.
+- The value column of a count sheet stayed empty until approval. It now shows the estimate at today's average cost
+  while counting. Posted counts show their counts as text instead of boxes.
+- Smaller issues: "piece(s)" and "size(s)" wording; transfer prompts named "the source" and "the destination"
+  instead of the locations; dates were cut off in the Entered/Prepared columns; the adjustment form widened when the
+  first line went on the list.
+
+The final look of the last fixes (list width, select-on-focus boxes) was not seen on screen: the computer's screen
+locked again. They are covered by the build and by the service tests where they touch data.
+
+## Results — 2026-12-14 (Prompt 06, article-number-based products)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| Unit tests | **251 passed**, 0 failed, 0 skipped |
+| Integration tests | **140 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+| **Total** | **391 passed, 1 skipped** |
+
+New tests:
+
+- `FootwearCatalogTests` (unit): size labels and ranges (half sizes, `7½`, `Free Size`, labels), size codes for SKUs,
+  colour codes, SKUs with widths, variant keys, article pricing rules, barcode type detection, Code 128 patterns and
+  check symbol, bulk price rounding, default categories, spreadsheet words for gender and size system.
+- `ProductCatalogTests` (integration): default categories applied once and managed; `1056` Black/Beige × 36–38 gives
+  `1056-BLK-36`…; SKU collisions get `-2`; half sizes and widths; leading zeros and case-insensitive duplicates;
+  search order (exact article first) and barcode/SKU look-up; paging and status filter; a Cashier sees no costs and
+  is refused every change; price edits keep sizes with their own price; bulk price/cost changes with history,
+  all-or-nothing minimum-price refusal and cost permission; barcodes (EAN check digit, duplicates, generated Code 128);
+  duplicating an article; photos with thumbnails and the 8-photo limit; supplier and supplier reference.
+- `StockAndImportTests` (integration): opening stock as posted `ADJ-` adjustments that add (5 + 2 = 7), ledger rows,
+  balances, average cost, database triggers refusing edits, the matrix levels and totals, movements, negative and
+  foreign variants refused; manager approval for a role with "Adjust stock" only; the Excel template and an export
+  read back (leading zeros kept); an import preview with every kind of error and an import of complete articles only;
+  unreadable files refused; a shop with no stock location gets "Main Store" once at start.
+- The upgrade path: a database from Prompt 05 opened by this version applies both migrations, grants
+  `inventory.manage_categories` to Owner, Administrator and Inventory Manager, and adds the 16 categories.
+
+### Desktop check (Prompt 06)
+
+The application was started on a copy of the Prompt 05 smoke-test data (`.build-cache/smoke-p6`): it applied
+`ArticleProducts` and `ArticleProductsTriggers`, granted the new permission and added the 16 categories. Then the new
+pages were used on screen, in the light and dark themes:
+
+- Categories and Brands: added a category and a brand, renamed a category, switched one off (with confirmation).
+- Products: added article `1056` (Black, Beige × 36–40) with "More details" and a new brand; the 10 SKUs, the list,
+  search with Enter opening the exact article, the "nothing matches" state, and leaving with unsaved changes.
+- Opening stock: 35 pairs typed into the matrix, confirmed and posted as `ADJ-000001`; the matrix showed in stock,
+  low and out of stock, and the stock movements tab listed the nine ledger rows.
+- Barcodes: "Create missing barcodes" made ten Code 128 barcodes; the label preview drew correctly.
+- Excel import: a file with good rows and six kinds of problem rows gave the right preview; the one complete article
+  was imported.
+
+Problems found and fixed during this check:
+
+- The add-article form was shown on top of the product list (its visibility was bound to the form instead of the page).
+- Shops set up before setup created a stock location had none, so "Add pairs" did nothing: the start-up now creates
+  "Main Store" once, and the article page explains the problem instead of doing nothing.
+- Gender showed as "Women" on the article page but "Ladies" in the form; it is "Ladies" everywhere now.
+- Clicking the Category column header re-sorted the list, against the Move up / Move down order: sorting is off.
+- Wording: "1 sizes and colours", "Import 1 new articles"; a cut-off hint ("Empty: the article's"); the empty list
+  said "clear the search" when there were simply no articles yet; the dashboard said Products would come later.
+- The article number box (and the search box when returning to the list) now gets keyboard focus when shown; the
+  search is cleared after an import so the new articles are visible; stock movements posted together are listed in
+  colour and size order.
+
+## Results — 2026-12-13 (Prompt 05, user management and access control)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| Unit tests | **193 passed**, 0 failed, 0 skipped |
+| Integration tests | **123 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+| **Total** | **316 passed, 1 skipped** |
+
+New authorization tests:
+
+- `AccessControlTests` (services on a real SQLite file): the eight roles; several roles per user; nobody gives
+  access they lack; the permission editor's limits (Owner role, roles the editor holds, permissions the editor
+  lacks, unknown codes); role and permission management need their own permissions; custom roles created, copied,
+  renamed and deleted (not while in use; built-in roles never); changing a role's permissions ends its members'
+  sessions and a stale screen is refused; role, password and status changes end sessions; ending another person's
+  session but not your own; a disabled account keeps its history; activity needs "View audit logs"; branch, counter
+  and employee record; editing details, removing a PIN, lifting a lockout.
+- `SessionSecurityTests`: sign-in pauses after 10 failures from one computer; sessions expire after the configured
+  hours; only settings managers change the security settings; the screen unlocks only with the user's password and
+  repeated wrong entries lock the account and end the session; a manager unlocks a locked cashier (wrong password,
+  missing permission, more access than the manager are refused) and the approval records both people and cannot
+  be changed or deleted; a restricted action needs a different manager holding the permission.
+- `ApiAuthorizationTests` (the API hosted in memory on its own SQLite file): no token / unknown token → 401, cashier →
+  403, owner → 200; a token stops working when the user's roles change and after sign-out; idle API sessions expire;
+  sign-in answers 429 after repeated failures.
+- Unit tests: cashier never has cost, profit, balance, expense or salary permissions; cashier defaults; every role
+  and permission is known and categorised; the Owner role keeps every permission; PINs are refused for every
+  administrative permission.
+- `DatabaseTests` upgrade test: the old administrator becomes the Owner, the built-in roles get their current
+  descriptions, no role is duplicated.
+
+### Desktop check (Prompt 05)
+
+The Debug build was opened (driven by hand through screen control, not scripts) on a copy of the Phase 1 smoke-test
+database. The upgrade applied; the original administrator appeared as **Owner**. On Users and Permissions a cashier
+was created with the form (Cashier ticked by default, temporary password), and its Account and Access tabs showed
+the expected details; the owner's own account was shown read-only with the reason. On Roles and permissions the
+Owner role was read-only, the Cashier role editable with partly ticked groups; searching "discount" showed only
+"Apply discount", which was ticked and saved after the confirmation (7 of 51 permissions). Ctrl+L locked the
+screen; a wrong password showed an error and the right one returned to the same page. The run's log had no errors.
+Two layout problems found on the 1024×768 screen were fixed and checked again (columns that ran off the right edge,
+a cramped role list), as was a tick box that sat apart from its text.
+
+## Results — 2026-12-13 (Prompt 04, complete database architecture)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| Unit tests | **178 passed**, 0 failed, 0 skipped |
+| Integration tests | **101 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+| **Total** | **279 passed, 1 skipped** (about 55 s) |
+
+### Upgrade check on a real previous-version database
+
+A copy of the Phase 3 smoke-test database (setup completed, opening cash Rs 25,000.50) was opened by the Debug
+desktop build. The log showed both migrations applied after the copy to `Data\UpgradeBackups`. The upgraded file
+had 91 tables and 88 triggers, the organization with id `…0001` and its `MAIN` branch, counter `C1`, sale numbering
+`DH-` from 1, the owner with the Administrator role and the main branch, the warehouse linked to the branch, the
+opening cash stored as `2500050` (INTEGER), a `BeforeUpgrade` row in `BackupHistories`, no foreign-key violations and
+`integrity_check = ok`. The sign-in window opened and responded (202 MB working set, Debug). Signing in after the
+upgrade was not done on screen; sign-in on the new schema is covered by the integration tests.
+
+### Start-up measurement (database part)
+
+Measured in a Release test process: building the EF model of 91 tables takes about 7.4 s the first time in a process
+(mostly JIT compilation of EF Core; 1.8 s for a second build), migrating a new database about 5 s, and a migration
+check with nothing pending 1.2 s, which the initializer now skips (pending check 55 ms). The published app is
+compiled ReadyToRun, which removes most of the JIT part; an EF compiled model is the next step (see
+`IMPLEMENTATION_STATUS.md`).
+
+## Results — 2026-12-13 (Phase 3)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| Unit tests | **136 passed**, 0 failed, 0 skipped (1.8 s) |
+| Integration tests | **82 passed**, 0 failed, 0 skipped (15.7 s) |
+| **Total** | **218 passed** |
+
+### Desktop check (Phase 3)
+
+The Debug build was run against an empty data folder on a 1024×768 screen, light theme. Checked: all eight
+setup steps (business details pre-filled with no shop telephone invented; WhatsApp, NTN/STRN and password
+confirmation errors shown inline; network modes disabled with **Soon**; drawer and test buttons disabled without
+a printer; same-drive backup warning), **Finish setup** → recovery key shown once with **Open sign-in** enabled
+only after confirming → sign-in (Enter, generic error on a wrong password, show/hide, remember username) →
+dashboard. After a restart the username was filled in and the password field focused; **Forgot password?** with
+the key typed in lower case with spaces set a new password and showed a new key; sign-in with the new password
+worked. The database held only password and key hashes, the opening cash balance dated today, the default
+warehouse and the expected settings and audit entries; the remembered-username file held only the username.
+
+Defects found and fixed: the application did not start because a `StaticResource` alias in `App.xaml` broke
+resource lookup (now set in code; `AppResourcesTests` guards it); the summary showed "PKR 25,000.5" (amounts now
+always show two decimals); the "Please correct the highlighted fields" banner stayed after the fields were fixed
+(it now clears itself). The Settings, Backup and Change password pages, PIN sign-in on screen and the dark theme
+were not checked visually; their logic is covered by the integration tests. Printing and the cash drawer need real
+devices.
+
+## Results — 2026-12-13 (Phase 2)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| Unit tests | **76 passed**, 0 failed, 0 skipped (3.0 s) |
+| Integration tests | **47 passed**, 0 failed, 0 skipped (16.6 s) |
+| **Total** | **123 passed** |
+
+### Desktop check (Phase 2)
+
+The Debug build was run against an empty data folder on a 1024×768 screen (smaller than the supported 1366×768):
+splash screen with the logo → four-step setup (inline validation shown when the business name was cleared) →
+sign-in (logo, branch, developer and support lines) → dashboard maximised, with the sidebar logo, branch, menu
+switch, **Soon** badges, backup warning and a complete status bar. Two defects were found and fixed: typed text was
+indented twice as far as the placeholder (the text box padding was applied twice), and the caret was placed before
+prefilled text instead of selecting it. The dark theme and the other pages could not be checked visually because the
+test PC's display switched off; their colours are covered by `ThemeColorTests`.
+
+## Results — 2026-12-13 (Phase 1)
+
+Environment: Windows 11 Pro 22621 (x64), .NET SDK 10.0.102, runtime 10.0.2, Debug configuration.
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln --no-incremental` | **Succeeded — 0 warnings, 0 errors** (warnings are treated as errors) |
+| Unit tests | **53 passed**, 0 failed, 0 skipped (7.5 s) |
+| Integration tests | **39 passed**, 0 failed, 0 skipped (23.9 s) |
+| **Total** | **92 passed** |
+| `dotnet publish` Release, win-x64, self-contained, ReadyToRun | Succeeded — 153 MB, 294 files |
+| Inno Setup compile | Not run — Inno Setup 6 is not installed on the build PC |
+
+### Desktop smoke test (UI Automation)
+
+The built `ApexSolePOS.exe` was driven through Windows UI Automation against an empty data folder:
+
+1. First-time setup window appeared with the business defaults; setup completed.
+2. Sign-in window showed the business name and address from the database.
+3. Wrong password → "The username or password is incorrect." shown; correct password → main window.
+4. Dashboard, Users, Audit Log, Settings & Backup, Change Password and About each loaded real data
+   (audit log showed setup, failed and successful sign-in in Pakistan time; 7 Windows printers detected).
+5. **Back up now** created `ApexSolePOS-backup-YYYYMMDD-HHmmss.db` and updated "Last backup".
+6. **Sign out** returned to sign-in; closing the window exited the process.
+7. Log file: no errors; the only warning was the deliberate wrong password.
+
+Measurements on the development PC:
+
+| Build | Private memory | Working set | Start-up to first window |
+|---|---|---|---|
+| Debug, after visiting every page | 69 MB | 188 MB | ~6 s (first run, creates DB) |
+| Release (published), setup window | 48 MB | — | 7.6 s first run, 5.5 s second run |
+
+A bug found by the smoke test — the dashboard showed the current sign-in as "previous sign-in" — was fixed and is
+covered by `Sign_in_reports_the_previous_sign_in_time`.
+
+### Build environment note
+
+On the development PC, drive C: had **0 bytes free**, so NuGet could not extract packages to its default cache.
+The build used `build/dev-env.ps1` / `build/dev-env.sh`, which redirect the NuGet cache and temp folders to
+`.build-cache/` (git-ignored) on the project drive. The application's default data folder (`C:\ProgramData`) would also
+fail on a full C: drive; the smoke tests used `Storage:DataRoot` pointing to E:.
+
+## Adding tests
+
+- Pure rules → unit tests. Anything touching the database, permissions or transactions → integration test with
+  `await using var host = await TestHost.CreateAsync();`.
+- Every new permission needs a test proving that a role without it is refused by the service.
+- Every new append-only table needs a test proving updates/deletes are blocked by EF **and** by the trigger.

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Apex.SolePOS.Reporting</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Apex.SolePOS.Application\Apex.SolePOS.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The official logo, embedded byte-for-byte for receipts, invoices, reports and the customer display. -->
+    <EmbeddedResource Include="..\..\Assets\Branding\d-house-of-super-steps-logo.jpg" LogicalName="Apex.SolePOS.Reporting.Branding.Logo.jpg" />
+  </ItemGroup>
+</Project>

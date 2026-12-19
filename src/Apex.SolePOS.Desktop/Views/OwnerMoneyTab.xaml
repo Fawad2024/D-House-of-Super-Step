@@ -1,0 +1,82 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.OwnerMoneyTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:OwnerMoneyViewModel}">
+    <DockPanel Margin="0,10,0,0">
+        <controls:MessageBanners DockPanel.Dock="Top" />
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                   Text="Money the owner takes for themselves, or puts into the shop. It is never an expense or income, so it does not change the profit. Cash from the till drawer is recorded on Cash and Shifts and shown here too." />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="280" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="410" />
+            </Grid.ColumnDefinitions>
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <DatePicker SelectedDate="{Binding From}" Width="130" Margin="0,0,8,0" AutomationProperties.Name="From" />
+                    <DatePicker SelectedDate="{Binding To}" Width="130" Margin="0,0,8,0" AutomationProperties.Name="To" />
+                    <Button Style="{StaticResource SecondaryButton}" Content="Show" controls:Ui.Glyph="{x:Static controls:Icons.Search}" Command="{Binding ShowCommand}" />
+                </WrapPanel>
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" />
+                    <WrapPanel Margin="0,8,0,0" Visibility="{Binding CanReverseSelected, Converter={StaticResource BoolToVisibility}}">
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Why the chosen entry is wrong" Width="300" Margin="0,0,10,0">
+                            <TextBox Text="{Binding ReverseReason, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Why the chosen entry is wrong" />
+                        </HeaderedContentControl>
+                        <Button Style="{StaticResource DangerButton}" Content="Reverse it" VerticalAlignment="Bottom" controls:Ui.Glyph="{x:Static controls:Icons.Return}"
+                                Command="{Binding ReverseCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+                <Grid>
+                    <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Owner's money">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Date" Binding="{Binding DateText}" SortMemberPath="Item.Date" Width="112" MinWidth="112" />
+                            <DataGridTextColumn Header="Entry" Binding="{Binding KindText}" Width="190" MinWidth="185" />
+                            <DataGridTextColumn Header="Amount" Binding="{Binding AmountText}" SortMemberPath="Item.Amount" Width="120" MinWidth="100" />
+                            <DataGridTextColumn Header="Through" Binding="{Binding Item.Through}" Width="140" MinWidth="120" />
+                            <DataGridTextColumn Header="What for" Binding="{Binding Item.Description}" Width="*" MinWidth="110" />
+                            <DataGridTextColumn Header="By" Binding="{Binding Item.EnteredBy}" Width="125" MinWidth="125" />
+                            <DataGridTextColumn Header="" Binding="{Binding StateText}" Width="80" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <controls:EmptyState Glyph="{x:Static controls:Icons.Bank}" Heading="No entries in this period" Message="Record money taken out or put in on the right."
+                                         Visibility="{Binding Items.Count, Converter={StaticResource ZeroToVisibility}}" />
+                </Grid>
+            </DockPanel>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitleText}" Text="Record the owner's money" Margin="0,0,0,8" />
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource ChipButton}" GroupName="OwnerMoney" Content="Owner took money out" IsChecked="{Binding IsTakenOut}" />
+                        <RadioButton Style="{StaticResource ChipButton}" GroupName="OwnerMoney" Content="Owner put money in" IsChecked="{Binding IsPutIn}" />
+                    </StackPanel>
+                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Amount (Rs)" Margin="0,8,0,0">
+                        <TextBox Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" MaxLength="14" FontSize="20" MinHeight="44" controls:Ui.SelectAllOnFocus="True"
+                                 AutomationProperties.Name="Amount in rupees" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Through" Margin="0,8,0,0">
+                        <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Options}" SelectedItem="{Binding Option}" AutomationProperties.Name="Through" />
+                    </HeaderedContentControl>
+                    <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Option.Hint}" TextWrapping="Wrap" Visibility="{Binding Option.Hint, Converter={StaticResource TextToVisibility}}" />
+                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Date" Margin="0,8,0,0" Width="180" HorizontalAlignment="Left">
+                        <DatePicker SelectedDate="{Binding Date}" AutomationProperties.Name="Date" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Style="{StaticResource FormField}" Header="What for (optional)" Margin="0,8,0,0">
+                        <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="What for" />
+                    </HeaderedContentControl>
+                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Reference number" Margin="0,8,0,0">
+                        <TextBox Text="{Binding Reference, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Reference number" />
+                    </HeaderedContentControl>
+                    <Button Style="{StaticResource PrimaryButton}" Content="Record" MinHeight="44" FontSize="16" HorizontalAlignment="Stretch" Margin="0,14,0,0"
+                            controls:Ui.Glyph="{x:Static controls:Icons.CheckMark}" Command="{Binding SaveCommand}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

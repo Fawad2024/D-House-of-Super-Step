@@ -1,0 +1,805 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.ComponentModel.DataAnnotations;
+using System.Windows.Media;
+using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Sales;
+using Apex.SolePOS.Application.Security;
+using Apex.SolePOS.Application.Services;
+using Apex.SolePOS.Desktop.Services;
+using Apex.SolePOS.Domain.Identity;
+using Apex.SolePOS.Domain.Sales;
+using Apex.SolePOS.Domain.Settings;
+using Apex.SolePOS.Hardware.Printing;
+using Apex.SolePOS.Infrastructure.Environment;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
+
+namespace Apex.SolePOS.Desktop.ViewModels;
+
+/// <summary>
+/// Settings: the business details printed on receipts, the logo, the devices connected to this computer and PIN
+/// sign-in. Everyone can read them; only users with "settings.manage" can change them (checked again by the services).
+/// </summary>
+public sealed partial class SettingsViewModel : PageViewModel
+{
+    private readonly BusinessProfileService _profileService;
+    private readonly SystemSettingsService _systemSettings;
+    private readonly WindowsPrinterCatalog _printerCatalog;
+    private readonly DeviceTester _deviceTester;
+    private readonly DialogService _dialogs;
+    private readonly DisplayTimeZone _timeZone;
+    private readonly AppPaths _paths;
+    private BusinessDetails? _saved;
+    private HardwareSettings? _savedHardware;
+
+    public SettingsViewModel(BusinessProfileService profileService, SystemSettingsService systemSettings, CurrentSession session,
+        WindowsPrinterCatalog printerCatalog, DeviceTester deviceTester, DialogService dialogs, DisplayTimeZone timeZone, AppPaths paths)
+    {
+        _profileService = profileService;
+        _systemSettings = systemSettings;
+        _printerCatalog = printerCatalog;
+        _deviceTester = deviceTester;
+        _dialogs = dialogs;
+        _timeZone = timeZone;
+        _paths = paths;
+        CanEdit = session.HasPermission(Permissions.SettingsManage);
+        _selectedTaxStatus = TaxStatuses[0];
+        _selectedFinancialYear = Choices.Find(FinancialYears, BusinessProfile.DefaultFinancialYearStartMonth);
+        _selectedReceiptPrinter = Printers[0];
+        _selectedLabelPrinter = Printers[0];
+    }
+
+    public override string Title => "Settings";
+    public override string Subtitle => "Business details printed on receipts, the logo, the devices connected to this computer and sign-in options.";
+
+    public override bool HasUnsavedChanges => CanEdit &&
+        ((_saved is not null && CurrentDetails() != _saved) || (_savedHardware is not null && CurrentHardware() != _savedHardware) || HasUnsavedSecurity || HasUnsavedTill || HasUnsavedReturns || HasUnsavedCash || HasUnsavedExpenses);
+
+    public bool HasUnsavedDetails => CanEdit && _saved is not null && CurrentDetails() != _saved;
+    public bool HasUnsavedHardware => CanEdit && _savedHardware is not null && CurrentHardware() != _savedHardware;
+
+    public bool CanEdit { get; }
+    public bool IsReadOnly => !CanEdit;
+    public string DataFolder => _paths.DataRoot;
+    public string TimeZoneText => $"Pakistan time ({_timeZone.TimeZone.Id}, UTC{_timeZone.TimeZone.BaseUtcOffset:\\+hh\\:mm})";
+    public string DeveloperSupport => $"{ProductInfo.DeveloperName} · WhatsApp {ProductInfo.DeveloperWhatsApp}";
+
+    public IReadOnlyList<Choice<TaxRegistrationStatus>> TaxStatuses => Choices.TaxStatuses;
+    public IReadOnlyList<Choice<int>> FinancialYears => Choices.FinancialYears;
+    public ObservableCollection<Choice<string?>> Printers { get; } = [new(null, "None")];
+
+    // ---------- Business details ----------
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    [Required(ErrorMessage = "Enter the business name.")]
+    [MaxLength(BusinessProfile.NameMaxLength, ErrorMessage = "Use at most 150 characters.")]
+    private string _businessName = string.Empty;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    [Required(ErrorMessage = "Enter a name for this shop location, for example Main Branch.")]
+    [MaxLength(BusinessProfile.BranchNameMaxLength, ErrorMessage = "Use at most 100 characters.")]
+    private string _branchName = string.Empty;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    [Required(ErrorMessage = "Enter the shop's address.")]
+    [MaxLength(BusinessProfile.AddressMaxLength, ErrorMessage = "Use at most 300 characters.")]
+    private string _address = string.Empty;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    [CustomValidation(typeof(ContactRules), nameof(ContactRules.Phone))]
+    private string? _phone;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    [CustomValidation(typeof(ContactRules), nameof(ContactRules.WhatsApp))]
+    private string? _whatsApp;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    [CustomValidation(typeof(ContactRules), nameof(ContactRules.Email))]
+    private string? _email;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails), nameof(NeedsNtn), nameof(NeedsStrn))]
+    private Choice<TaxRegistrationStatus> _selectedTaxStatus;
+
+    public bool NeedsNtn => SelectedTaxStatus.Value != TaxRegistrationStatus.NotRegistered;
+    public bool NeedsStrn => SelectedTaxStatus.Value == TaxRegistrationStatus.SalesTax;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    [CustomValidation(typeof(SettingsViewModel), nameof(ValidateNtn))]
+    private string? _taxNumber;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    [CustomValidation(typeof(SettingsViewModel), nameof(ValidateStrn))]
+    private string? _salesTaxNumber;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    [MaxLength(BusinessProfile.ExchangePolicyMaxLength, ErrorMessage = "Use at most 500 characters.")]
+    private string? _exchangePolicy;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    [MaxLength(BusinessProfile.ReceiptFooterMaxLength, ErrorMessage = "Use at most 500 characters.")]
+    private string? _receiptFooter;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    private Choice<int> _selectedFinancialYear;
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedDetails))]
+    [CustomValidation(typeof(ContactRules), nameof(ContactRules.InvoicePrefix))]
+    private string _invoicePrefix = BusinessProfile.DefaultInvoicePrefix;
+
+    public static ValidationResult? ValidateNtn(string? value, ValidationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var vm = (SettingsViewModel)context.ObjectInstance;
+        return vm.NeedsNtn && string.IsNullOrWhiteSpace(value)
+            ? new ValidationResult("Enter the NTN, or choose 'Not registered for tax'.")
+            : value?.Trim().Length > BusinessProfile.TaxNumberMaxLength ? new ValidationResult("Use at most 50 characters.") : ValidationResult.Success;
+    }
+
+    public static ValidationResult? ValidateStrn(string? value, ValidationContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var vm = (SettingsViewModel)context.ObjectInstance;
+        return vm.NeedsStrn && string.IsNullOrWhiteSpace(value)
+            ? new ValidationResult("Enter the sales tax registration number (STRN).")
+            : value?.Trim().Length > BusinessProfile.TaxNumberMaxLength ? new ValidationResult("Use at most 50 characters.") : ValidationResult.Success;
+    }
+
+    partial void OnSelectedTaxStatusChanged(Choice<TaxRegistrationStatus> value)
+    {
+        if (HasErrors)
+        {
+            ValidateProperty(TaxNumber, nameof(TaxNumber));
+            ValidateProperty(SalesTaxNumber, nameof(SalesTaxNumber));
+        }
+    }
+
+    // ---------- Logo ----------
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LogoText))]
+    private bool _hasCustomLogo;
+
+    public string LogoText => HasCustomLogo ? "Your own logo is used." : "The official D House of Super Steps logo is used.";
+
+    public ImageSource? LogoPreview => System.Windows.Application.Current?.Resources[LogoResources.BusinessLogoKey] as ImageSource;
+
+    // ---------- Devices ----------
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware), nameof(HasReceiptPrinter))]
+    [NotifyCanExecuteChangedFor(nameof(PrintReceiptTestCommand), nameof(OpenDrawerTestCommand))]
+    private Choice<string?> _selectedReceiptPrinter;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware), nameof(HasLabelPrinter))]
+    [NotifyCanExecuteChangedFor(nameof(PrintLabelTestCommand))]
+    private Choice<string?> _selectedLabelPrinter;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware))]
+    [NotifyCanExecuteChangedFor(nameof(OpenDrawerTestCommand))]
+    private bool _cashDrawer;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware))]
+    private bool _barcodeScanner;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScannerTestResult))]
+    private string? _scannerTestText;
+
+    public bool HasReceiptPrinter => SelectedReceiptPrinter.Value is not null;
+    public bool HasLabelPrinter => SelectedLabelPrinter.Value is not null;
+
+    public string? ScannerTestResult => string.IsNullOrWhiteSpace(ScannerTestText)
+        ? null
+        : $"The scanner works: it read \"{ScannerTestText.Trim()}\" ({ScannerTestText.Trim().Length} characters).";
+
+    partial void OnSelectedReceiptPrinterChanged(Choice<string?> value)
+    {
+        if (value.Value is null)
+        {
+            CashDrawer = false;
+        }
+    }
+
+    // ---------- Sign-in ----------
+
+    [ObservableProperty] private bool _pinSignInEnabled;
+
+    // ---------- Screen lock and sessions ----------
+
+    private SecurityPolicy _savedSecurity = SecurityPolicy.Default;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedSecurity))]
+    private string _autoLockMinutesText = SecurityPolicy.DefaultAutoLockMinutes.ToString(CultureInfo.CurrentCulture);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedSecurity))]
+    private string _sessionHoursText = SecurityPolicy.DefaultSessionHours.ToString(CultureInfo.CurrentCulture);
+
+    public string AutoLockHint => $"From {SecurityPolicy.MinAutoLockMinutes} to {SecurityPolicy.MaxAutoLockMinutes} minutes without use. Open work stays; the person unlocks with their password or PIN.";
+    public string SessionHoursHint => $"From {SecurityPolicy.MinSessionHours} to {SecurityPolicy.MaxSessionHours} hours. After that the person signs in again.";
+
+    public bool HasUnsavedSecurity => CanEdit &&
+        (AutoLockMinutesText.Trim() != _savedSecurity.AutoLockMinutes.ToString(CultureInfo.CurrentCulture) ||
+        SessionHoursText.Trim() != _savedSecurity.SessionHours.ToString(CultureInfo.CurrentCulture));
+
+    private void ShowSecurity(SecurityPolicy policy)
+    {
+        _savedSecurity = policy;
+        AutoLockMinutesText = policy.AutoLockMinutes.ToString(CultureInfo.CurrentCulture);
+        SessionHoursText = policy.SessionHours.ToString(CultureInfo.CurrentCulture);
+    }
+
+    [RelayCommand]
+    private async Task SaveSecurityAsync()
+    {
+        if (!int.TryParse(AutoLockMinutesText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var minutes) ||
+            !int.TryParse(SessionHoursText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var hours))
+        {
+            ErrorMessage = "Enter whole numbers for the minutes and hours.";
+            return;
+        }
+
+        var policy = new SecurityPolicy(minutes, hours);
+        if (policy.Check() is { } error)
+        {
+            ErrorMessage = error;
+            return;
+        }
+
+        if (await RunAsync(() => _systemSettings.SaveSecurityPolicyAsync(policy),
+                $"Saved. Screens lock after {Plural(minutes, "minute")} without use; sessions end after {Plural(hours, "hour")}. New sessions use the new length."))
+        {
+            ShowSecurity(policy);
+        }
+    }
+
+    // ---------- Till ----------
+
+    private SalesSettings _savedTill = SalesSettings.Default;
+
+    public static IReadOnlyList<Choice<ReceiptPrinting>> ReceiptPrintingChoices { get; } =
+    [
+        new(ReceiptPrinting.Ask, "Offer a Print receipt button after each sale"),
+        new(ReceiptPrinting.Always, "Print every receipt automatically"),
+        new(ReceiptPrinting.Never, "Do not print (print only when asked, F9)"),
+    ];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedTill))]
+    private string _maxDiscountText = SalesSettings.DefaultMaxDiscountPercent.ToString(CultureInfo.InvariantCulture);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedTill))]
+    private Choice<ReceiptPrinting> _selectedReceiptPrinting = ReceiptPrintingChoices[0];
+
+    public bool HasUnsavedTill => CanEdit &&
+        (MaxDiscountText.Trim() != _savedTill.MaxDiscountPercent.ToString("0.##", CultureInfo.InvariantCulture) ||
+        SelectedReceiptPrinting.Value != _savedTill.ReceiptPrinting);
+
+    private void ShowTill(SalesSettings settings)
+    {
+        _savedTill = settings;
+        MaxDiscountText = settings.MaxDiscountPercent.ToString("0.##", CultureInfo.InvariantCulture);
+        SelectedReceiptPrinting = Choices.Find(ReceiptPrintingChoices, settings.ReceiptPrinting);
+    }
+
+    [RelayCommand]
+    private async Task SaveTillAsync()
+    {
+        if (!decimal.TryParse(MaxDiscountText.Trim().TrimEnd('%'), NumberStyles.Number, CultureInfo.InvariantCulture, out var percent))
+        {
+            ErrorMessage = "Type the largest discount as a percentage, for example 10.";
+            return;
+        }
+
+        var settings = new SalesSettings(percent, SelectedReceiptPrinting.Value);
+        if (settings.Check() is { } error)
+        {
+            ErrorMessage = error;
+            return;
+        }
+
+        if (await RunAsync(() => _systemSettings.SaveSalesAsync(settings), "Till settings saved."))
+        {
+            ShowTill(settings);
+        }
+    }
+
+    // ---------- Returns ----------
+
+    private ReturnPolicy _savedReturns = ReturnPolicy.Default;
+
+    /// <summary>"Counter's own location" (null) or an active stock location for damaged returns.</summary>
+    public ObservableCollection<Choice<Guid?>> DamagedLocations { get; } = [new(null, "The counter's location (damaged stock)")];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReturns))]
+    private string _returnDaysText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReturns))]
+    private string _exchangeDaysText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReturns))]
+    private string _refundLimitText = "0";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReturns))]
+    private bool _moneyRefunds = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReturns))]
+    private Choice<Guid?>? _selectedDamagedLocation;
+
+    public bool HasUnsavedReturns => CanEdit && ReadReturnPolicy(out _) is { } policy && policy != _savedReturns;
+
+    private void ShowReturns(ReturnPolicy policy, IReadOnlyList<(Guid Id, string Name)> locations)
+    {
+        _savedReturns = policy;
+        while (DamagedLocations.Count > 1)
+        {
+            DamagedLocations.RemoveAt(1);
+        }
+
+        foreach (var (id, name) in locations)
+        {
+            DamagedLocations.Add(new Choice<Guid?>(id, name));
+        }
+
+        ReturnDaysText = policy.ReturnDays?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        ExchangeDaysText = policy.ExchangeDays?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        RefundLimitText = policy.RefundApprovalLimit.ToString("0.##", CultureInfo.InvariantCulture);
+        MoneyRefunds = policy.MoneyRefunds;
+        SelectedDamagedLocation = DamagedLocations.FirstOrDefault(l => l.Value == policy.DamagedReturnsLocationId) ?? DamagedLocations[0];
+        OnPropertyChanged(nameof(HasUnsavedReturns));
+    }
+
+    /// <summary>The policy as typed; empty days mean "not set" (the shop's period is never assumed).</summary>
+    private ReturnPolicy? ReadReturnPolicy(out string? error)
+    {
+        error = null;
+        int? Days(string text, string what, ref string? problem)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return null;
+            }
+
+            if (int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var days))
+            {
+                return days;
+            }
+
+            problem ??= $"Type the {what} as a number of days, or leave it empty if the shop has none.";
+            return null;
+        }
+
+        var returnDays = Days(ReturnDaysText, "refund period", ref error);
+        var exchangeDays = Days(ExchangeDaysText, "exchange period", ref error);
+        var limit = string.IsNullOrWhiteSpace(RefundLimitText) ? 0m : TillMath.Amount(RefundLimitText);
+        if (limit is null)
+        {
+            error ??= "Type the refund amount a manager must approve, for example 5000 (0 means every refund).";
+        }
+
+        if (error is not null)
+        {
+            return null;
+        }
+
+        var policy = new ReturnPolicy(returnDays, exchangeDays, limit!.Value, MoneyRefunds, SelectedDamagedLocation?.Value);
+        error = policy.Check();
+        return error is null ? policy : null;
+    }
+
+    [RelayCommand]
+    private async Task SaveReturnsAsync()
+    {
+        if (ReadReturnPolicy(out var error) is not { } policy)
+        {
+            ErrorMessage = error;
+            return;
+        }
+
+        if (await RunAsync(() => _systemSettings.SaveReturnPolicyAsync(policy), "Return policy saved."))
+        {
+            _savedReturns = policy;
+            OnPropertyChanged(nameof(HasUnsavedReturns));
+        }
+    }
+
+    // ---------- Cash and shifts ----------
+
+    private CashPolicy _savedCash = CashPolicy.Default;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedCash))]
+    private bool _shiftRequired = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedCash))]
+    private string _denominationsText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedCash))]
+    private string _differenceLimitText = "0";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedCash))]
+    private string _expenseLimitText = "0";
+
+    public bool HasUnsavedCash => CanEdit && ReadCashPolicy(out _) is { } policy && !SameCash(policy, _savedCash);
+
+    private static bool SameCash(CashPolicy a, CashPolicy b) =>
+        a.ShiftRequired == b.ShiftRequired && a.DifferenceLimit == b.DifferenceLimit && a.ExpenseApprovalLimit == b.ExpenseApprovalLimit
+        && a.Denominations.SequenceEqual(b.Denominations);
+
+    private void ShowCash(CashPolicy policy)
+    {
+        _savedCash = policy;
+        ShiftRequired = policy.ShiftRequired;
+        DenominationsText = string.Join(", ", policy.Denominations.Select(d => d.ToString("0.##", CultureInfo.InvariantCulture)));
+        DifferenceLimitText = policy.DifferenceLimit.ToString("0.##", CultureInfo.InvariantCulture);
+        ExpenseLimitText = policy.ExpenseApprovalLimit.ToString("0.##", CultureInfo.InvariantCulture);
+        OnPropertyChanged(nameof(HasUnsavedCash));
+    }
+
+    /// <summary>The cash rules as typed: note values separated by commas, limits in rupees (0 = a manager approves every one).</summary>
+    private CashPolicy? ReadCashPolicy(out string? error)
+    {
+        error = null;
+        var values = new List<decimal>();
+        foreach (var part in DenominationsText.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (TillMath.Amount(part) is { } value)
+            {
+                values.Add(value);
+            }
+            else
+            {
+                error = $"'{part}' is not a note value. Type the values separated by commas, for example 5000, 1000, 500.";
+                return null;
+            }
+        }
+
+        var (normalized, problem) = CashDenominations.Normalize(values);
+        if (normalized is null)
+        {
+            error = problem;
+            return null;
+        }
+
+        var difference = string.IsNullOrWhiteSpace(DifferenceLimitText) ? 0m : TillMath.Amount(DifferenceLimitText);
+        var expense = string.IsNullOrWhiteSpace(ExpenseLimitText) ? 0m : TillMath.Amount(ExpenseLimitText);
+        if (difference is null || expense is null)
+        {
+            error = "Type the limits in rupees, for example 100 (0 means a manager approves every one).";
+            return null;
+        }
+
+        var policy = new CashPolicy(ShiftRequired, normalized, difference.Value, expense.Value);
+        error = policy.Check();
+        return error is null ? policy : null;
+    }
+
+    [RelayCommand]
+    private async Task SaveCashAsync()
+    {
+        if (ReadCashPolicy(out var error) is not { } policy)
+        {
+            ErrorMessage = error;
+            return;
+        }
+
+        if (await RunAsync(() => _systemSettings.SaveCashPolicyAsync(policy), "Cash and shift rules saved."))
+        {
+            ShowCash(policy);
+        }
+    }
+
+    // ---------- Expenses ----------
+
+    private decimal _savedVoucherLimit;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedExpenses))]
+    private string _voucherLimitText = "0";
+
+    public bool HasUnsavedExpenses => CanEdit && VoucherLimitText.Trim() != VoucherLimit(_savedVoucherLimit);
+
+    private static string VoucherLimit(decimal limit) => limit.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private void ShowExpenses(decimal limit)
+    {
+        _savedVoucherLimit = limit;
+        VoucherLimitText = VoucherLimit(limit);
+        OnPropertyChanged(nameof(HasUnsavedExpenses));
+    }
+
+    [RelayCommand]
+    private async Task SaveExpensesAsync()
+    {
+        var limit = string.IsNullOrWhiteSpace(VoucherLimitText) ? 0m : TillMath.Amount(VoucherLimitText);
+        if (limit is null)
+        {
+            ErrorMessage = "Type the limit in rupees, for example 2000 (0 means every expense is approved).";
+            return;
+        }
+
+        if (await RunAsync(() => _systemSettings.SaveExpenseApprovalLimitAsync(limit.Value), "Expense rule saved."))
+        {
+            ShowExpenses(limit.Value);
+        }
+    }
+
+    private static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+
+    // ---------- Loading and saving ----------
+
+    public override Task LoadAsync() => RunAsync(async () =>
+    {
+        // Never overwrite changes the user has typed but not saved.
+        if (!HasUnsavedDetails && await _profileService.GetAsync() is { } profile)
+        {
+            Show(profile.Details);
+            HasCustomLogo = profile.HasCustomLogo;
+            OnPropertyChanged(nameof(LogoPreview));
+        }
+
+        var installed = await Task.Run(_printerCatalog.GetInstalledPrinters);
+        if (!HasUnsavedHardware)
+        {
+            var hardware = await _systemSettings.GetHardwareAsync();
+            FillPrinters(installed, hardware.ReceiptPrinter, hardware.LabelPrinter);
+            ShowHardware(hardware);
+        }
+        else
+        {
+            FillPrinters(installed, SelectedReceiptPrinter.Value, SelectedLabelPrinter.Value);
+        }
+
+        PinSignInEnabled = await _systemSettings.GetPinSignInEnabledAsync();
+        if (!HasUnsavedTill)
+        {
+            ShowTill(await _systemSettings.GetSalesAsync());
+        }
+
+        if (!HasUnsavedSecurity)
+        {
+            ShowSecurity(await _systemSettings.GetSecurityPolicyAsync());
+        }
+
+        if (!HasUnsavedReturns)
+        {
+            ShowReturns(await _systemSettings.GetReturnPolicyAsync(), await _systemSettings.GetReturnLocationsAsync());
+        }
+
+        if (!HasUnsavedCash)
+        {
+            ShowCash(await _systemSettings.GetCashPolicyAsync());
+        }
+
+        if (!HasUnsavedExpenses)
+        {
+            ShowExpenses(await _systemSettings.GetExpenseApprovalLimitAsync());
+        }
+    });
+
+    [RelayCommand]
+    private async Task SaveProfileAsync()
+    {
+        if (!ValidateFields(nameof(BusinessName), nameof(BranchName), nameof(Address), nameof(Phone), nameof(WhatsApp), nameof(Email),
+                nameof(TaxNumber), nameof(SalesTaxNumber), nameof(ExchangePolicy), nameof(ReceiptFooter), nameof(InvoicePrefix)))
+        {
+            return;
+        }
+
+        var details = CurrentDetails();
+        if (await RunAsync(() => _profileService.UpdateAsync(details), "Business details saved."))
+        {
+            if (await _profileService.GetAsync() is { } saved)
+            {
+                Show(saved.Details);
+            }
+
+            WeakReferenceMessenger.Default.Send(new BusinessProfileChangedMessage());
+        }
+    }
+
+    [RelayCommand]
+    private void DiscardChanges()
+    {
+        if (_saved is not null)
+        {
+            Show(_saved);
+        }
+
+        if (_savedHardware is not null)
+        {
+            ShowHardware(_savedHardware);
+        }
+
+        ErrorMessage = null;
+        StatusMessage = "Changes discarded.";
+    }
+
+    [RelayCommand]
+    private async Task ChooseLogoAsync()
+    {
+        var file = _dialogs.PickImageFile("Choose the business logo");
+        if (file is null)
+        {
+            return;
+        }
+
+        byte[]? data = null;
+        var ok = await RunAsync(async () =>
+        {
+            if (new FileInfo(file).Length > BusinessLogo.MaxBytes)
+            {
+                throw new AppValidationException("This image is larger than 2 MB. Choose a smaller PNG or JPEG file.");
+            }
+
+            data = await File.ReadAllBytesAsync(file);
+            if (LogoResources.TryLoad(data) is null)
+            {
+                throw new AppValidationException("This file is not a PNG or JPEG image that can be shown. Choose another file.");
+            }
+
+            await _profileService.SetLogoAsync(data);
+        }, "The new logo is saved.");
+        if (ok)
+        {
+            LogoResources.Apply(data);
+            HasCustomLogo = true;
+            OnPropertyChanged(nameof(LogoPreview));
+        }
+    }
+
+    [RelayCommand]
+    private async Task UseOfficialLogoAsync()
+    {
+        if (await RunAsync(() => _profileService.SetLogoAsync(null), "The official logo is used again."))
+        {
+            LogoResources.Apply(null);
+            HasCustomLogo = false;
+            OnPropertyChanged(nameof(LogoPreview));
+        }
+    }
+
+    [RelayCommand]
+    private async Task SaveHardwareAsync()
+    {
+        var hardware = CurrentHardware();
+        if (await RunAsync(() => _systemSettings.SaveHardwareAsync(hardware), "Device settings saved."))
+        {
+            ShowHardware(hardware);
+        }
+    }
+
+    [RelayCommand]
+    private async Task SetPinSignInAsync(bool enabled)
+    {
+        if (!await RunAsync(() => _systemSettings.SetPinSignInEnabledAsync(enabled),
+                enabled ? "PIN sign-in is on. Staff can now set a PIN under 'Change password'. Anyone who manages users, roles, settings or restores backups always uses their password."
+                        : "PIN sign-in is off. Everyone signs in with their password."))
+        {
+            PinSignInEnabled = !enabled;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasReceiptPrinter))]
+    private Task PrintReceiptTestAsync() => RunAsync(() =>
+    {
+        _deviceTester.PrintTestPage(SelectedReceiptPrinter.Value!, BusinessName, narrow: true);
+        return Task.CompletedTask;
+    }, "Test page sent to the receipt printer.");
+
+    [RelayCommand(CanExecute = nameof(HasLabelPrinter))]
+    private Task PrintLabelTestAsync() => RunAsync(() =>
+    {
+        _deviceTester.PrintTestPage(SelectedLabelPrinter.Value!, BusinessName, narrow: true);
+        return Task.CompletedTask;
+    }, "Test page sent to the label printer.");
+
+    private bool CanOpenDrawer() => HasReceiptPrinter && CashDrawer;
+
+    [RelayCommand(CanExecute = nameof(CanOpenDrawer))]
+    private Task OpenDrawerTestAsync() => RunAsync(() =>
+    {
+        DeviceTester.OpenCashDrawer(SelectedReceiptPrinter.Value!);
+        return Task.CompletedTask;
+    }, "Open command sent. If the drawer did not open, check its cable to the receipt printer.");
+
+    [RelayCommand]
+    private void OpenDataFolder() => DialogService.OpenFolder(_paths.DataRoot);
+
+    private void Show(BusinessDetails details)
+    {
+        _saved = null; // no "unsaved" flicker while the fields are filled
+        BusinessName = details.BusinessName;
+        BranchName = details.BranchName;
+        Address = details.Address;
+        Phone = details.Phone;
+        WhatsApp = details.WhatsApp;
+        Email = details.Email;
+        SelectedTaxStatus = Choices.Find(TaxStatuses, details.TaxStatus);
+        TaxNumber = details.TaxNumber;
+        SalesTaxNumber = details.SalesTaxNumber;
+        ExchangePolicy = details.ExchangePolicy;
+        ReceiptFooter = details.ReceiptFooter;
+        SelectedFinancialYear = Choices.Find(FinancialYears, details.FinancialYearStartMonth);
+        InvoicePrefix = details.InvoicePrefix;
+        _saved = CurrentDetails();
+        ClearErrors();
+        OnPropertyChanged(nameof(HasUnsavedChanges));
+        OnPropertyChanged(nameof(HasUnsavedDetails));
+    }
+
+    private void ShowHardware(HardwareSettings hardware)
+    {
+        _savedHardware = null;
+        SelectedReceiptPrinter = Printers.FirstOrDefault(p => string.Equals(p.Value, hardware.ReceiptPrinter, StringComparison.OrdinalIgnoreCase)) ?? Printers[0];
+        SelectedLabelPrinter = Printers.FirstOrDefault(p => string.Equals(p.Value, hardware.LabelPrinter, StringComparison.OrdinalIgnoreCase)) ?? Printers[0];
+        BarcodeScanner = hardware.BarcodeScanner;
+        CashDrawer = hardware.CashDrawer && HasReceiptPrinter;
+        _savedHardware = CurrentHardware();
+        OnPropertyChanged(nameof(HasUnsavedChanges));
+        OnPropertyChanged(nameof(HasUnsavedHardware));
+    }
+
+    private void FillPrinters(IReadOnlyList<InstalledPrinter> installed, params string?[] saved)
+    {
+        var receipt = SelectedReceiptPrinter.Value;
+        var label = SelectedLabelPrinter.Value;
+        Printers.Clear();
+        foreach (var choice in Choices.Printers(installed, saved))
+        {
+            Printers.Add(choice);
+        }
+
+        SelectedReceiptPrinter = Printers.FirstOrDefault(p => p.Value == receipt) ?? Printers[0];
+        SelectedLabelPrinter = Printers.FirstOrDefault(p => p.Value == label) ?? Printers[0];
+    }
+
+    private BusinessDetails CurrentDetails() => new(
+        BusinessName.Trim(), BranchName.Trim(), Address.Trim(), Normalize(Phone), Normalize(WhatsApp), Normalize(Email), SelectedTaxStatus.Value,
+        NeedsNtn ? Normalize(TaxNumber) : null, NeedsStrn ? Normalize(SalesTaxNumber) : null, Normalize(ExchangePolicy), Normalize(ReceiptFooter),
+        SelectedFinancialYear.Value, InvoicePrefix.Trim().ToUpperInvariant());
+
+    private HardwareSettings CurrentHardware() =>
+        new(SelectedReceiptPrinter.Value, SelectedLabelPrinter.Value, BarcodeScanner, CashDrawer && HasReceiptPrinter);
+
+    private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

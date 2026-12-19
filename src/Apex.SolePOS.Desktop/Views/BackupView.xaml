@@ -1,0 +1,120 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.BackupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:BackupViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <Grid Margin="28,16,28,28" MaxWidth="1100" HorizontalAlignment="Left">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <controls:MessageBanners Grid.ColumnSpan="3" />
+
+            <!-- Make a backup -->
+            <Border Grid.Row="1" Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Text="Make a backup" Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Style="{StaticResource SubtleText}" Margin="0,0,0,16"
+                               Text="Copies all shop data into one file and checks that the copy can be read. You can keep working while it runs." />
+
+                    <Border Margin="0,0,0,16" Padding="14,12" CornerRadius="8">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource SuccessBanner}">
+                                <Setter Property="Margin" Value="0,0,0,16" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBackupOverdue}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource Status.WarningSubtle}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Status.Warning}" />
+                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource Status.WarningText}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock FontWeight="SemiBold">
+                                <Run Text="Last backup:" /> <Run Text="{Binding LastBackupText, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding LastBackupPath}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"
+                                       Visibility="{Binding LastBackupPath, Converter={StaticResource TextToVisibility}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Save the backup in"
+                                            controls:Ui.Hint="Choose a USB drive or another disk, so the backup survives if this computer fails.">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Browse…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                                    controls:Ui.Glyph="{x:Static controls:Icons.Folder}" Command="{Binding BrowseBackupFolderCommand}"
+                                    ToolTip="Pick a folder, for example on a USB drive" />
+                            <TextBox Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Backup folder" />
+                        </DockPanel>
+                    </HeaderedContentControl>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Back up now" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                Command="{Binding BackupNowCommand}" />
+                        <Button Content="Open folder" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                                controls:Ui.Glyph="{x:Static controls:Icons.Folder}" Command="{Binding OpenBackupFolderCommand}" />
+                        <Button Content="Use default folder" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" Command="{Binding UseDefaultFolderCommand}"
+                                ToolTip="{Binding DefaultFolder}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Grid.Row="1" Grid.Column="2">
+            <!-- Automatic backups -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Automatic backups" Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Text="{Binding ScheduleText}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,4,0,12" />
+                    <StackPanel IsEnabled="{Binding CanEditSchedule}">
+                        <CheckBox IsChecked="{Binding AutomaticBackup}" Margin="0,0,0,12">
+                            <TextBlock TextWrapping="Wrap" Text="Back up automatically every day into the folder on the left" />
+                        </CheckBox>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Time" IsEnabled="{Binding AutomaticBackup}">
+                            <ComboBox ItemsSource="{Binding BackupTimes}" SelectedItem="{Binding SelectedBackupTime}" DisplayMemberPath="Text"
+                                      AutomationProperties.Name="Backup time" />
+                        </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Keep" IsEnabled="{Binding AutomaticBackup}"
+                                                controls:Ui.Hint="Older backups made by this application in that folder are removed. Other files are never touched.">
+                            <ComboBox ItemsSource="{Binding RetentionChoices}" SelectedItem="{Binding SelectedRetention}" DisplayMemberPath="Text"
+                                      AutomationProperties.Name="Backup retention" />
+                        </HeaderedContentControl>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding CanEditSchedule, Converter={StaticResource BoolToVisibility}}">
+                        <Button Content="Save schedule" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                Command="{Binding SaveScheduleCommand}" IsEnabled="{Binding HasUnsavedChanges}" />
+                        <TextBlock Text="Unsaved changes" Foreground="{DynamicResource Status.WarningText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                   Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <TextBlock Text="Only an Administrator can change the schedule." Style="{StaticResource CaptionText}"
+                               Visibility="{Binding CanEditSchedule, Converter={StaticResource InverseBoolToVisibility}}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Restore guidance -->
+            <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Text="Restoring a backup" Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Style="{StaticResource SubtleText}" Margin="0,0,0,12"
+                               Text="Restoring replaces all current data with the backup, so it is done with support's help:" />
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,4" Text="1. Close the application on every computer." />
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,4" Text="2. Contact support and say which backup file you want to restore." />
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,14" Text="3. Support guides you step by step (see also the User Guide)." />
+                    <Button Content="Contact support on WhatsApp" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
+                            controls:Ui.Glyph="{x:Static controls:Icons.Chat}" Command="{Binding ContactSupportCommand}"
+                            ToolTip="Opens WhatsApp in your web browser. Nothing is sent automatically." />
+                    <TextBlock Text="{Binding SupportText}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>
