@@ -2,14 +2,27 @@ using Apex.SolePOS.Domain.Common;
 
 namespace Apex.SolePOS.Domain.Customers;
 
+/// <summary>How the shop sorts its customers. VIP customers can have a discount of their own (see the loyalty rules).</summary>
+public enum CustomerCategory
+{
+    Regular = 0,
+    Vip = 1,
+    Wholesale = 2,
+    Staff = 3,
+}
+
 /// <summary>A registered customer (for loyalty points, credit and purchase history). Walk-in sales need no customer.</summary>
 public sealed class Customer : SoftDeletableEntity
 {
     public const int CodeMaxLength = 20;
     public const int NameMaxLength = 150;
     public const int PhoneMaxLength = 30;
+    public const int WhatsAppNumberMaxLength = PhoneMaxLength;
     public const int EmailMaxLength = 150;
     public const int AddressMaxLength = 300;
+    public const int PreferredSizeMaxLength = 20;
+    public const int MembershipNumberMaxLength = 30;
+    public const int NotesMaxLength = 500;
 
     private Customer()
     {
@@ -37,9 +50,33 @@ public sealed class Customer : SoftDeletableEntity
 
     /// <summary>Digits only, for searching by phone ("0300-1234567" = "03001234567").</summary>
     public string? NormalizedPhone { get; private set; }
+
+    /// <summary>The WhatsApp number when it is not the phone number.</summary>
+    public string? WhatsAppNumber { get; private set; }
     public string? Email { get; private set; }
     public string? Address { get; private set; }
     public DateOnly? BirthDate { get; private set; }
+
+    /// <summary>The shoe size the customer usually takes ("38", "UK 8").</summary>
+    public string? PreferredSize { get; private set; }
+    public CustomerCategory Category { get; private set; }
+
+    /// <summary>The number on the customer's loyalty card; null for a customer who did not join the loyalty programme.</summary>
+    public string? MembershipNumber { get; private set; }
+    public DateOnly? MemberSince { get; private set; }
+    public string? Notes { get; private set; }
+
+    /// <summary>When the customer agreed to receive messages (reminders); null when they did not.</summary>
+    public DateTime? MessagesAllowedAtUtc { get; private set; }
+
+    /// <summary>When a payment reminder was last prepared for the customer (the shop cannot know whether it arrived).</summary>
+    public DateTime? LastReminderAtUtc { get; private set; }
+
+    /// <summary>Loyalty points the customer has now: the sum of the <see cref="LoyaltyTransaction"/> rows, kept here for speed.</summary>
+    public int PointsBalance { get; private set; }
+
+    /// <summary>Points earned by buying, less those taken back for returned items: decides the membership level.</summary>
+    public int PointsEarned { get; private set; }
 
     /// <summary>Maximum unpaid balance allowed on account (0 = cash customer).</summary>
     public decimal CreditLimit { get; private set; }
@@ -47,6 +84,12 @@ public sealed class Customer : SoftDeletableEntity
     /// <summary>The ledger account for amounts the customer owes.</summary>
     public Guid? ReceivableAccountId { get; private set; }
     public bool IsActive { get; private set; }
+
+    public bool IsMember => MembershipNumber is not null;
+    public bool AllowsMessages => MessagesAllowedAtUtc is not null;
+
+    /// <summary>The number for WhatsApp: its own, or the phone number.</summary>
+    public string? WhatsApp => WhatsAppNumber ?? Phone;
 
     public void SetPhone(string? phone)
     {
@@ -61,6 +104,49 @@ public sealed class Customer : SoftDeletableEntity
         Email = Check.Optional(email, EmailMaxLength, "Email");
         Address = Check.Optional(address, AddressMaxLength, "Address");
         BirthDate = birthDate;
+    }
+
+    public void SetProfile(string? whatsAppNumber, string? preferredSize, CustomerCategory category, string? notes)
+    {
+        WhatsAppNumber = Check.Optional(whatsAppNumber, WhatsAppNumberMaxLength, "WhatsApp number");
+        PreferredSize = Check.Optional(preferredSize, PreferredSizeMaxLength, "Shoe size");
+        Category = Check.Defined(category, "customer category");
+        Notes = Check.Optional(notes, NotesMaxLength, "Notes");
+    }
+
+    /// <summary>Joins the loyalty programme, changes the card number, or (null) leaves the programme. Points already earned stay.</summary>
+    public void SetMembership(string? number, DateOnly today)
+    {
+        MembershipNumber = Check.Optional(number, MembershipNumberMaxLength, "Membership number")?.ToUpperInvariant();
+        MemberSince = MembershipNumber is null ? null : MemberSince ?? today;
+    }
+
+    /// <summary>Records that the customer agreed to receive messages, or that they no longer want any.</summary>
+    public void AllowMessages(bool allowed, DateTime nowUtc) => MessagesAllowedAtUtc = allowed ? MessagesAllowedAtUtc ?? nowUtc : null;
+
+    public void MarkReminded(DateTime nowUtc) => LastReminderAtUtc = nowUtc;
+
+    /// <summary>
+    /// Changes the points together with a ledger row (saved in the same transaction). Points taken back for returned
+    /// items can leave the customer below zero when they were already spent; every other use needs enough points.
+    /// </summary>
+    public LoyaltyTransaction RecordPoints(LoyaltyTransactionType type, int points, DateTime occurredAtUtc, DateOnly? expiresOn, Guid? saleId, Guid? saleReturnId,
+        Guid? userId, string? notes, Guid? transactionId = null)
+    {
+        var balance = checked(PointsBalance + points);
+        if (points < 0 && balance < 0 && type != LoyaltyTransactionType.Reversed)
+        {
+            throw new DomainException($"{Name} does not have enough points.");
+        }
+
+        var row = new LoyaltyTransaction(Id, type, points, balance, occurredAtUtc, expiresOn, saleId, saleReturnId, userId, notes, transactionId);
+        PointsBalance = balance;
+        if (type is LoyaltyTransactionType.Earned or LoyaltyTransactionType.Reversed)
+        {
+            PointsEarned = Math.Max(PointsEarned + points, 0);
+        }
+
+        return row;
     }
 
     public void SetCredit(decimal creditLimit, Guid? receivableAccountId)
@@ -113,47 +199,4 @@ public sealed class CustomerPayment : PostableDocument
     protected override void ValidateForPosting()
     {
     }
-}
-
-public enum LoyaltyTransactionType
-{
-    Earned = 0,
-    Redeemed = 1,
-    Expired = 2,
-    Adjusted = 3,
-    Reversed = 4,
-}
-
-/// <summary>Loyalty points earned or spent (append-only ledger; the balance is the sum).</summary>
-public sealed class LoyaltyTransaction : Entity, IAppendOnly
-{
-    public const int NotesMaxLength = 200;
-
-    private LoyaltyTransaction()
-    {
-    }
-
-    public LoyaltyTransaction(Guid customerId, LoyaltyTransactionType type, int points, DateTime occurredAtUtc, Guid? saleId, Guid? saleReturnId,
-        Guid? userId, string? notes = null)
-    {
-        CustomerId = Check.Id(customerId, "customer");
-        Type = Check.Defined(type, "type");
-        Points = points == 0 ? throw new DomainException("Points cannot be zero.") : points;
-        OccurredAtUtc = occurredAtUtc;
-        SaleId = Check.OptionalId(saleId);
-        SaleReturnId = Check.OptionalId(saleReturnId);
-        UserId = userId;
-        Notes = Check.Optional(notes, NotesMaxLength, "Notes");
-    }
-
-    public Guid CustomerId { get; private set; }
-    public LoyaltyTransactionType Type { get; private set; }
-
-    /// <summary>Points added (+) or used (−).</summary>
-    public int Points { get; private set; }
-    public DateTime OccurredAtUtc { get; private set; }
-    public Guid? SaleId { get; private set; }
-    public Guid? SaleReturnId { get; private set; }
-    public Guid? UserId { get; private set; }
-    public string? Notes { get; private set; }
 }

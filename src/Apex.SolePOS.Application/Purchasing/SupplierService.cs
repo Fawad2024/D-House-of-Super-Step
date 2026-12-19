@@ -171,7 +171,8 @@ public sealed class SupplierService(
         var organization = (await BranchContext.GetAsync(db, tracking: false, cancellationToken)).Organization;
         return await db.PaymentMethods.AsNoTracking().Where(m => m.OrganizationId == organization.Id && m.IsActive
                 && (m.UsedFor == PaymentUse.Purchases || m.UsedFor == PaymentUse.Both)
-                && m.Kind != Domain.Sales.PaymentKind.GiftCard && m.Kind != Domain.Sales.PaymentKind.StoreCredit && m.Kind != Domain.Sales.PaymentKind.CustomerAccount)
+                && m.Kind != Domain.Sales.PaymentKind.GiftCard && m.Kind != Domain.Sales.PaymentKind.StoreCredit && m.Kind != Domain.Sales.PaymentKind.CustomerAccount
+                && m.Kind != Domain.Sales.PaymentKind.LoyaltyPoints)
             .OrderBy(m => m.SortOrder).ThenBy(m => m.Name)
             .Select(m => new PaymentMethodOption(m.Id, m.Name, m.RequiresReference)).ToListAsync(cancellationToken);
     }

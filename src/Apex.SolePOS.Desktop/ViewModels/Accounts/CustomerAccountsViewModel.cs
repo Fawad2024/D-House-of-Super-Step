@@ -37,6 +37,7 @@ public sealed partial class CustomerAccountsViewModel : AccountsTabViewModel
     private Guid _key = Guid.CreateVersion7();
     private Guid _takeBackKey = Guid.CreateVersion7();
     private bool _loading;
+    private Guid? _wanted;
 
     public CustomerAccountsViewModel(CustomerAccountService customers, CurrentSession session, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
         : base(timeZone, timeProvider)
@@ -169,7 +170,8 @@ public sealed partial class CustomerAccountsViewModel : AccountsTabViewModel
         }
 
         var items = await _customers.GetListAsync(Search);
-        var selected = Selected?.Item.Id;
+        var selected = _wanted ?? Selected?.Item.Id;
+        _wanted = null;
         _loading = true;
         Items.Clear();
         foreach (var item in items)
@@ -208,6 +210,17 @@ public sealed partial class CustomerAccountsViewModel : AccountsTabViewModel
         foreach (var line in statement.Lines)
         {
             Statement.Add(new CustomerStatementRow(line));
+        }
+    }
+
+    /// <summary>Has this customer chosen when the tab is loaded next.</summary>
+    public void ShowCustomer(Guid id, string code)
+    {
+        (Search, AmountText) = (code, string.Empty);
+        _wanted = id;
+        if (CanReceive)
+        {
+            Entry = CustomerEntry.Payment;
         }
     }
 

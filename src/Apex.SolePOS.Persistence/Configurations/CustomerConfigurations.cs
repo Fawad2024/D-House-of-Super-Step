@@ -21,6 +21,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.HasIndex(c => new { c.OrganizationId, c.NormalizedCode }).IsUnique();
         builder.HasIndex(c => c.NormalizedPhone);
         builder.HasIndex(c => c.Name);
+        builder.HasIndex(c => new { c.OrganizationId, c.MembershipNumber }).IsUnique().HasFilter("\"MembershipNumber\" IS NOT NULL");
         builder.HasOne<Organization>().WithMany().HasForeignKey(c => c.OrganizationId);
         builder.HasOne<Account>().WithMany().HasForeignKey(c => c.ReceivableAccountId);
     }
@@ -77,7 +78,24 @@ internal sealed class LoyaltyTransactionConfiguration : IEntityTypeConfiguration
         builder.HasOne<SaleReturn>().WithMany().HasForeignKey(t => t.SaleReturnId);
         builder.HasOne<User>().WithMany().HasForeignKey(t => t.UserId);
         builder.HasIndex(t => new { t.CustomerId, t.OccurredAtUtc });
+
+        // A sale earns and uses points once, and a return takes back and gives back points once.
+        builder.HasIndex(t => new { t.SaleId, t.Type }).IsUnique().HasFilter("\"SaleId\" IS NOT NULL AND \"SaleReturnId\" IS NULL");
+        builder.HasIndex(t => new { t.SaleReturnId, t.Type }).IsUnique().HasFilter("\"SaleReturnId\" IS NOT NULL");
         builder.Check("CK_LoyaltyTransactions_Points", "\"Points\" <> 0");
+        builder.Check("CK_LoyaltyTransactions_Sign",
+            "\"Type\" = 'Adjusted' OR (\"Points\" > 0) = (\"Type\" IN ('Earned', 'GivenBack'))");
+    }
+}
+
+internal sealed class MembershipLevelConfiguration : IEntityTypeConfiguration<MembershipLevel>
+{
+    public void Configure(EntityTypeBuilder<MembershipLevel> builder)
+    {
+        builder.ConfigureNamedMaster("MembershipLevels");
+        builder.Property(l => l.DiscountPercent).HasFourDecimals();
+        builder.Property(l => l.PointsMultiplier).HasFourDecimals();
+        builder.Check("CK_MembershipLevels_Rules", "\"MinimumPoints\" >= 0");
     }
 }
 

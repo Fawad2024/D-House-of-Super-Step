@@ -30,6 +30,7 @@ public enum DocumentType
     CustomerPayment = 30,
     GiftCard = 31,
     CustomerAccount = 32,
+    Loyalty = 33,
     Expense = 40,
     JournalEntry = 41,
     JournalVoucher = 42,

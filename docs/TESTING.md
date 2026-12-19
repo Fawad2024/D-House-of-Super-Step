@@ -22,6 +22,37 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-19 (Prompt 14, customers, loyalty, gift cards and receipt sharing)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **614 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+
+New tests:
+
+- `CustomerTests` (integration, 20 cases): one customer per phone number however it is written; profile and history; points
+  earned, used once, also from two tills at the same moment; returns and exchanges that give points back and never cash;
+  expiry, oldest first and only once; a changed point value posted to the accounts; levels, VIP discount; reminders and
+  receipts only with consent and never claimed as delivered; the encrypted mail password; gift cards used in parts;
+  reports that add up; roles without permission refused.
+- `CustomerRulesTests` (unit): phone numbers for WhatsApp, the message in the link, the loyalty rules, sharing points over
+  returned items, who sees Customers in the menu.
+- `NavigationCatalogTests`: the planned-module example is now Employees.
+
+### Desktop check (Prompt 14)
+
+The real views ran off-screen on a throwaway copy of an older database, which was upgraded on the way (1024, 1280 and 1456
+pixels wide, light and dark theme): a customer registered with an old balance, loyalty rules and two levels set, two sales
+(the second with the member discount, points, and the rest on credit), a return that gave points back, a payment screen, a
+gift card with its history, every report, the settings, and the pages as Manager, Accountant and Cashier. The receipt and
+the statement were saved as PDF and opened again. All checks of the books agreed at the end.
+
+Defects found this way and fixed: the PDF receipt was a metre long; the invoice number under the barcode was cut off, on
+printed receipts too; cut-off columns, and a crowded customer page on small screens.
+
+Not checked: opening WhatsApp, a real mail server, the Windows file chooser, a real printer, and a real PostgreSQL server.
+
 ## Results — 2026-12-19 (Prompt 13, accounting and profit)
 
 | Step | Result |

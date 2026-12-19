@@ -211,6 +211,15 @@ the same database transaction. The number comes from `DocumentSequences` inside 
   most once.
 - `FiscalYears` / `AccountingPeriods`: created by themselves, twelve months each, the first time they are needed.
 
+## Customers and loyalty model
+
+- `Customers`: contact details, phone digits for searching, category, shoe size, credit limit, membership number (unique),
+  consent to messages, last reminder, points left and points ever earned (these decide the level).
+- `MembershipLevels`: name, points needed, discount and points factor. Switched off, never deleted.
+- `LoyaltyTransactions` (append-only): earned, used, expired, corrected, taken back and given back, with the balance after
+  each, the last day of earned points, and the sale or return. Points are used oldest first.
+- `Sales`: the membership discount and its name as printed. Points used are a `SalePayments` row of kind `LoyaltyPoints`.
+
 ## Reading data
 
 - Soft-deleted master data (brands, products, suppliers, customers…) is hidden by a query filter. Posted documents
@@ -272,6 +281,8 @@ dotnet dotnet-ef migrations add <Name> -p src/Apex.SolePOS.Persistence.PostgreSq
 | `ExpensesTriggers` | recreates the locked-row triggers of `Expenses` and adds the append-only triggers of the new tables |
 | `Accounting` | new `AccountVouchers`, `CustomerAccountEntries`, `BankReconciliations` and `BankReconciliationLines`; categories gain "accessories", customer payments the cash entry, supplier ledger entries the entry they reverse; one journal entry per document. At start-up the missing accounts, the financial years, the accounts of the banks and the entries for opening cash and bank balances are added once |
 | `AccountingTriggers` | recreates the triggers of the ledgers that SQLite rebuilt, and adds those of the new tables and the closed-month rule |
+| `CustomersAndLoyalty` | the customer, sale and loyalty columns above and `MembershipLevels`; the way of paying "Loyalty points" and accounts 2320 and 6065 are added at start-up |
+| `CustomersAndLoyaltyTriggers` | recreates the triggers of the tables SQLite rebuilt |
 
 PostgreSQL starts at `InitialCreate`, which creates the same schema and triggers.
 

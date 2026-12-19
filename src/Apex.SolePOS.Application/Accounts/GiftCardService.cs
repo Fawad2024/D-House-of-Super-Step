@@ -26,6 +26,9 @@ public sealed record TopUpGiftCardRequest(Guid IdempotencyKey, Guid CardId, deci
 /// <param name="PayBackMethodId">How the money left on the card is paid back, or null when the shop keeps it (the card expired).</param>
 public sealed record EndGiftCardRequest(Guid IdempotencyKey, Guid CardId, string? Reason, Guid? PayBackMethodId, CashSource? PayBackCash, string? Reference);
 
+/// <param name="Change">Put on the card (+) or used (−).</param>
+public sealed record GiftCardHistoryRow(DateTime AtUtc, string What, decimal Change, decimal BalanceAfter, string? Sale, string? By);
+
 public sealed record GiftCardResult(Guid CardId, string CardNumber, decimal Balance, string JournalNumber);
 
 /// <summary>
@@ -72,6 +75,29 @@ public sealed class GiftCardService(
             Customer = db.Customers.IgnoreQueryFilters().Where(c => c.Id == g.CustomerId).Select(c => c.Name).FirstOrDefault(),
         }).ToListAsync(cancellationToken);
         return [.. rows.Select(g => new GiftCardItem(g.Id, g.CardNumber, g.Balance, g.IssuedOn, g.ExpiresOn, g.Customer, g.Status == GiftCardStatus.Active, g.ExpiresOn < today))];
+    }
+
+    /// <summary>Everything that happened to one card, latest first, with the balance after each.</summary>
+    public async Task<IReadOnlyList<GiftCardHistoryRow>> GetHistoryAsync(Guid cardId, CancellationToken cancellationToken = default)
+    {
+        DemandRead();
+        await using var db = dbFactory.CreateDbContext();
+        var rows = await db.GiftCardTransactions.AsNoTracking().Where(t => t.GiftCardId == cardId).OrderByDescending(t => t.OccurredAtUtc).ThenByDescending(t => t.Id).Take(500)
+            .Select(t => new
+            {
+                Row = t,
+                Sale = db.Sales.Where(s => s.Id == t.SaleId).Select(s => s.Number).FirstOrDefault(),
+                User = db.Users.Where(u => u.Id == t.UserId).Select(u => u.DisplayName).FirstOrDefault(),
+            }).ToListAsync(cancellationToken);
+        return [.. rows.Select(r => new GiftCardHistoryRow(r.Row.OccurredAtUtc, r.Row.Type switch
+        {
+            GiftCardTransactionType.Issue => "Sold",
+            GiftCardTransactionType.TopUp => "Topped up",
+            GiftCardTransactionType.Redeem => "Used for a purchase",
+            GiftCardTransactionType.Refund => "Refunded to the card",
+            GiftCardTransactionType.Expire => "Ended",
+            _ => r.Row.Type.ToString(),
+        }, r.Row.AmountChange, r.Row.BalanceAfter, r.Sale, r.User))];
     }
 
     /// <summary>How the money left on a card can be paid back (petty cash, bank or wallet).</summary>

@@ -35,8 +35,10 @@ public sealed partial class SettingsViewModel : PageViewModel
     private HardwareSettings? _savedHardware;
 
     public SettingsViewModel(BusinessProfileService profileService, SystemSettingsService systemSettings, CurrentSession session,
-        WindowsPrinterCatalog printerCatalog, DeviceTester deviceTester, DialogService dialogs, DisplayTimeZone timeZone, AppPaths paths)
+        WindowsPrinterCatalog printerCatalog, DeviceTester deviceTester, DialogService dialogs, DisplayTimeZone timeZone, AppPaths paths, EmailSettingsViewModel email)
     {
+        ArgumentNullException.ThrowIfNull(email);
+        MailAccount = email;
         _profileService = profileService;
         _systemSettings = systemSettings;
         _printerCatalog = printerCatalog;
@@ -55,7 +57,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     public override string Subtitle => "Business details printed on receipts, the logo, the devices connected to this computer and sign-in options.";
 
     public override bool HasUnsavedChanges => CanEdit &&
-        ((_saved is not null && CurrentDetails() != _saved) || (_savedHardware is not null && CurrentHardware() != _savedHardware) || HasUnsavedSecurity || HasUnsavedTill || HasUnsavedReturns || HasUnsavedCash || HasUnsavedExpenses);
+        ((_saved is not null && CurrentDetails() != _saved) || (_savedHardware is not null && CurrentHardware() != _savedHardware) || HasUnsavedSecurity || HasUnsavedTill || HasUnsavedReturns || HasUnsavedCash || HasUnsavedExpenses || MailAccount.HasUnsavedChanges);
 
     public bool HasUnsavedDetails => CanEdit && _saved is not null && CurrentDetails() != _saved;
     public bool HasUnsavedHardware => CanEdit && _savedHardware is not null && CurrentHardware() != _savedHardware;
@@ -63,6 +65,11 @@ public sealed partial class SettingsViewModel : PageViewModel
     public bool CanEdit { get; }
     public bool IsReadOnly => !CanEdit;
     public string DataFolder => _paths.DataRoot;
+
+    /// <summary>The mail account receipts are sent from.</summary>
+    public EmailSettingsViewModel MailAccount { get; }
+
+    public override void OnNavigatedFrom() => MailAccount.Password = string.Empty;
     public string TimeZoneText => $"Pakistan time ({_timeZone.TimeZone.Id}, UTC{_timeZone.TimeZone.BaseUtcOffset:\\+hh\\:mm})";
     public string DeveloperSupport => $"{ProductInfo.DeveloperName} · WhatsApp {ProductInfo.DeveloperWhatsApp}";
 
@@ -614,6 +621,8 @@ public sealed partial class SettingsViewModel : PageViewModel
         {
             ShowExpenses(await _systemSettings.GetExpenseApprovalLimitAsync());
         }
+
+        await MailAccount.LoadAsync();
     });
 
     [RelayCommand]

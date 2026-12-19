@@ -111,6 +111,28 @@ public sealed class DialogService(ThemeService themes)
         return picked == true ? dialog.FileName : null;
     }
 
+    /// <summary>Asks where to save a PDF. Returns the file path, or null when cancelled.</summary>
+    public string? PickPdfToSave(string title, string suggestedName)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = title,
+            Filter = "PDF file (*.pdf)|*.pdf",
+            FileName = suggestedName,
+            DefaultExt = ".pdf",
+            AddExtension = true,
+            OverwritePrompt = true,
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+        };
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FileName : null;
+    }
+
+    /// <summary>Opens Windows Explorer with the file selected, ready to be dragged into another program.</summary>
+    public static void ShowInFolder(string path) =>
+        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+
     /// <summary>Opens a file (e.g. a saved workbook) with the program Windows uses for it.</summary>
     public static void OpenFile(string path) => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
 

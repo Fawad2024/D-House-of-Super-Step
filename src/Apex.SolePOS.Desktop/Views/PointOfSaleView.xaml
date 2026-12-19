@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:views="clr-namespace:Apex.SolePOS.Desktop.Views"
              xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:PointOfSaleViewModel}"
              PreviewKeyDown="OnPreviewKeyDown">
@@ -238,6 +239,10 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <StackPanel>
                             <TextBlock Style="{StaticResource SectionTitleText}" Text="Current bill" />
                             <StackPanel Orientation="Horizontal">
@@ -254,6 +259,8 @@
                                 <TextBlock Text="{Binding CustomerText}" TextTrimming="CharacterEllipsis" />
                             </Button>
                         </StackPanel>
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource CaptionText}" Text="{Binding CustomerDetail}" ToolTip="{Binding CustomerDetail}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                   Margin="0,4,0,0" Visibility="{Binding CustomerDetail, Converter={StaticResource TextToVisibility}}" />
                     </Grid>
 
                     <Grid Grid.Row="1" Margin="0,8,0,0">
@@ -310,8 +317,12 @@
                                     <TextBlock Text="{Binding LastSale.ChangeText}" FontSize="20" FontWeight="SemiBold" />
                                     <TextBlock Text="{Binding LastSale.Detail}" TextWrapping="Wrap" />
                                 </StackPanel>
-                                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Print receipt (F9)" VerticalAlignment="Center"
-                                        controls:Ui.Glyph="{x:Static controls:Icons.Report}" Command="{Binding PrintLastCommand}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Print receipt (F9)"
+                                            controls:Ui.Glyph="{x:Static controls:Icons.Report}" Command="{Binding PrintLastCommand}" />
+                                    <Button Style="{StaticResource LinkButton}" Content="Share the receipt" ToolTip="Save as PDF, WhatsApp or e-mail" HorizontalAlignment="Center"
+                                            Command="{Binding ShareLastCommand}" />
+                                </StackPanel>
                             </Grid>
                         </Border>
                     </Grid>
@@ -327,6 +338,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <TextBlock Style="{StaticResource TotalLabel}" Text="Subtotal" />
                         <TextBlock Grid.Column="1" Style="{StaticResource TotalValue}" Text="{Binding SubtotalText}" />
@@ -334,17 +346,23 @@
                                    Visibility="{Binding DiscountTotalText, Converter={StaticResource TextToVisibility}}" />
                         <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource TotalValue}" Text="{Binding DiscountTotalText}"
                                    Visibility="{Binding DiscountTotalText, Converter={StaticResource TextToVisibility}}" />
-                        <TextBlock Grid.Row="2" Style="{StaticResource TotalLabel}" Text="Sales tax (included)"
+                        <TextBlock Grid.Row="2" Style="{StaticResource TotalLabel}" Text="{Binding Customer.Benefit.DiscountName, StringFormat=Member discount ({0})}"
+                                   Visibility="{Binding MemberDiscountText, Converter={StaticResource TextToVisibility}}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource TotalValue}" Text="{Binding MemberDiscountText}"
+                                   Visibility="{Binding MemberDiscountText, Converter={StaticResource TextToVisibility}}" />
+                        <TextBlock Grid.Row="3" Style="{StaticResource TotalLabel}" Text="Sales tax (included)"
                                    Visibility="{Binding TaxText, Converter={StaticResource TextToVisibility}}" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource TotalValue}" Text="{Binding TaxText}"
+                        <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource TotalValue}" Text="{Binding TaxText}"
                                    Visibility="{Binding TaxText, Converter={StaticResource TextToVisibility}}" />
-                        <TextBlock Grid.Row="3" Text="Total" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding TotalText}" FontSize="26" FontWeight="Bold" HorizontalAlignment="Right"
+                        <TextBlock Grid.Row="4" Text="Total" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding TotalText}" FontSize="26" FontWeight="Bold" HorizontalAlignment="Right"
                                    Foreground="{DynamicResource Brand.Primary}" />
                     </Grid>
 
                     <!-- Payment -->
                     <StackPanel Grid.Row="3" Margin="0,6,0,0">
+                        <Button Style="{StaticResource LinkButton}" Content="{Binding UsePointsText}" Command="{Binding UsePointsCommand}" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                Visibility="{Binding UsePointsText, Converter={StaticResource TextToVisibility}}" />
                         <ListBox x:Name="MethodsList" Style="{StaticResource TileList}" ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding SelectedMethod}"
                                  AutomationProperties.Name="Paid by" Visibility="{Binding IsSplit, Converter={StaticResource InverseBoolToVisibility}}">
                             <ListBox.ItemContainerStyle>
@@ -496,7 +514,15 @@
                                     <TextBox Text="{Binding NewCustomerLimit, UpdateSourceTrigger=PropertyChanged}" MaxLength="14" controls:Ui.Placeholder="0"
                                              AutomationProperties.Name="Credit limit" />
                                 </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="WhatsApp (if different)" Width="160" Margin="0,0,8,6">
+                                    <TextBox Text="{Binding NewCustomerWhatsApp, UpdateSourceTrigger=PropertyChanged}" MaxLength="30" AutomationProperties.Name="New customer WhatsApp" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Shoe size" Width="90" Margin="0,0,8,6">
+                                    <TextBox Text="{Binding NewCustomerSize, UpdateSourceTrigger=PropertyChanged}" MaxLength="20" AutomationProperties.Name="Shoe size" />
+                                </HeaderedContentControl>
                             </WrapPanel>
+                            <CheckBox Content="Join the membership" IsChecked="{Binding NewCustomerJoins}" Margin="0,0,0,4" />
+                            <CheckBox Content="The customer agrees to receive messages" IsChecked="{Binding NewCustomerAgrees}" />
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
                                 <Button Style="{StaticResource SubtleButton}" Content="Close (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
                                 <Button Style="{StaticResource SecondaryButton}" Content="Walk-in customer" Command="{Binding WalkInCommand}" Margin="0,0,8,0" />
@@ -520,6 +546,10 @@
                         </ListBox>
                     </DockPanel>
                 </Border>
+
+                <!-- Share the receipt -->
+                <views:ShareReceiptPanel x:Name="SharePanel" DataContext="{Binding Share}"
+                                         Visibility="{Binding DataContext.Panel, RelativeSource={RelativeSource AncestorType=Grid}, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Share}" />
 
                 <!-- Discount (F4) -->
                 <Border Style="{StaticResource PanelCard}" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Discount}">
@@ -583,7 +613,7 @@
                         <TextBlock Text="{Binding SplitRemainingText}" FontWeight="SemiBold" Margin="0,4,0,8" />
                         <WrapPanel>
                             <HeaderedContentControl Style="{StaticResource FormField}" Header="Paid by" Width="150" Margin="0,0,8,6">
-                                <ComboBox x:Name="PartMethodBox" ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding PartMethod}" DisplayMemberPath="Name"
+                                <ComboBox x:Name="PartMethodBox" ItemsSource="{Binding PartMethods}" SelectedItem="{Binding PartMethod}" DisplayMemberPath="Name"
                                           AutomationProperties.Name="Paid by" />
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource FormField}" Header="Amount" Width="110" Margin="0,0,8,6">

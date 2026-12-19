@@ -381,6 +381,7 @@ public static class SystemAccounts
     public const string IncomeTaxPayable = "2210";
     public const string GiftCards = "2300";
     public const string ExchangeCredit = "2310";
+    public const string LoyaltyPoints = "2320";
     public const string CustomerAdvances = "2350";
     public const string OtherLiabilities = "2400";
     public const string OwnersCapital = "3000";
@@ -406,6 +407,7 @@ public static class SystemAccounts
     public const string Transportation = "6040";
     public const string Freight = "6050";
     public const string Marketing = "6060";
+    public const string LoyaltyCost = "6065";
     public const string Internet = "6070";
     public const string Packaging = "6080";
     public const string ShoppingBags = "6090";
@@ -450,6 +452,7 @@ public static class SystemAccounts
         new(IncomeTaxPayable, "Income tax payable", AccountType.Liability),
         new(GiftCards, "Gift cards (unused balances)", AccountType.Liability),
         new(ExchangeCredit, "Exchange credit (returned items paying for new ones)", AccountType.Liability),
+        new(LoyaltyPoints, "Loyalty points (value customers can still use)", AccountType.Liability),
         new(CustomerAdvances, "Customer advances (credit in hand)", AccountType.Liability),
         new(OtherLiabilities, "Other liabilities (loans, deposits)", AccountType.Liability),
         new(OwnersCapital, "Owner's capital (cash put in)", AccountType.Equity),
@@ -473,6 +476,7 @@ public static class SystemAccounts
         new(Transportation, "Transportation", AccountType.Expense),
         new(Freight, "Freight (not for goods bought)", AccountType.Expense),
         new(Marketing, "Marketing", AccountType.Expense),
+        new(LoyaltyCost, "Loyalty points given to customers", AccountType.Expense),
         new(Internet, "Internet", AccountType.Expense),
         new(Packaging, "Packaging", AccountType.Expense),
         new(ShoppingBags, "Shopping bags", AccountType.Expense),
@@ -505,6 +509,7 @@ public static class SystemPaymentMethods
     public const string CustomerCredit = "Customer credit";
     public const string GiftCard = "Gift card";
     public const string ExchangeCredit = "Exchange credit";
+    public const string LoyaltyPoints = "Loyalty points";
 
     public sealed record Definition(string Name, Sales.PaymentKind Kind, bool RequiresReference, string AccountCode, int SortOrder, PaymentUse Use);
 
@@ -520,6 +525,7 @@ public static class SystemPaymentMethods
         new(CustomerCredit, Sales.PaymentKind.CustomerAccount, false, SystemAccounts.Customers, 8, PaymentUse.Sales),
         new(GiftCard, Sales.PaymentKind.GiftCard, false, SystemAccounts.GiftCards, 9, PaymentUse.Sales),
         new(Cheque, Sales.PaymentKind.BankTransfer, true, SystemAccounts.Bank, 10, PaymentUse.Purchases),
+        new(LoyaltyPoints, Sales.PaymentKind.LoyaltyPoints, false, SystemAccounts.LoyaltyPoints, 12, PaymentUse.Sales),
 
         // Used only by exchanges (the returned items pay for the new ones); never offered at the till.
         new(ExchangeCredit, Sales.PaymentKind.ExchangeCredit, false, SystemAccounts.ExchangeCredit, 11, PaymentUse.None),

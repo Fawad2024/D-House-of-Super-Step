@@ -1,3 +1,4 @@
+using Apex.SolePOS.Application.Customers;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Domain.Sales;
 
@@ -67,6 +68,9 @@ public sealed record ReturnableSale(
 {
     public bool WithinReturnPeriod => ReturnPeriodNote is null;
     public bool WithinExchangePeriod => ExchangePeriodNote is null;
+
+    /// <summary>The points this sale used and gave, for working out what goes back.</summary>
+    public SalePoints Points { get; init; } = SalePoints.None;
     public bool HasReturnable => Lines.Any(l => l.Returnable > 0);
 }
 
@@ -113,6 +117,13 @@ public sealed record ReturnResult(
     bool AlreadyRecorded)
 {
     public bool IsExchange => NewSaleId is not null;
+
+    /// <summary>Points given back because they had paid for the returned items, and the value they cover.</summary>
+    public int PointsBack { get; init; }
+    public decimal PointsBackValue { get; init; }
+
+    /// <summary>Points the returned items had earned.</summary>
+    public int PointsTakenBack { get; init; }
 }
 
 public sealed record ReturnReceiptLine(string ArticleNumber, string Name, string Item, int Quantity, decimal Amount, string Condition, string? Reason);
@@ -141,6 +152,13 @@ public sealed record ReturnReceiptData(
     bool IsReprint)
 {
     public int Pieces => Lines.Sum(l => l.Quantity);
+
+    public int PointsBack { get; init; }
+    public decimal PointsBackValue { get; init; }
+    public int PointsTakenBack { get; init; }
+
+    /// <summary>The customer's points after the return; null when it moved no points.</summary>
+    public int? PointsBalance { get; init; }
 
     /// <summary>New items less the returned value: positive when the customer paid more.</summary>
     public decimal Difference => NewSale is null ? -RefundPaid : NewSale.Total - Value;

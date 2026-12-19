@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-19 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–13 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit) complete
+Last updated: 2026-12-19 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–14 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty) complete
 
 Legend: ✅ done and tested · 🟡 partly done · ⬜ not started
 
@@ -282,9 +282,7 @@ fictional data).
 ### Known limitations / follow-ups from Prompt 09
 
 - ~~Exchange shortcut~~: done in Prompt 10 (the till's "Return or exchange" button).
-- Gift cards can be redeemed but not yet sold or topped up (Promotions and loyalty); receiving money from a customer
-  against their credit balance comes with the Customers module (phase 9). The balance shown at the till already
-  counts such payments.
+- ~~Selling gift cards and receiving customer payments~~: done in Prompt 13.
 - Cash sessions (opening float, day close) are not required to sell yet; they come with the cash book (phase 10).
 - Digital payments (cards, Easypaisa, JazzCash, Raast) are recorded by hand: there is no verified provider
   integration.
@@ -314,7 +312,7 @@ fictional data).
 - The shop's own return and exchange periods are not set by default: the owner sets them in Settings when decided.
 - Returns of sales made before the shop used this software (no invoice in the system) are not supported; such
   pieces are brought in with a stock adjustment.
-- Gift cards are not offered as a refund method (gift card sales come with Promotions and loyalty).
+- Gift cards are not offered as a refund method (the value goes back as money or customer credit).
 
 ## Prompt 11 — Cash management and cashier shifts ✅
 
@@ -369,7 +367,7 @@ New permissions: `accounts.manage_expenses`, `accounts.owner_money`. Migrations:
 | Figures hidden without permission: the Accounts page needs *View financial reports* and *View profit*; each group of dashboard figures has its own permission | ✅ | `AccountsAccess`, `DashboardService` |
 | Complete chart of accounts; own accounts, renaming, switching off | ✅ | `SystemAccounts`, `ChartOfAccountsService` |
 | Automatic balanced entries for sales, split payments, credit, returns, exchanges, purchases, payments, expenses, stock, owner's money, gift cards | ✅ | ACCOUNTING_RULES §4 |
-| Loyalty adjustments | — | No loyalty programme exists, so nothing is posted |
+| Loyalty adjustments | ✅ | Since Prompt 14: ACCOUNTING_RULES §4, "Loyalty points" |
 | Payment, receipt, contra, journal and opening vouchers; printed voucher; reversal | ✅ | `VoucherService` |
 | Customer payments, balances from before, bad debts, statement, ageing | ✅ | `CustomerAccountService` |
 | Supplier payments can be taken back; cash payments leave the open drawer | ✅ | `SupplierService` |
@@ -390,7 +388,39 @@ No new permission was needed. Migrations: `Accounting` (both providers), `Accoun
 - A supplier paid in cash is taken from the drawer only while a shift is open on that computer; otherwise only the books
   change.
 - The reports cover the whole shop; a filter by branch comes with multi-branch.
-- The Customers page itself (adding and editing customers) is still a later module; customers are added at the till.
+- ~~The Customers page~~: done in Prompt 14.
+
+## Prompt 14 — Customers, loyalty, gift cards and receipt sharing (phase 9 complete) ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| Walk-in customer is the default; quick registration at the till, search by phone (any spelling) or name | ✅ | `PointOfSaleViewModel`, `CustomerEntry`, `PhoneNumbers` |
+| Profile: customer ID, name, mobile, WhatsApp, e-mail, address, shoe size, membership number, category (Regular, VIP, Wholesale, Staff), credit limit, opening balance, notes, agrees to messages | ✅ | Customers page, `CustomerService` |
+| Purchase history, return history, favourite articles and usual size | ✅ | `CustomerService.GetProfileAsync` |
+| Statement (screen, A4 print, PDF), ledger, outstanding balance, credit sale, partial payment, credit limit | ✅ | `CustomerAccountService`, `PurchaseDocuments.Statement` |
+| Payment reminder: WhatsApp opens with the text, only for a customer who agreed and owes money | ✅ | `CustomerService.PrepareReminderAsync` |
+| Points: configurable earning, value, minimum and expiry; used at the till alone or with other ways of paying | ✅ | `LoyaltyService`, `LoyaltyPosting`, `SaleService` |
+| Membership levels with discount and points factor; VIP discount (the better one counts, never both) | ✅ | `MembershipLevel`, `MemberBenefit` |
+| Returned purchases: earned points taken back, used points given back, also with exchanges | ✅ | `ReturnService`, `SalePoints` |
+| Expiry at start-up and by a button, oldest points first; corrections by hand with a reason; history of every change | ✅ | `LoyaltyExpiry`, `LoyaltyTransactions` (append-only) |
+| Gift cards: unique codes, issue, partial use, balance history, liability account 2300, no double use | ✅ | `GiftCardService.GetHistoryAsync`, Gift cards tab |
+| Receipt as PDF, WhatsApp with a prepared message, optional e-mail through the shop's own mail account | ✅ | `PdfFiles`, `ReceiptSharingService`, `SmtpEmailSender` |
+| Nothing is sent without consent or by itself; the screen never says that a WhatsApp message was sent or arrived | ✅ | `ReceiptSharingService.CheckConsent`, `ShareReceiptViewModel` |
+| Reports: customer ledger, outstanding balances, purchases by customer, loyalty summary, loyalty history; Excel | ✅ | `CustomerReportService` |
+
+New permissions: `customers.view`, `customers.manage`, `customers.loyalty`. Migrations: `CustomersAndLoyalty` (both
+providers), `CustomersAndLoyaltyTriggers` (SQLite).
+
+### Known limitations / follow-ups from Prompt 14
+
+- Points are **off** and no level exists until the owner sets them on Customers → Loyalty.
+- WhatsApp cannot attach a file by itself: save the PDF, then attach it in WhatsApp. No WhatsApp Business integration
+  exists, so delivery is never reported.
+- E-mail was tested with a stand-in for the mail server, not with a real one. "Accepted by the mail server" does not mean
+  that it arrived. Servers that only accept a connection encrypted from the start (port 465) are not supported; use 587.
+- The mail password is encrypted for this computer: after moving to another PC it must be typed again.
+- Discounts for members apply to the retail price list, not to wholesale bills.
+- The PDF is a picture of the printed paper, so its text cannot be searched or copied.
 
 ## Roadmap
 
@@ -404,9 +434,9 @@ No new permission was needed. Migrations: `Accounting` (both providers), `Accoun
 | 6. Suppliers & purchasing | Suppliers, purchase orders, goods receipt, purchase returns, supplier ledger and payments, weighted average cost | ✅ Prompt 08 |
 | 7. Point of sale | Fast keyboard-first sale screen, optional barcode scanner, discounts, multiple tenders (cash, card, bank, wallet), hold/recall, idempotent posting, receipt printing (Windows printer, optional ESC/POS), cash sessions / day close | ✅ Prompt 09 (cash sessions / day close in Prompt 11) |
 | 8. Returns & exchanges | Returns against receipts, size/colour exchanges, refunds, reversal postings | ✅ Prompt 10 |
-| 9. Customers | Customer records, credit sales, receivables ledger, payments | 🟡 credit sales (Prompt 09), payments, statements and ageing (Prompt 13) done; the Customers page to do |
+| 9. Customers | Customer records, credit sales, receivables ledger, payments | ✅ Prompt 14 (credit sales in Prompt 09, payments and ageing in Prompt 13) |
 | 10. Expenses & accounting | Chart of accounts, double-entry journal, vouchers, expenses, cash and bank books, reconciliation, closing, statements, profit | ✅ Prompts 11–13 |
-| 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; LiveCharts2 dashboards; PDF (PDFsharp/MigraDoc) and Excel (ClosedXML) export | ⬜ |
+| 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; LiveCharts2 dashboards; PDF and Excel (ClosedXML) export | ⬜ |
 | 12. Data maintenance | In-app restore, backup reminders, data import from Excel (daily automatic backups were done in phase 3; product import/export in Prompt 06) | ⬜ |
 | 13. Licensing (optional) | Offline signed licence file, machine binding | ⬜ |
 | 14. Release hardening | Installer build in CI, code signing, start-up performance, accessibility review | ⬜ |

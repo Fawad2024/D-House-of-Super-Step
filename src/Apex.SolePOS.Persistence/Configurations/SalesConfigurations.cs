@@ -33,6 +33,7 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
         builder.HasOne<Coupon>().WithMany().HasForeignKey(s => s.CouponId);
         builder.HasOne<ManagerApproval>().WithMany().HasForeignKey(s => s.DiscountApprovalId);
         builder.HasIndex(s => new { s.CashierUserId, s.BusinessDate });
+        builder.Check("CK_Sales_MembershipDiscount", "\"MembershipDiscount\" <= \"BillDiscount\" AND (\"MembershipDiscount\" > 0) = (\"MembershipName\" IS NOT NULL)");
         builder.HasLines(s => s.Lines, l => l.SaleId);
         builder.HasLines(s => s.Payments, p => p.SaleId);
     }
@@ -81,7 +82,7 @@ internal sealed class SaleReturnConfiguration : IEntityTypeConfiguration<SaleRet
         builder.HasOne<ManagerApproval>().WithMany().HasForeignKey(r => r.ApprovalId);
         builder.HasIndex(r => r.CustomerId);
         builder.HasIndex(r => new { r.CashierUserId, r.BusinessDate });
-        builder.Check("CK_SaleReturns_Refund", "\"RefundPaid\" + \"ExchangeCredit\" = \"RefundTotal\"");
+        builder.Check("CK_SaleReturns_Refund", "\"RefundPaid\" + \"ExchangeCredit\" + \"PointsBackValue\" = \"RefundTotal\"");
         builder.Check("CK_SaleReturns_Tax", "\"TaxTotal\" <= \"RefundTotal\"");
         builder.HasLines(r => r.Lines, l => l.SaleReturnId);
     }

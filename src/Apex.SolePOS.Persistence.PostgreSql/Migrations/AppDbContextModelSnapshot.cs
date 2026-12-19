@@ -1164,6 +1164,11 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.Property<DateOnly?>("BirthDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1192,6 +1197,19 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("LastReminderAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("MemberSince")
+                        .HasColumnType("date");
+
+                    b.Property<string>("MembershipNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("MessagesAllowedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -1206,12 +1224,26 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<int>("PointsBalance")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PointsEarned")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PreferredSize")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<Guid?>("ReceivableAccountId")
                         .HasColumnType("uuid");
@@ -1226,6 +1258,10 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
+                    b.Property<string>("WhatsAppNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("DeletedAtUtc");
@@ -1236,11 +1272,17 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                     b.HasIndex("ReceivableAccountId");
 
+                    b.HasIndex("OrganizationId", "MembershipNumber")
+                        .IsUnique()
+                        .HasFilter("\"MembershipNumber\" IS NOT NULL");
+
                     b.HasIndex("OrganizationId", "NormalizedCode")
                         .IsUnique();
 
                     b.ToTable("Customers", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Customers_Category", "\"Category\" IN ('Regular', 'Vip', 'Wholesale', 'Staff')");
+
                             t.HasCheckConstraint("CK_Customers_CreditLimit_NotNegative", "\"CreditLimit\" >= 0");
                         });
                 });
@@ -1474,8 +1516,14 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("BalanceAfter")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("ExpiresOn")
+                        .HasColumnType("date");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(200)
@@ -1503,13 +1551,17 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SaleId");
-
-                    b.HasIndex("SaleReturnId");
-
                     b.HasIndex("UserId");
 
                     b.HasIndex("CustomerId", "OccurredAtUtc");
+
+                    b.HasIndex("SaleId", "Type")
+                        .IsUnique()
+                        .HasFilter("\"SaleId\" IS NOT NULL AND \"SaleReturnId\" IS NULL");
+
+                    b.HasIndex("SaleReturnId", "Type")
+                        .IsUnique()
+                        .HasFilter("\"SaleReturnId\" IS NOT NULL");
 
                     b.ToTable("LoyaltyTransactions", null, t =>
                         {
@@ -1519,7 +1571,80 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                             t.HasCheckConstraint("CK_LoyaltyTransactions_Points", "\"Points\" <> 0");
 
-                            t.HasCheckConstraint("CK_LoyaltyTransactions_Type", "\"Type\" IN ('Earned', 'Redeemed', 'Expired', 'Adjusted', 'Reversed')");
+                            t.HasCheckConstraint("CK_LoyaltyTransactions_Sign", "\"Type\" = 'Adjusted' OR (\"Points\" > 0) = (\"Type\" IN ('Earned', 'GivenBack'))");
+
+                            t.HasCheckConstraint("CK_LoyaltyTransactions_Type", "\"Type\" IN ('Earned', 'Redeemed', 'Expired', 'Adjusted', 'Reversed', 'GivenBack')");
+                        });
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Customers.MembershipLevel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("DiscountPercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MinimumPoints")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("PointsMultiplier")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeletedAtUtc");
+
+                    b.HasIndex("OrganizationId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("MembershipLevels", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MembershipLevels_DiscountPercent_NotNegative", "\"DiscountPercent\" >= 0");
+
+                            t.HasCheckConstraint("CK_MembershipLevels_PointsMultiplier_NotNegative", "\"PointsMultiplier\" >= 0");
+
+                            t.HasCheckConstraint("CK_MembershipLevels_Rules", "\"MinimumPoints\" >= 0");
                         });
                 });
 
@@ -2280,9 +2405,7 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                     b.HasIndex("AccountId", "StatementDate");
 
-                    b.ToTable("BankReconciliations", null, t =>
-                        {
-                        });
+                    b.ToTable("BankReconciliations", (string)null);
                 });
 
             modelBuilder.Entity("Apex.SolePOS.Domain.Finance.BankReconciliationLine", b =>
@@ -2953,7 +3076,7 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                             t.HasCheckConstraint("CK_JournalEntries_PostedHasNumber", "\"Status\" = 'Draft' OR (\"Number\" IS NOT NULL AND \"PostedAtUtc\" IS NOT NULL) OR \"Status\" = 'Cancelled'");
 
-                            t.HasCheckConstraint("CK_JournalEntries_SourceDocumentType", "\"SourceDocumentType\" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')");
+                            t.HasCheckConstraint("CK_JournalEntries_SourceDocumentType", "\"SourceDocumentType\" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Loyalty', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')");
 
                             t.HasCheckConstraint("CK_JournalEntries_Status", "\"Status\" IN ('Draft', 'Posted', 'Cancelled')");
 
@@ -3237,7 +3360,7 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                     b.ToTable("PaymentMethods", null, t =>
                         {
-                            t.HasCheckConstraint("CK_PaymentMethods_Kind", "\"Kind\" IN ('Cash', 'Card', 'BankTransfer', 'MobileWallet', 'GiftCard', 'StoreCredit', 'CustomerAccount', 'ExchangeCredit')");
+                            t.HasCheckConstraint("CK_PaymentMethods_Kind", "\"Kind\" IN ('Cash', 'Card', 'BankTransfer', 'MobileWallet', 'GiftCard', 'StoreCredit', 'CustomerAccount', 'ExchangeCredit', 'LoyaltyPoints')");
 
                             t.HasCheckConstraint("CK_PaymentMethods_UsedFor", "\"UsedFor\" IN ('None', 'Sales', 'Purchases', 'Both')");
                         });
@@ -4014,7 +4137,7 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                             t.HasCheckConstraint("CK_InventoryTransactions_QuantityChange", "\"QuantityChange\" <> 0");
 
-                            t.HasCheckConstraint("CK_InventoryTransactions_SourceDocumentType", "\"SourceDocumentType\" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')");
+                            t.HasCheckConstraint("CK_InventoryTransactions_SourceDocumentType", "\"SourceDocumentType\" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Loyalty', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')");
 
                             t.HasCheckConstraint("CK_InventoryTransactions_State", "\"State\" IN ('Good', 'Damaged', 'InTransit')");
 
@@ -4837,7 +4960,7 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                     b.ToTable("DocumentSequences", null, t =>
                         {
-                            t.HasCheckConstraint("CK_DocumentSequences_DocumentType", "\"DocumentType\" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')");
+                            t.HasCheckConstraint("CK_DocumentSequences_DocumentType", "\"DocumentType\" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Loyalty', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')");
 
                             t.HasCheckConstraint("CK_DocumentSequences_NextNumber", "\"NextNumber\" >= 1");
 
@@ -5864,7 +5987,7 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                             t.HasCheckConstraint("CK_SupplierLedgerEntries_Debit_NotNegative", "\"Debit\" >= 0");
 
-                            t.HasCheckConstraint("CK_SupplierLedgerEntries_DocumentType", "\"DocumentType\" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')");
+                            t.HasCheckConstraint("CK_SupplierLedgerEntries_DocumentType", "\"DocumentType\" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Loyalty', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')");
 
                             t.HasCheckConstraint("CK_SupplierLedgerEntries_DueDate", "\"DueDate\" IS NULL OR \"DueDate\" >= \"EntryDate\"");
 
@@ -6536,6 +6659,14 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<decimal>("MembershipDiscount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("MembershipName")
+                        .HasMaxLength(130)
+                        .HasColumnType("character varying(130)");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -6641,6 +6772,10 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                             t.HasCheckConstraint("CK_Sales_GrandTotal_NotNegative", "\"GrandTotal\" >= 0");
 
                             t.HasCheckConstraint("CK_Sales_LineDiscountTotal_NotNegative", "\"LineDiscountTotal\" >= 0");
+
+                            t.HasCheckConstraint("CK_Sales_MembershipDiscount", "\"MembershipDiscount\" <= \"BillDiscount\" AND (\"MembershipDiscount\" > 0) = (\"MembershipName\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Sales_MembershipDiscount_NotNegative", "\"MembershipDiscount\" >= 0");
 
                             t.HasCheckConstraint("CK_Sales_PostedHasNumber", "\"Status\" = 'Draft' OR (\"Number\" IS NOT NULL AND \"PostedAtUtc\" IS NOT NULL) OR \"Status\" = 'Cancelled'");
 
@@ -6795,7 +6930,7 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                             t.HasCheckConstraint("CK_SalePayments_Amount_NotNegative", "\"Amount\" >= 0");
 
-                            t.HasCheckConstraint("CK_SalePayments_Kind", "\"Kind\" IN ('Cash', 'Card', 'BankTransfer', 'MobileWallet', 'GiftCard', 'StoreCredit', 'CustomerAccount', 'ExchangeCredit')");
+                            t.HasCheckConstraint("CK_SalePayments_Kind", "\"Kind\" IN ('Cash', 'Card', 'BankTransfer', 'MobileWallet', 'GiftCard', 'StoreCredit', 'CustomerAccount', 'ExchangeCredit', 'LoyaltyPoints')");
 
                             t.HasCheckConstraint("CK_SalePayments_LineNumber", "\"LineNumber\" >= 1");
                         });
@@ -6847,6 +6982,13 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                     b.Property<Guid>("OriginalSaleId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("PointsBack")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("PointsBackValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<DateTime?>("PostedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -6937,9 +7079,11 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                             t.HasCheckConstraint("CK_SaleReturns_ExchangeCredit_NotNegative", "\"ExchangeCredit\" >= 0");
 
+                            t.HasCheckConstraint("CK_SaleReturns_PointsBackValue_NotNegative", "\"PointsBackValue\" >= 0");
+
                             t.HasCheckConstraint("CK_SaleReturns_PostedHasNumber", "\"Status\" = 'Draft' OR (\"Number\" IS NOT NULL AND \"PostedAtUtc\" IS NOT NULL) OR \"Status\" = 'Cancelled'");
 
-                            t.HasCheckConstraint("CK_SaleReturns_Refund", "\"RefundPaid\" + \"ExchangeCredit\" = \"RefundTotal\"");
+                            t.HasCheckConstraint("CK_SaleReturns_Refund", "\"RefundPaid\" + \"ExchangeCredit\" + \"PointsBackValue\" = \"RefundTotal\"");
 
                             t.HasCheckConstraint("CK_SaleReturns_RefundMethod", "\"RefundMethod\" IN ('Cash', 'OriginalPayment', 'StoreCredit', 'Exchange')");
 
@@ -7406,7 +7550,7 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                             t.HasCheckConstraint("CK_PrintHistories_Copies", "\"Copies\" >= 1");
 
-                            t.HasCheckConstraint("CK_PrintHistories_DocumentType", "\"DocumentType\" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')");
+                            t.HasCheckConstraint("CK_PrintHistories_DocumentType", "\"DocumentType\" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Loyalty', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')");
 
                             t.HasCheckConstraint("CK_PrintHistories_Type", "\"Type\" IN ('Receipt', 'ProductLabel', 'ShelfLabel', 'Invoice', 'Report')");
                         });
@@ -7801,6 +7945,15 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Customers.MembershipLevel", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Apex.SolePOS.Domain.Customers.Promotion", b =>

@@ -3,7 +3,7 @@
 Generated from the EF Core model by `SchemaReferenceTests` (do not edit by hand; see `DATABASE.md` for the rules
 behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change to regenerate this file.
 
-105 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
+106 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
 `×100` for rupee amounts (paisa), `×10000` for unit costs, rates and percentages with four decimals.
 
 ## Contents
@@ -16,7 +16,7 @@ behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change t
 - **Inventory**: [InventoryBalances](#inventorybalances), [InventoryReservations](#inventoryreservations), [InventoryTransactions](#inventorytransactions), [StockAdjustmentLines](#stockadjustmentlines), [StockAdjustments](#stockadjustments), [StockCountLines](#stockcountlines), [StockCounts](#stockcounts), [StockTransferLines](#stocktransferlines), [StockTransfers](#stocktransfers), [Warehouses](#warehouses)
 - **Sales**: [CashCountLines](#cashcountlines), [CashCounts](#cashcounts), [CashMovements](#cashmovements), [CashierShifts](#cashiershifts), [Exchanges](#exchanges), [HeldSales](#heldsales), [SaleLines](#salelines), [SalePayments](#salepayments), [SaleReturnLines](#salereturnlines), [SaleReturns](#salereturns), [Sales](#sales)
 - **Purchasing**: [GoodsReceiptLines](#goodsreceiptlines), [GoodsReceipts](#goodsreceipts), [PurchaseInvoiceLines](#purchaseinvoicelines), [PurchaseInvoiceReceipts](#purchaseinvoicereceipts), [PurchaseInvoices](#purchaseinvoices), [PurchaseOrderClosures](#purchaseorderclosures), [PurchaseOrderLines](#purchaseorderlines), [PurchaseOrders](#purchaseorders), [PurchaseReturnLines](#purchasereturnlines), [PurchaseReturns](#purchasereturns), [SupplierLedgerEntries](#supplierledgerentries), [SupplierPayments](#supplierpayments), [SupplierProductReferences](#supplierproductreferences), [Suppliers](#suppliers)
-- **Customers**: [Coupons](#coupons), [CustomerPayments](#customerpayments), [Customers](#customers), [GiftCardTransactions](#giftcardtransactions), [GiftCards](#giftcards), [LoyaltyTransactions](#loyaltytransactions), [Promotions](#promotions)
+- **Customers**: [Coupons](#coupons), [CustomerPayments](#customerpayments), [Customers](#customers), [GiftCardTransactions](#giftcardtransactions), [GiftCards](#giftcards), [LoyaltyTransactions](#loyaltytransactions), [MembershipLevels](#membershiplevels), [Promotions](#promotions)
 - **Accounting**: [AccountVouchers](#accountvouchers), [AccountingPeriods](#accountingperiods), [Accounts](#accounts), [BankAccounts](#bankaccounts), [BankReconciliationLines](#bankreconciliationlines), [BankReconciliations](#bankreconciliations), [CustomerAccountEntries](#customeraccountentries), [ExpenseAttachments](#expenseattachments), [ExpenseBudgets](#expensebudgets), [ExpenseCategories](#expensecategories), [ExpensePayments](#expensepayments), [Expenses](#expenses), [FiscalYears](#fiscalyears), [JournalEntries](#journalentries), [JournalEntryLines](#journalentrylines), [OpeningBalances](#openingbalances), [OwnerTransactions](#ownertransactions), [PaymentMethods](#paymentmethods), [RecurringExpenses](#recurringexpenses)
 - **Employees**: [Attendances](#attendances), [CommissionRules](#commissionrules), [CommissionTransactions](#commissiontransactions), [Employees](#employees), [SalesTargets](#salestargets)
 - **System**: [BackupHistories](#backuphistories), [IntegrationQueue](#integrationqueue), [Licenses](#licenses), [Notifications](#notifications), [PrintHistories](#printhistories), [PrintTemplates](#printtemplates)
@@ -132,7 +132,7 @@ Indexes:
 
 Checks:
 
-- `CK_DocumentSequences_DocumentType`: `"DocumentType" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')`
+- `CK_DocumentSequences_DocumentType`: `"DocumentType" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Loyalty', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')`
 - `CK_DocumentSequences_NextNumber`: `"NextNumber" >= 1`
 - `CK_DocumentSequences_Padding`: `"Padding" BETWEEN 1 AND 10`
 
@@ -1036,7 +1036,7 @@ Indexes:
 Checks:
 
 - `CK_InventoryTransactions_QuantityChange`: `"QuantityChange" <> 0`
-- `CK_InventoryTransactions_SourceDocumentType`: `"SourceDocumentType" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')`
+- `CK_InventoryTransactions_SourceDocumentType`: `"SourceDocumentType" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Loyalty', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')`
 - `CK_InventoryTransactions_State`: `"State" IN ('Good', 'Damaged', 'InTransit')`
 - `CK_InventoryTransactions_Type`: `"Type" IN ('Opening', 'GoodsReceipt', 'Sale', 'SaleReturn', 'PurchaseReturn', 'AdjustmentIn', 'AdjustmentOut', 'TransferOut', 'TransferIn', 'CountCorrection', 'Damaged', 'DamagedWriteOff', 'DamagedRepaired', 'Missing', 'BranchTransferOut', 'BranchTransferIn')`
 - `CK_InventoryTransactions_UnitCost_NotNegative`: `"UnitCost" >= 0`
@@ -1582,7 +1582,7 @@ Checks:
 
 - `CK_SalePayments_Amount`: `"Amount" > 0`
 - `CK_SalePayments_Amount_NotNegative`: `"Amount" >= 0`
-- `CK_SalePayments_Kind`: `"Kind" IN ('Cash', 'Card', 'BankTransfer', 'MobileWallet', 'GiftCard', 'StoreCredit', 'CustomerAccount', 'ExchangeCredit')`
+- `CK_SalePayments_Kind`: `"Kind" IN ('Cash', 'Card', 'BankTransfer', 'MobileWallet', 'GiftCard', 'StoreCredit', 'CustomerAccount', 'ExchangeCredit', 'LoyaltyPoints')`
 - `CK_SalePayments_LineNumber`: `"LineNumber" >= 1`
 
 Triggers: `TR_SalePayments_ParentLocked_NoDelete`, `TR_SalePayments_ParentLocked_NoInsert`, `TR_SalePayments_ParentLocked_NoUpdate`
@@ -1645,6 +1645,8 @@ Entity `SaleReturn`
 | Notes | character varying(500) | TEXT | yes |  |
 | Number | character varying(30) | TEXT | yes |  |
 | OriginalSaleId | uuid | TEXT |  | FK → Sales (Restrict) |
+| PointsBack | integer | INTEGER |  |  |
+| PointsBackValue | numeric(18,2) | INTEGER |  | ×100 |
 | PostedAtUtc | timestamp with time zone | TEXT | yes |  |
 | PostedByUserId | uuid | TEXT | yes | FK → Users (Restrict) |
 | Reason | character varying(200) | TEXT | yes |  |
@@ -1681,8 +1683,9 @@ Indexes:
 Checks:
 
 - `CK_SaleReturns_ExchangeCredit_NotNegative`: `"ExchangeCredit" >= 0`
+- `CK_SaleReturns_PointsBackValue_NotNegative`: `"PointsBackValue" >= 0`
 - `CK_SaleReturns_PostedHasNumber`: `"Status" = 'Draft' OR ("Number" IS NOT NULL AND "PostedAtUtc" IS NOT NULL) OR "Status" = 'Cancelled'`
-- `CK_SaleReturns_Refund`: `"RefundPaid" + "ExchangeCredit" = "RefundTotal"`
+- `CK_SaleReturns_Refund`: `"RefundPaid" + "ExchangeCredit" + "PointsBackValue" = "RefundTotal"`
 - `CK_SaleReturns_RefundMethod`: `"RefundMethod" IN ('Cash', 'OriginalPayment', 'StoreCredit', 'Exchange')`
 - `CK_SaleReturns_RefundPaid_NotNegative`: `"RefundPaid" >= 0`
 - `CK_SaleReturns_RefundTotal_NotNegative`: `"RefundTotal" >= 0`
@@ -1713,6 +1716,8 @@ Entity `Sale`
 | GrandTotal | numeric(18,2) | INTEGER |  | ×100 |
 | IdempotencyKey | uuid | TEXT |  |  |
 | LineDiscountTotal | numeric(18,2) | INTEGER |  | ×100 |
+| MembershipDiscount | numeric(18,2) | INTEGER |  | ×100 |
+| MembershipName | character varying(130) | TEXT | yes |  |
 | Notes | character varying(500) | TEXT | yes |  |
 | Number | character varying(30) | TEXT | yes |  |
 | PostedAtUtc | timestamp with time zone | TEXT | yes |  |
@@ -1756,6 +1761,8 @@ Checks:
 - `CK_Sales_ChangeGiven_NotNegative`: `"ChangeGiven" >= 0`
 - `CK_Sales_GrandTotal_NotNegative`: `"GrandTotal" >= 0`
 - `CK_Sales_LineDiscountTotal_NotNegative`: `"LineDiscountTotal" >= 0`
+- `CK_Sales_MembershipDiscount`: `"MembershipDiscount" <= "BillDiscount" AND ("MembershipDiscount" > 0) = ("MembershipName" IS NOT NULL)`
+- `CK_Sales_MembershipDiscount_NotNegative`: `"MembershipDiscount" >= 0`
 - `CK_Sales_PostedHasNumber`: `"Status" = 'Draft' OR ("Number" IS NOT NULL AND "PostedAtUtc" IS NOT NULL) OR "Status" = 'Cancelled'`
 - `CK_Sales_PriceLevel`: `"PriceLevel" IN ('Retail', 'Wholesale')`
 - `CK_Sales_Status`: `"Status" IN ('Draft', 'Posted', 'Cancelled')`
@@ -2139,7 +2146,7 @@ Checks:
 - `CK_SupplierLedgerEntries_Amounts`: `"Debit" >= 0 AND "Credit" >= 0 AND (("Debit" > 0 AND "Credit" = 0) OR ("Credit" > 0 AND "Debit" = 0))`
 - `CK_SupplierLedgerEntries_Credit_NotNegative`: `"Credit" >= 0`
 - `CK_SupplierLedgerEntries_Debit_NotNegative`: `"Debit" >= 0`
-- `CK_SupplierLedgerEntries_DocumentType`: `"DocumentType" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')`
+- `CK_SupplierLedgerEntries_DocumentType`: `"DocumentType" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Loyalty', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')`
 - `CK_SupplierLedgerEntries_DueDate`: `"DueDate" IS NULL OR "DueDate" >= "EntryDate"`
 - `CK_SupplierLedgerEntries_Kind`: `"Kind" IN ('OpeningBalance', 'Purchase', 'Payment', 'Return', 'PaymentReversal')`
 
@@ -2363,16 +2370,26 @@ Entity `Customer` · soft-deleted (query filter on `DeletedAtUtc`)
 | Id | uuid | TEXT |  | PK |
 | Address | character varying(300) | TEXT | yes |  |
 | BirthDate | date | TEXT | yes |  |
+| Category | character varying(30) | TEXT |  |  |
 | Code | character varying(20) | TEXT |  |  |
 | CreditLimit | numeric(18,2) | INTEGER |  | ×100 |
 | Email | character varying(150) | TEXT | yes |  |
 | IsActive | boolean | INTEGER |  |  |
+| LastReminderAtUtc | timestamp with time zone | TEXT | yes |  |
+| MemberSince | date | TEXT | yes |  |
+| MembershipNumber | character varying(30) | TEXT | yes |  |
+| MessagesAllowedAtUtc | timestamp with time zone | TEXT | yes |  |
 | Name | character varying(150) | TEXT |  |  |
 | NormalizedCode | character varying(20) | TEXT |  |  |
 | NormalizedPhone | character varying(30) | TEXT | yes |  |
+| Notes | character varying(500) | TEXT | yes |  |
 | OrganizationId | uuid | TEXT |  | FK → Organizations (Restrict) |
 | Phone | character varying(30) | TEXT | yes |  |
+| PointsBalance | integer | INTEGER |  |  |
+| PointsEarned | integer | INTEGER |  |  |
+| PreferredSize | character varying(20) | TEXT | yes |  |
 | ReceivableAccountId | uuid | TEXT | yes | FK → Accounts (Restrict) |
+| WhatsAppNumber | character varying(30) | TEXT | yes |  |
 | CreatedAtUtc | timestamp with time zone | TEXT |  |  |
 | CreatedByUserId | uuid | TEXT | yes |  |
 | DeletedAtUtc | timestamp with time zone | TEXT | yes |  |
@@ -2386,11 +2403,13 @@ Indexes:
 - `IX_Customers_DeletedAtUtc` (DeletedAtUtc)
 - `IX_Customers_Name` (Name)
 - `IX_Customers_NormalizedPhone` (NormalizedPhone)
+- `IX_Customers_OrganizationId_MembershipNumber` (OrganizationId, MembershipNumber) **unique** where `"MembershipNumber" IS NOT NULL`
 - `IX_Customers_OrganizationId_NormalizedCode` (OrganizationId, NormalizedCode) **unique**
 - `IX_Customers_ReceivableAccountId` (ReceivableAccountId)
 
 Checks:
 
+- `CK_Customers_Category`: `"Category" IN ('Regular', 'Vip', 'Wholesale', 'Staff')`
 - `CK_Customers_CreditLimit_NotNegative`: `"CreditLimit" >= 0`
 
 ### GiftCardTransactions
@@ -2459,7 +2478,9 @@ Entity `LoyaltyTransaction` · append-only
 | Column | PostgreSQL | SQLite | Null | Notes |
 |---|---|---|---|---|
 | Id | uuid | TEXT |  | PK |
+| BalanceAfter | integer | INTEGER |  |  |
 | CustomerId | uuid | TEXT |  | FK → Customers (Restrict) |
+| ExpiresOn | date | TEXT | yes |  |
 | Notes | character varying(200) | TEXT | yes |  |
 | OccurredAtUtc | timestamp with time zone | TEXT |  |  |
 | Points | integer | INTEGER |  |  |
@@ -2471,16 +2492,50 @@ Entity `LoyaltyTransaction` · append-only
 Indexes:
 
 - `IX_LoyaltyTransactions_CustomerId_OccurredAtUtc` (CustomerId, OccurredAtUtc)
-- `IX_LoyaltyTransactions_SaleId` (SaleId)
-- `IX_LoyaltyTransactions_SaleReturnId` (SaleReturnId)
+- `IX_LoyaltyTransactions_SaleId_Type` (SaleId, Type) **unique** where `"SaleId" IS NOT NULL AND "SaleReturnId" IS NULL`
+- `IX_LoyaltyTransactions_SaleReturnId_Type` (SaleReturnId, Type) **unique** where `"SaleReturnId" IS NOT NULL`
 - `IX_LoyaltyTransactions_UserId` (UserId)
 
 Checks:
 
 - `CK_LoyaltyTransactions_Points`: `"Points" <> 0`
-- `CK_LoyaltyTransactions_Type`: `"Type" IN ('Earned', 'Redeemed', 'Expired', 'Adjusted', 'Reversed')`
+- `CK_LoyaltyTransactions_Sign`: `"Type" = 'Adjusted' OR ("Points" > 0) = ("Type" IN ('Earned', 'GivenBack'))`
+- `CK_LoyaltyTransactions_Type`: `"Type" IN ('Earned', 'Redeemed', 'Expired', 'Adjusted', 'Reversed', 'GivenBack')`
 
 Triggers: `TR_LoyaltyTransactions_NoDelete`, `TR_LoyaltyTransactions_NoUpdate`
+
+### MembershipLevels
+
+Entity `MembershipLevel` · soft-deleted (query filter on `DeletedAtUtc`)
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| DiscountPercent | numeric(18,4) | INTEGER |  | ×10000 |
+| IsActive | boolean | INTEGER |  |  |
+| MinimumPoints | integer | INTEGER |  |  |
+| Name | character varying(100) | TEXT |  |  |
+| NormalizedName | character varying(100) | TEXT |  |  |
+| OrganizationId | uuid | TEXT |  | FK → Organizations (Restrict) |
+| PointsMultiplier | numeric(18,4) | INTEGER |  | ×10000 |
+| CreatedAtUtc | timestamp with time zone | TEXT |  |  |
+| CreatedByUserId | uuid | TEXT | yes |  |
+| DeletedAtUtc | timestamp with time zone | TEXT | yes |  |
+| DeletedByUserId | uuid | TEXT | yes |  |
+| UpdatedAtUtc | timestamp with time zone | TEXT | yes |  |
+| UpdatedByUserId | uuid | TEXT | yes |  |
+| Version | bigint | INTEGER |  | concurrency token |
+
+Indexes:
+
+- `IX_MembershipLevels_DeletedAtUtc` (DeletedAtUtc)
+- `IX_MembershipLevels_OrganizationId_NormalizedName` (OrganizationId, NormalizedName) **unique**
+
+Checks:
+
+- `CK_MembershipLevels_DiscountPercent_NotNegative`: `"DiscountPercent" >= 0`
+- `CK_MembershipLevels_PointsMultiplier_NotNegative`: `"PointsMultiplier" >= 0`
+- `CK_MembershipLevels_Rules`: `"MinimumPoints" >= 0`
 
 ### Promotions
 
@@ -2981,7 +3036,7 @@ Indexes:
 Checks:
 
 - `CK_JournalEntries_PostedHasNumber`: `"Status" = 'Draft' OR ("Number" IS NOT NULL AND "PostedAtUtc" IS NOT NULL) OR "Status" = 'Cancelled'`
-- `CK_JournalEntries_SourceDocumentType`: `"SourceDocumentType" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')`
+- `CK_JournalEntries_SourceDocumentType`: `"SourceDocumentType" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Loyalty', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')`
 - `CK_JournalEntries_Status`: `"Status" IN ('Draft', 'Posted', 'Cancelled')`
 - `CK_JournalEntries_TotalCredit_NotNegative`: `"TotalCredit" >= 0`
 - `CK_JournalEntries_TotalDebit_NotNegative`: `"TotalDebit" >= 0`
@@ -3119,7 +3174,7 @@ Indexes:
 
 Checks:
 
-- `CK_PaymentMethods_Kind`: `"Kind" IN ('Cash', 'Card', 'BankTransfer', 'MobileWallet', 'GiftCard', 'StoreCredit', 'CustomerAccount', 'ExchangeCredit')`
+- `CK_PaymentMethods_Kind`: `"Kind" IN ('Cash', 'Card', 'BankTransfer', 'MobileWallet', 'GiftCard', 'StoreCredit', 'CustomerAccount', 'ExchangeCredit', 'LoyaltyPoints')`
 - `CK_PaymentMethods_UsedFor`: `"UsedFor" IN ('None', 'Sales', 'Purchases', 'Both')`
 
 ### RecurringExpenses
@@ -3476,7 +3531,7 @@ Indexes:
 Checks:
 
 - `CK_PrintHistories_Copies`: `"Copies" >= 1`
-- `CK_PrintHistories_DocumentType`: `"DocumentType" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')`
+- `CK_PrintHistories_DocumentType`: `"DocumentType" IN ('Sale', 'SaleReturn', 'Exchange', 'StockAdjustment', 'StockTransfer', 'StockCount', 'PurchaseOrder', 'GoodsReceipt', 'PurchaseInvoice', 'PurchaseReturn', 'SupplierPayment', 'CustomerPayment', 'GiftCard', 'CustomerAccount', 'Loyalty', 'Expense', 'JournalEntry', 'JournalVoucher', 'PaymentVoucher', 'ReceiptVoucher', 'ContraVoucher', 'YearClosing', 'CashierShift', 'OpeningBalance')`
 - `CK_PrintHistories_Type`: `"Type" IN ('Receipt', 'ProductLabel', 'ShelfLabel', 'Invoice', 'Report')`
 
 Triggers: `TR_PrintHistories_NoDelete`, `TR_PrintHistories_NoUpdate`

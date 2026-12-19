@@ -19,7 +19,7 @@ public sealed class NavigationCatalogTests
         Assert.Equal(
             [
                 "Dashboard", "Point of Sale", "Sales History", "Returns and Exchanges", "Cash and Shifts", "Products", "Categories and Brands", "Inventory",
-                "Stock Adjustments", "Stock Transfers", "Stock Counts", "Purchases", "Suppliers", "Customers", "Promotions and Loyalty", "Accounts",
+                "Stock Adjustments", "Stock Transfers", "Stock Counts", "Purchases", "Suppliers", "Customers", "Promotions", "Accounts",
                 "Expenses", "Employees", "Reports", "Barcode and Labels", "Users and Permissions", "Audit Logs", "Backup and Restore",
                 "Settings", "Help and Support",
             ],
@@ -49,8 +49,8 @@ public sealed class NavigationCatalogTests
     public void Planned_modules_are_shown_but_cannot_be_opened()
     {
         var visible = NavigationCatalog.VisibleTo(NavigationMode.Advanced, _ => false);
-        Assert.Contains(visible, e => e.Key == ModuleKeys.Customers && !e.IsAvailable);
-        Assert.False(NavigationCatalog.CanOpen(ModuleKeys.Customers, _ => true));
+        Assert.Contains(visible, e => e.Key == ModuleKeys.Employees && !e.IsAvailable);
+        Assert.False(NavigationCatalog.CanOpen(ModuleKeys.Employees, _ => true));
         Assert.False(NavigationCatalog.CanOpen("no-such-module", _ => true));
     }
 

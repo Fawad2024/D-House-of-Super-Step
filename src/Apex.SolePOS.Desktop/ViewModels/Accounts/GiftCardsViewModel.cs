@@ -18,6 +18,13 @@ public sealed record GiftCardRow(GiftCardItem Item)
     public string StateText => !Item.IsActive ? "Ended" : Item.IsExpired ? "Expired" : "In use";
 }
 
+public sealed record GiftCardMoveRow(GiftCardHistoryRow Item, string When)
+{
+    public string ChangeText => (Item.Change < 0 ? "-" : "+") + Amounts.Format(Math.Abs(Item.Change));
+    public string BalanceText => Amounts.Format(Item.BalanceAfter);
+    public string Details => string.Join(" · ", new[] { Item.Sale, Item.By }.Where(t => !string.IsNullOrWhiteSpace(t)));
+}
+
 public enum GiftCardEntry
 {
     Sell = 0,
@@ -31,7 +38,9 @@ public sealed partial class GiftCardsViewModel : AccountsTabViewModel
     private readonly GiftCardService _cards;
     private readonly CustomerAccountService _customers;
     private readonly DialogService _dialogs;
+    private readonly DisplayTimeZone _timeZone;
     private Guid _key = Guid.CreateVersion7();
+    private bool _loading;
 
     public GiftCardsViewModel(GiftCardService cards, CustomerAccountService customers, CurrentSession session, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
         : base(timeZone, timeProvider)
@@ -40,6 +49,7 @@ public sealed partial class GiftCardsViewModel : AccountsTabViewModel
         _cards = cards;
         _customers = customers;
         _dialogs = dialogs;
+        _timeZone = timeZone;
         CanSell = session.HasPermission(Permissions.AccountsReceivePayments);
         CanEnd = session.HasPermission(Permissions.AccountsPostJournal);
         _entry = CanSell ? GiftCardEntry.Sell : GiftCardEntry.End;
@@ -49,6 +59,10 @@ public sealed partial class GiftCardsViewModel : AccountsTabViewModel
     public bool CanEnd { get; }
     public bool ShowsForm => CanSell || CanEnd;
     public ObservableCollection<GiftCardRow> Items { get; } = [];
+
+    /// <summary>Everything that happened to the chosen card, latest first.</summary>
+    public ObservableCollection<GiftCardMoveRow> History { get; } = [];
+
     public ObservableCollection<ReceiptOption> Options { get; } = [];
     public ObservableCollection<ExpensePaymentOption> PayBackOptions { get; } = [];
 
@@ -56,7 +70,7 @@ public sealed partial class GiftCardsViewModel : AccountsTabViewModel
     [ObservableProperty] private string _summary = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CardText), nameof(CanKeepRest), nameof(PaysBack))]
+    [NotifyPropertyChangedFor(nameof(CardText), nameof(CanKeepRest), nameof(PaysBack), nameof(HasCard), nameof(HistoryText))]
     private GiftCardRow? _selected;
 
     [ObservableProperty]
@@ -120,7 +134,33 @@ public sealed partial class GiftCardsViewModel : AccountsTabViewModel
 
     public override bool HasUnsavedChanges => AmountText.Length > 0;
 
-    partial void OnSelectedChanged(GiftCardRow? value) => KeepsRest = false;
+    public bool HasCard => Selected is not null;
+    public string HistoryText => $"History of card {Selected?.Item.CardNumber}";
+
+    partial void OnSelectedChanged(GiftCardRow? value)
+    {
+        KeepsRest = false;
+        if (!_loading)
+        {
+            _ = RunAsync(ReadHistoryAsync, StatusMessage);
+        }
+    }
+
+    private async Task ReadHistoryAsync()
+    {
+        var card = Selected;
+        var rows = card is null ? [] : await _cards.GetHistoryAsync(card.Item.Id);
+        if (Selected != card)
+        {
+            return; // another card was chosen meanwhile
+        }
+
+        History.Clear();
+        foreach (var row in rows)
+        {
+            History.Add(new GiftCardMoveRow(row, _timeZone.Format(row.AtUtc, "dd MMM yyyy hh:mm tt")));
+        }
+    }
 
     protected override async Task ReadAsync()
     {
@@ -152,6 +192,7 @@ public sealed partial class GiftCardsViewModel : AccountsTabViewModel
 
         var items = await _cards.GetListAsync(Search);
         var selected = Selected?.Item.Id;
+        _loading = true;
         Items.Clear();
         foreach (var item in items)
         {
@@ -159,6 +200,8 @@ public sealed partial class GiftCardsViewModel : AccountsTabViewModel
         }
 
         Selected = Items.FirstOrDefault(i => i.Item.Id == selected);
+        _loading = false;
+        await ReadHistoryAsync();
         Summary = $"Owed to card holders: {Amounts.Format(items.Sum(i => i.Balance))}";
     }
 

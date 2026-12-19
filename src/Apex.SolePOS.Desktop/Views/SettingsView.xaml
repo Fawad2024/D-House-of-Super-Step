@@ -206,6 +206,39 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
+
+                <!-- E-mail -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" DataContext="{Binding MailAccount}">
+                    <StackPanel>
+                        <TextBlock Text="E-mail for receipts (optional)" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Text="With the shop's mail account, staff can send a receipt to a customer who asks for it. Nothing is ever sent by itself. Your mail provider tells you these details." />
+                        <controls:MessageBanners />
+                        <WrapPanel IsEnabled="{Binding CanEdit}">
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Mail server" Width="230" Margin="0,0,12,8">
+                                <TextBox Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" controls:Ui.Placeholder="smtp.example.com" AutomationProperties.Name="Mail server" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Port" Width="80" Margin="0,0,12,8">
+                                <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" MaxLength="5" AutomationProperties.Name="Port" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Receipts come from (e-mail)" Width="230" Margin="0,0,12,8">
+                                <TextBox Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Receipts come from" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="User name" Width="230" Margin="0,0,12,8">
+                                <TextBox Text="{Binding User, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Mail user name" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Password" Width="230" Margin="0,0,12,8" controls:Ui.Hint="{Binding PasswordHint}">
+                                <PasswordBox controls:PasswordHelper.Attach="True" controls:PasswordHelper.Password="{Binding Password, Mode=TwoWay}" AutomationProperties.Name="Mail password" />
+                            </HeaderedContentControl>
+                        </WrapPanel>
+                        <WrapPanel Margin="0,4,0,0" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="Save mail account" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}" Margin="0,0,10,0"
+                                    Command="{Binding SaveCommand}" IsEnabled="{Binding HasUnsavedChanges}" />
+                            <Button Content="Stop using e-mail" Style="{StaticResource LinkButton}" Command="{Binding RemoveCommand}"
+                                    Visibility="{Binding IsConfigured, Converter={StaticResource BoolToVisibility}}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
 
             <StackPanel Grid.Row="1" Grid.Column="2">

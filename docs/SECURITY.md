@@ -92,7 +92,7 @@
 
 ## Authorization
 
-- Role-based permissions (`Permissions.cs`): 64 permissions in six categories. Built-in roles Owner,
+- Role-based permissions (`Permissions.cs`): 68 permissions in seven categories. Built-in roles Owner,
   Administrator, Manager, Cashier, Inventory Manager, Purchase Officer, Accountant and Auditor (`SystemRoles.cs`),
   plus custom roles. A user may hold several roles (`UserRoles`); the permissions are the union. The `Permissions`
   table lists every code with its category and name and is synchronised from the code at each start.
@@ -197,6 +197,14 @@
   - a closed month refuses every posting, in the services and with a database trigger. Vouchers, customer entries and
     journal entries cannot be changed or deleted, also not with direct SQL;
   - every voucher, reversal, closing, opening, new account and bank match is in the audit log.
+- **Customers and loyalty**: the Customers page needs "View customers" (`customers.view`: Manager, Accountant, Auditor);
+  changing customers and preparing reminders needs "Manage customers" (`customers.manage`: Manager, Accountant); rules,
+  levels, corrections and expiry of points need "Manage loyalty programme" (`customers.loyalty`: Owner and Administrator).
+  Credit limits and opening balances keep their own permissions. Cashiers register customers and use points at the till but
+  do not open profiles.
+- **Messages to customers**: a receipt is shared only when the customer asked for it, and a reminder is prepared only for a
+  customer who agreed; `ReceiptSharingService` and `CustomerService` check this, not only the screen. The program never
+  sends a WhatsApp message. Each prepared message and each e-mail, sent or failed, is in the audit log.
 - **Receipts** (pictures and PDF up to 2 MB) are stored in the database. A picture is re-encoded before it is stored, and
   a file is opened only as the kind its content shows (JPEG, PNG or PDF), never by the name it came with.
 - **Payment data**: no card number is ever stored — a card reference with 12 or more digits in a row is refused, and
@@ -218,7 +226,8 @@
 
 ## Data protection
 
-- Data stays on the shop PC; no internet connection or cloud service is used.
+- Data stays on the shop PC; no internet connection or cloud service is used. The exceptions are started by a person: opening
+  WhatsApp, and sending a receipt by e-mail when the owner has set up a mail account.
 - The SQLite database is **not encrypted** at rest. Recommended: enable Windows BitLocker on the PC, use separate
   Windows accounts, and keep backups on an encrypted USB drive. (Database encryption, e.g. SQLCipher, can be
   evaluated in a later phase; it adds a native dependency and a key-management problem.)
@@ -242,6 +251,9 @@
 
 ## Secrets
 
+- The password of the shop's mail account is encrypted with Windows DPAPI for this computer before it is stored. It is never
+  shown, logged or audited, must be typed again when the server or user changes, and mail is only sent over an
+  encrypted connection (STARTTLS).
 - No production credentials in source control or configuration files. Future secrets (e.g. PostgreSQL password,
   licence signing keys) go in Windows Credential Manager / DPAPI-protected storage or environment variables on the
   server, never in `appsettings.json` committed to Git.

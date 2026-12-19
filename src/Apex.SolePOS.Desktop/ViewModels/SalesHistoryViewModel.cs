@@ -40,8 +40,9 @@ public sealed partial class SalesHistoryViewModel : PageViewModel
     private readonly DisplayTimeZone _timeZone;
 
     public SalesHistoryViewModel(SaleService sales, BusinessProfileService business, SystemSettingsService settings, SaleReceipts receipts,
-        DisplayTimeZone timeZone, TimeProvider timeProvider, CurrentSession session)
+        ShareReceiptViewModel share, DisplayTimeZone timeZone, TimeProvider timeProvider, CurrentSession session)
     {
+        Share = share;
         _sales = sales;
         _business = business;
         _settings = settings;
@@ -57,6 +58,7 @@ public sealed partial class SalesHistoryViewModel : PageViewModel
     public override string Subtitle => CanViewAll ? "Completed sales and their receipts." : "Your sales of today and their receipts.";
 
     public bool CanViewAll { get; }
+    public ShareReceiptViewModel Share { get; }
 
     [ObservableProperty] private DateTime? _from;
     [ObservableProperty] private DateTime? _to;
@@ -145,9 +147,15 @@ public sealed partial class SalesHistoryViewModel : PageViewModel
             + (receipt.Tax > 0 ? $" · tax included {TillMath.Rs(receipt.Tax)}" : string.Empty)
             + $"\nTotal {TillMath.Rs(receipt.Total)} · paid {TillMath.Rs(receipt.Paid)}"
             + (receipt.Change > 0 ? $" · change {TillMath.Rs(receipt.Change)}" : string.Empty)
-            + (receipt.OnCredit > 0 ? $" · on account {TillMath.Rs(receipt.OnCredit)}" : string.Empty);
+            + (receipt.OnCredit > 0 ? $" · on account {TillMath.Rs(receipt.OnCredit)}" : string.Empty)
+            + (receipt.MembershipDiscount > 0 ? $"\nMember discount {TillMath.Rs(receipt.MembershipDiscount)} ({receipt.MembershipName})" : string.Empty)
+            + (receipt.PointsUsed + receipt.PointsEarned > 0 ? $"\nPoints: {receipt.PointsUsed} used, {receipt.PointsEarned} earned" : string.Empty);
         DetailProfit = details.Cost is { } cost ? $"Cost {TillMath.Rs(cost)} · profit {TillMath.Rs(details.Profit ?? 0)}" : string.Empty;
     }
+
+    /// <summary>PDF, WhatsApp or e-mail.</summary>
+    [RelayCommand]
+    private Task ShareAsync() => Selected is { } row ? Share.OpenAsync(row.Item.Id) : Task.CompletedTask;
 
     /// <summary>Prints the selected sale's receipt again (marked "REPRINT").</summary>
     [RelayCommand]

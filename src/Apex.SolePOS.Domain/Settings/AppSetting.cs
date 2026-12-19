@@ -89,6 +89,32 @@ public static class AppSettingKeys
     /// <summary>"true" once the default expense categories were added (so removed ones are not added again).</summary>
     public const string DefaultExpenseCategoriesApplied = "expenses.default_categories_applied";
 
+    /// <summary>"true" while members earn points and may pay with them.</summary>
+    public const string LoyaltyPointsEnabled = "loyalty.points_enabled";
+
+    /// <summary>The amount a member spends for one point.</summary>
+    public const string LoyaltyRupeesPerPoint = "loyalty.rupees_per_point";
+
+    /// <summary>What one point is worth when it is used.</summary>
+    public const string LoyaltyPointValue = "loyalty.point_value";
+
+    /// <summary>The fewest points that can be used at once.</summary>
+    public const string LoyaltyMinimumRedeem = "loyalty.minimum_redeem";
+
+    /// <summary>Months after which unused points expire; empty = never.</summary>
+    public const string LoyaltyExpiryMonths = "loyalty.expiry_months";
+
+    /// <summary>Discount of VIP customers on every retail bill, in percent.</summary>
+    public const string LoyaltyVipDiscount = "loyalty.vip_discount_percent";
+
+    public const string EmailServer = "email.server";
+    public const string EmailPort = "email.port";
+    public const string EmailUser = "email.user";
+    public const string EmailFrom = "email.from";
+
+    /// <summary>The mail password, encrypted for this computer (never readable text).</summary>
+    public const string EmailSecret = "email.secret";
+
     public const string ReceiptPrinter = "hardware.receipt_printer";
     public const string LabelPrinter = "hardware.label_printer";
     public const string BarcodeScanner = "hardware.barcode_scanner";

@@ -63,7 +63,7 @@ public sealed class CustomerAccountService(
 
     private void DemandRead()
     {
-        if (!userContext.HasPermission(Permissions.AccountsReceivePayments))
+        if (!userContext.HasPermission(Permissions.AccountsReceivePayments) && !userContext.HasPermission(Permissions.CustomersView))
         {
             AccountsAccess.DemandFigures(userContext);
         }
@@ -188,7 +188,6 @@ public sealed class CustomerAccountService(
     public Task<string> SetOpeningBalanceAsync(Guid customerId, decimal amount, DateOnly asOf, Guid idempotencyKey, CancellationToken cancellationToken = default) =>
         EntryAsync(idempotencyKey, AuditActions.CustomerOpeningBalancePosted, async (db, context, accounts, actor, id) =>
         {
-            ExpenseService.CheckAmount(Math.Abs(amount));
             CheckDate(asOf);
             var customer = await CustomerAsync(db, context, customerId, cancellationToken);
             if (await db.CustomerAccountEntries.AnyAsync(e => e.CustomerId == customer.Id && e.Kind == CustomerEntryKind.OpeningBalance, cancellationToken))
@@ -196,13 +195,21 @@ public sealed class CustomerAccountService(
                 throw new AppValidationException($"The opening balance of {customer.Name} was already entered.");
             }
 
-            var description = amount > 0 ? "Owed before the system was used" : "Credit in hand before the system was used";
-            var (customers, equity) = (accounts[SystemAccounts.Customers], accounts[SystemAccounts.OpeningBalanceEquity]);
-            var journal = await InventoryJournal.PostToAccountsAsync(db, context.Branch.Id, asOf, $"Opening balance of {customer.Name}", DocumentType.OpeningBalance, id,
-                [amount > 0 ? (customers, equity, amount) : (equity, customers, -amount)], Now, actor.User.Id, cancellationToken);
-            return (new CustomerAccountEntry(id, context.Branch.Id, customer.Id, CustomerEntryKind.OpeningBalance, asOf, amount, description, null, journal, Now, actor.User.Id,
-                idempotencyKey), $"{customer.Code} {customer.Name}: {Ledger.Rs(amount)} on {asOf:dd MMM yyyy}; journal {journal}.");
+            return await OpeningAsync(db, context, accounts, customer, amount, asOf, id, idempotencyKey, Now, actor.User.Id, cancellationToken);
         }, cancellationToken);
+
+    /// <summary>The opening balance of a customer with its journal, inside the caller's transaction (the caller adds and saves the entry).</summary>
+    internal static async Task<(CustomerAccountEntry Entry, string Details)> OpeningAsync(IAppDbContext db, BranchContext context, Dictionary<string, Guid> accounts,
+        Customer customer, decimal amount, DateOnly asOf, Guid id, Guid idempotencyKey, DateTime now, Guid userId, CancellationToken cancellationToken)
+    {
+        ExpenseService.CheckAmount(Math.Abs(amount));
+        var description = amount > 0 ? "Owed before the system was used" : "Credit in hand before the system was used";
+        var (customers, equity) = (accounts[SystemAccounts.Customers], accounts[SystemAccounts.OpeningBalanceEquity]);
+        var journal = await InventoryJournal.PostToAccountsAsync(db, context.Branch.Id, asOf, $"Opening balance of {customer.Name}", DocumentType.OpeningBalance, id,
+            [amount > 0 ? (customers, equity, amount) : (equity, customers, -amount)], now, userId, cancellationToken);
+        return (new CustomerAccountEntry(id, context.Branch.Id, customer.Id, CustomerEntryKind.OpeningBalance, asOf, amount, description, null, journal, now, userId,
+            idempotencyKey), $"{customer.Code} {customer.Name}: {Ledger.Rs(amount)} on {asOf:dd MMM yyyy}; journal {journal}.");
+    }
 
     /// <summary>Gives up an amount the customer will never pay: it leaves their account and becomes a bad debt expense.</summary>
     public Task<string> WriteOffAsync(Guid customerId, decimal amount, string? reason, Guid idempotencyKey, CancellationToken cancellationToken = default) =>

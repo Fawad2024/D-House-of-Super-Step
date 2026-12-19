@@ -21,6 +21,24 @@ public sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider
     public void Advance(TimeSpan by) => Now += by;
 }
 
+/// <summary>A mail server that keeps what it is given, or refuses it.</summary>
+public sealed class FakeMail : IEmailSender
+{
+    public List<(EmailAccount Account, EmailMessage Message)> Sent { get; } = [];
+    public string? Refuse { get; set; }
+
+    public Task SendAsync(EmailAccount account, EmailMessage message, CancellationToken cancellationToken = default)
+    {
+        if (Refuse is { } reason)
+        {
+            throw new EmailException(reason);
+        }
+
+        Sent.Add((account, message));
+        return Task.CompletedTask;
+    }
+}
+
 /// <summary>
 /// Wires the real application, infrastructure and persistence services against a fresh SQLite database file,
 /// with real migrations, triggers and constraints.
@@ -50,6 +68,9 @@ public sealed class TestHost : IAsyncDisposable
         services.AddSqlitePersistence(DatabaseFile);
         services.AddSingleton<IProductSpreadsheet, Apex.SolePOS.Infrastructure.Spreadsheets.ProductSpreadsheet>();
         services.AddSingleton<IReportExporter, Apex.SolePOS.Infrastructure.Spreadsheets.ReportExporter>();
+        services.AddSingleton<ISecretProtector, WindowsSecretProtector>();
+        services.AddSingleton(Mail);
+        services.AddSingleton<IEmailSender>(Mail);
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
@@ -57,6 +78,9 @@ public sealed class TestHost : IAsyncDisposable
     public string DatabaseFile { get; }
     public ManualTimeProvider Clock { get; }
     public CurrentSession Session { get; }
+
+    /// <summary>Keeps the messages instead of sending them.</summary>
+    public FakeMail Mail { get; } = new();
 
     /// <param name="initialize">False leaves the database file empty (for migration upgrade tests).</param>
     public static async Task<TestHost> CreateAsync(bool initialize = true)

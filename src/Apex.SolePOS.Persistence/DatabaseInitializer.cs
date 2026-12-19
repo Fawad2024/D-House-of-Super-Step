@@ -66,6 +66,7 @@ public sealed class DatabaseInitializer(
             await PostEarlierOpeningBalancesAsync(db, cancellationToken);
             await Application.Accounts.FiscalCalendar.EnsureCoveringAsync(db, organizationId,
                 DateOnly.FromDateTime(displayTimeZone.ToLocal(timeProvider.GetUtcNow().UtcDateTime)), cancellationToken);
+            await ExpirePointsAsync(db, organizationId, cancellationToken);
         }
 
         if (upgradeBackup is not null)
@@ -103,6 +104,31 @@ public sealed class DatabaseInitializer(
             await transaction.RollbackAsync(cancellationToken);
             db.ChangeTracker.Clear();
             logger.LogWarning("The accounts entries of earlier opening balances were not posted: {Reason}", ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Loyalty points that were not used in time are taken off at each start. Another computer doing the same at this
+    /// moment, or a closed accounting month, only postpones it: expired points cannot be used in any case.
+    /// </summary>
+    private async Task ExpirePointsAsync(AppDbContext db, Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var now = timeProvider.GetUtcNow().UtcDateTime;
+            var points = await Application.Customers.LoyaltyExpiry.RunAsync(db, organizationId, DateOnly.FromDateTime(displayTimeZone.ToLocal(now)), now, cancellationToken);
+            if (points > 0)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                logger.LogInformation("{Points} loyalty point(s) expired", points);
+            }
+        }
+        catch (Exception ex) when (ex is Application.Common.AppValidationException or DbUpdateException)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            db.ChangeTracker.Clear();
+            logger.LogWarning(ex, "Expired loyalty points were not taken off now; the next start tries again");
         }
     }
 

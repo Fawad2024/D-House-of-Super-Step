@@ -233,9 +233,11 @@
 
                                             <!-- Refund -->
                                             <StackPanel Visibility="{Binding IsRefund, Converter={StaticResource BoolToVisibility}}">
-                                                <TextBlock Style="{StaticResource StepTitle}" Text="How the money goes back" />
-                                                <ComboBox ItemsSource="{Binding RefundMethods}" SelectedItem="{Binding RefundMethod}" DisplayMemberPath="Name"
-                                                          AutomationProperties.Name="How the money goes back" />
+                                                <StackPanel Visibility="{Binding NeedsRefundMethod, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Style="{StaticResource StepTitle}" Text="How the money goes back" />
+                                                    <ComboBox ItemsSource="{Binding RefundMethods}" SelectedItem="{Binding RefundMethod}" DisplayMemberPath="Name"
+                                                              AutomationProperties.Name="How the money goes back" />
+                                                </StackPanel>
                                                 <HeaderedContentControl Style="{StaticResource FormField}" Header="{Binding RefundReferenceLabel}" Margin="0,8,0,0"
                                                                         Visibility="{Binding NeedsRefundReference, Converter={StaticResource BoolToVisibility}}">
                                                     <TextBox Text="{Binding RefundReference, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Refund reference" />
@@ -354,6 +356,9 @@
                                                 </StackPanel>
                                             </StackPanel>
 
+                                            <Border Style="{StaticResource InfoBanner}" Margin="0,10,0,0" Visibility="{Binding PointsText, Converter={StaticResource TextToVisibility}}">
+                                                <TextBlock Text="{Binding PointsText}" TextWrapping="Wrap" />
+                                            </Border>
                                             <HeaderedContentControl Style="{StaticResource FormField}" Header="Note (optional)" Margin="0,10,0,0">
                                                 <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" AutomationProperties.Name="Note" />
                                             </HeaderedContentControl>

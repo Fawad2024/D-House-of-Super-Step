@@ -221,8 +221,19 @@ public sealed partial class ReturnsViewModel : PageViewModel
 
     [ObservableProperty] private string _refundReference = string.Empty;
 
-    public bool NeedsRefundReference => RefundMethod is { Kind: not (PaymentKind.Cash or PaymentKind.CustomerAccount) };
-    public bool NeedsCreditCustomer => RefundMethod?.Kind == PaymentKind.CustomerAccount && Sale is { Customer: null };
+    /// <summary>What is paid back after the points that had paid for the items are given back.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NeedsRefundMethod), nameof(NeedsRefundReference), nameof(NeedsCreditCustomer))]
+    private decimal _moneyBack;
+
+    /// <summary>What happens to the customer's loyalty points; null when the sale moved none.</summary>
+    [ObservableProperty] private string? _pointsText;
+
+    /// <summary>False when the points cover everything: no money goes back.</summary>
+    public bool NeedsRefundMethod => MoneyBack > 0 || ReturnedValue == 0;
+
+    public bool NeedsRefundReference => (IsExchange || NeedsRefundMethod) && RefundMethod is { Kind: not (PaymentKind.Cash or PaymentKind.CustomerAccount) };
+    public bool NeedsCreditCustomer => NeedsRefundMethod && RefundMethod?.Kind == PaymentKind.CustomerAccount && Sale is { Customer: null };
 
     public string RefundReferenceLabel => RefundMethod switch
     {
@@ -283,10 +294,16 @@ public sealed partial class ReturnsViewModel : PageViewModel
     public string ResultDetail => Result switch
     {
         null => string.Empty,
+        { } r => ResultMoney(r) + (r.PointsBack > 0 ? $"\n{r.PointsBack:#,##0} points given back" : string.Empty) + (r.PointsTakenBack > 0 ? $"\n{r.PointsTakenBack:#,##0} points taken back" : string.Empty),
+    };
+
+    private static string ResultMoney(ReturnResult result) => result switch
+    {
         { IsExchange: true } r => $"{r.Pieces} returned ({TillMath.Rs(r.Value)}) · new sale {r.NewSaleNumber} {TillMath.Rs(r.NewSaleTotal)}"
             + (r.CustomerPaid > 0 ? $"\nCustomer paid {TillMath.Rs(r.CustomerPaid)}" + (r.Change > 0 ? $" · give change {TillMath.Rs(r.Change)}" : string.Empty) : string.Empty)
             + (r.RefundPaid > 0 ? $"\nPay back {TillMath.Rs(r.RefundPaid)} by {r.RefundMethod}" : string.Empty)
             + (r.CustomerPaid == 0 && r.RefundPaid == 0 ? "\nEqual value: no money changes hands." : string.Empty),
+        { RefundPaid: 0 } r => $"{r.Pieces} {(r.Pieces == 1 ? "piece" : "pieces")} back · nothing to pay back",
         { } r => $"{r.Pieces} {(r.Pieces == 1 ? "piece" : "pieces")} back · " + (r.RefundMethod == SystemPaymentMethods.CustomerCredit
             ? $"{TillMath.Rs(r.RefundPaid)} added to the customer's credit"
             : $"pay back {TillMath.Rs(r.RefundPaid)} by {r.RefundMethod}"),
@@ -321,7 +338,7 @@ public sealed partial class ReturnsViewModel : PageViewModel
         Desk = desk;
         OnPropertyChanged(nameof(Reasons));
         Fill(RefundMethods, desk!.RefundMethods);
-        Fill(PaymentMethods, desk.PaymentMethods.Where(m => m.Kind != PaymentKind.GiftCard));
+        Fill(PaymentMethods, desk.PaymentMethods.Where(m => m.Kind is not (PaymentKind.GiftCard or PaymentKind.LoyaltyPoints)));
         RefundMethod = RefundMethods.FirstOrDefault(m => m.Kind == PaymentKind.Cash) ?? RefundMethods.FirstOrDefault();
         PaymentMethod = PaymentMethods.FirstOrDefault(m => m.Kind == PaymentKind.Cash) ?? PaymentMethods.FirstOrDefault();
         IsExchange = !desk.CanReturn;
@@ -570,8 +587,18 @@ public sealed partial class ReturnsViewModel : PageViewModel
         ReturnedValue = Lines.Sum(l => l.Value);
         var pieces = Lines.Sum(l => l.Quantity);
         ReturnedText = pieces == 0 ? "Choose the pieces brought back." : $"{pieces} {(pieces == 1 ? "piece" : "pieces")} back · worth {TillMath.Rs(ReturnedValue)}";
-        var newTotal = Replacements.Sum(r => r.Total);
-        NewItemsText = TillMath.Rs(newTotal);
+        var (pointsBack, pointsValue) = IsExchange ? (0, 0m) : Sale?.Points.Back(ReturnedValue) ?? (0, 0m);
+        var pointsTaken = Sale?.Points.TakenBack(ReturnedValue) ?? 0;
+        MoneyBack = ReturnedValue - pointsValue;
+        PointsText = string.Join("\n", new[]
+        {
+            pointsBack > 0 ? $"{pointsBack:#,##0} points ({TillMath.Rs(pointsValue)}) go back to the customer" + (MoneyBack > 0 ? $", and {TillMath.Rs(MoneyBack)} is paid back." : ". Nothing else is paid back.") : null,
+            pointsTaken > 0 ? $"{pointsTaken:#,##0} points earned with these items are taken back." : null,
+        }.OfType<string>()) is { Length: > 0 } told ? told : null;
+        var items = Replacements.Sum(r => r.Total);
+        var member = Sale?.Customer?.MembershipDiscount(items, SalePriceLevel.Retail) ?? 0m;
+        var newTotal = items - member;
+        NewItemsText = TillMath.Rs(newTotal) + (member > 0 ? $" (after {Sale!.Customer!.Benefit.DiscountName} member discount)" : string.Empty);
         Difference = newTotal - ReturnedValue;
         // How the difference is paid is asked only once the new items are chosen.
         CustomerPays = IsExchange && Replacements.Count > 0 && Difference > 0;
@@ -663,7 +690,7 @@ public sealed partial class ReturnsViewModel : PageViewModel
         }
         else
         {
-            if (RefundMethod is null)
+            if (NeedsRefundMethod && RefundMethod is null)
             {
                 ErrorMessage = "Choose how the money goes back.";
                 return;
@@ -675,7 +702,8 @@ public sealed partial class ReturnsViewModel : PageViewModel
                 return;
             }
 
-            var request = new ReturnRequest(_key, sale.SaleId, lines, RefundMethod.Id, string.IsNullOrWhiteSpace(RefundReference) ? null : RefundReference.Trim(),
+            var request = new ReturnRequest(_key, sale.SaleId, lines, NeedsRefundMethod ? RefundMethod?.Id : null,
+                !NeedsRefundMethod || string.IsNullOrWhiteSpace(RefundReference) ? null : RefundReference.Trim(),
                 NeedsCreditCustomer ? CreditCustomer!.Id : null, notes) { Approval = approval };
             post = async () => result = await _returns.ReturnAsync(request);
         }

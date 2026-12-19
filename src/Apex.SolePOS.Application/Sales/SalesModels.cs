@@ -1,4 +1,6 @@
+using Apex.SolePOS.Application.Customers;
 using Apex.SolePOS.Application.Services;
+using Apex.SolePOS.Domain.Customers;
 using Apex.SolePOS.Domain.Sales;
 
 namespace Apex.SolePOS.Application.Sales;
@@ -19,6 +21,8 @@ public sealed record TillInfo(
     string? ReceiptPrinter,
     bool CashDrawer)
 {
+    /// <summary>The loyalty rules, for showing what points are worth.</summary>
+    public LoyaltySettings Loyalty { get; init; } = LoyaltySettings.Default;
     public bool CanDiscount { get; init; }
     public bool CanApproveDiscounts { get; init; }
     public bool CanHold { get; init; }
@@ -139,9 +143,23 @@ public sealed record TillCustomer(Guid Id, string Code, string Name, string? Pho
 {
     /// <summary>How much more may be bought on credit.</summary>
     public decimal AvailableCredit => Math.Max(CreditLimit - Balance, 0);
+    public string? MembershipNumber { get; init; }
+    public CustomerCategory Category { get; init; }
+
+    /// <summary>Points the customer can use today.</summary>
+    public int Points { get; init; }
+    public MemberBenefit Benefit { get; init; } = MemberBenefit.None;
+
+    /// <summary>The membership discount on a bill, as the service will work it out (none at wholesale prices).</summary>
+    public decimal MembershipDiscount(decimal afterOtherDiscounts, SalePriceLevel level) =>
+        level == SalePriceLevel.Wholesale ? 0m : LoyaltyMath.Discount(afterOtherDiscounts, Benefit.DiscountPercent);
 }
 
-public sealed record NewCustomerRequest(string Name, string? Phone, decimal CreditLimit = 0);
+/// <summary>The quick registration at the till; the rest of the details can be added on the Customers page.</summary>
+/// <param name="JoinMembership">Joins the loyalty programme with a new membership number.</param>
+/// <param name="AllowsMessages">The customer agreed to receive messages.</param>
+public sealed record NewCustomerRequest(string Name, string? Phone, decimal CreditLimit = 0, string? WhatsAppNumber = null, string? PreferredSize = null,
+    bool JoinMembership = false, bool AllowsMessages = false);
 
 /// <summary>The receipt of a sale. <paramref name="IsReprint"/> marks a copy printed again later.</summary>
 public sealed record ReceiptData(
@@ -167,6 +185,15 @@ public sealed record ReceiptData(
     bool IsReprint)
 {
     public int Pieces => Lines.Sum(l => l.Quantity);
+
+    /// <summary>The part of <see cref="BillDiscount"/> given for the membership or VIP category.</summary>
+    public decimal MembershipDiscount { get; init; }
+    public string? MembershipName { get; init; }
+    public int PointsUsed { get; init; }
+    public int PointsEarned { get; init; }
+
+    /// <summary>The customer's points after this sale; null when the sale moved no points.</summary>
+    public int? PointsBalance { get; init; }
 }
 
 public sealed record ReceiptLine(string ArticleNumber, string Name, string Item, int Quantity, decimal UnitPrice, decimal Discount, decimal Total);

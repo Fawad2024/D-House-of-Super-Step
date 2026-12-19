@@ -5,12 +5,13 @@ public static class PermissionCategories
 {
     public const string Dashboard = "Dashboard";
     public const string Sales = "Sales";
+    public const string Customers = "Customers";
     public const string Inventory = "Inventory";
     public const string Purchasing = "Purchasing";
     public const string Accounts = "Accounts";
     public const string Administration = "Administration";
 
-    public static IReadOnlyList<string> All { get; } = [Dashboard, Sales, Inventory, Purchasing, Accounts, Administration];
+    public static IReadOnlyList<string> All { get; } = [Dashboard, Sales, Customers, Inventory, Purchasing, Accounts, Administration];
 }
 
 /// <summary>One permission: its stored code, its group, a short name and an explanation for the permission editor.</summary>
@@ -47,6 +48,11 @@ public static class Permissions
     public const string SalesShift = "sales.shift";
     public const string SalesApproveCash = "sales.approve_cash";
     public const string SalesCashReports = "sales.cash_reports";
+
+    // Customers
+    public const string CustomersView = "customers.view";
+    public const string CustomersManage = "customers.manage";
+    public const string CustomersLoyalty = "customers.loyalty";
 
     // Inventory
     public const string InventoryViewStock = "inventory.view_stock";
@@ -130,6 +136,13 @@ public static class Permissions
             "Put cash in or take it out, petty cash, bank deposits, expenses above the limit and cash differences; close any cashier's shift."),
         new(SalesCashReports, PermissionCategories.Sales, "View cash reports",
             "See every shift, the daily cash collection, payment methods, cashier performance and cash differences."),
+
+        new(CustomersView, PermissionCategories.Customers, "View customers",
+            "Open the Customers page: details, purchases, returns, favourite articles, loyalty points and reports."),
+        new(CustomersManage, PermissionCategories.Customers, "Manage customers",
+            "Change customer details, category and membership, switch customers off, and prepare payment reminders."),
+        new(CustomersLoyalty, PermissionCategories.Customers, "Manage loyalty programme",
+            "Set the rules for points, the VIP discount and membership levels, and correct a customer's points."),
 
         new(InventoryViewStock, PermissionCategories.Inventory, "View stock", "See available quantities by size, colour and location."),
         new(InventoryAddProduct, PermissionCategories.Inventory, "Add product", "Create new articles and variants."),

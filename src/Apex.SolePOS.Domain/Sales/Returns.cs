@@ -91,7 +91,16 @@ public sealed class SaleReturn : PostableDocument
     /// <summary>The part of the value that paid for the new items of an exchange.</summary>
     public decimal ExchangeCredit { get; private set; }
 
-    /// <summary>The part paid back (or put on the customer's account): <see cref="RefundTotal"/> − <see cref="ExchangeCredit"/>.</summary>
+    /// <summary>Loyalty points given back: the share of the points that paid for the returned items.</summary>
+    public int PointsBack { get; private set; }
+
+    /// <summary>What those points had paid for; this part of the value goes back as points, not as money.</summary>
+    public decimal PointsBackValue { get; private set; }
+
+    /// <summary>
+    /// The part paid back (or put on the customer's account): <see cref="RefundTotal"/> − <see cref="ExchangeCredit"/> −
+    /// <see cref="PointsBackValue"/>.
+    /// </summary>
     public decimal RefundPaid { get; private set; }
 
     /// <summary>The manager approval of a refund above the limit or of a return outside the return period.</summary>
@@ -125,8 +134,22 @@ public sealed class SaleReturn : PostableDocument
         _lines.Add(line);
         RefundTotal = _lines.Sum(l => l.RefundAmount);
         TaxTotal = _lines.Sum(l => l.TaxAmount);
-        RefundPaid = RefundTotal - ExchangeCredit;
+        RefundPaid = RefundTotal - ExchangeCredit - PointsBackValue;
         return line;
+    }
+
+    /// <summary>Gives the customer back <paramref name="points"/> that had paid <paramref name="value"/> of the returned items (before <see cref="SetRefund"/>).</summary>
+    public void SetPointsBack(int points, decimal value)
+    {
+        EnsureDraft();
+        if (points < 0 || points == 0 != (value == 0) || value > RefundTotal)
+        {
+            throw new DomainException("The points given back do not match the returned items.");
+        }
+
+        PointsBack = points;
+        PointsBackValue = Check.Amount(value, "Value of the points");
+        RefundPaid = RefundTotal - ExchangeCredit - PointsBackValue;
     }
 
     /// <summary>
@@ -137,13 +160,13 @@ public sealed class SaleReturn : PostableDocument
     {
         EnsureDraft();
         var credit = Check.Amount(exchangeCredit, "Exchange credit");
-        if (credit > RefundTotal)
+        if (credit > RefundTotal - PointsBackValue)
         {
             throw new DomainException("The new items cannot use more than the value of the returned items.");
         }
 
         ExchangeCredit = credit;
-        RefundPaid = RefundTotal - credit;
+        RefundPaid = RefundTotal - credit - PointsBackValue;
         RefundReference = Check.Optional(reference, ReferenceMaxLength, "Reference");
         if (RefundPaid == 0)
         {
@@ -168,7 +191,7 @@ public sealed class SaleReturn : PostableDocument
             throw new DomainException("Choose at least one item to return.");
         }
 
-        if (RefundPaid + ExchangeCredit != RefundTotal || RefundPaid < 0)
+        if (RefundPaid + ExchangeCredit + PointsBackValue != RefundTotal || RefundPaid < 0)
         {
             throw new DomainException("The refund does not match the value of the returned items.");
         }

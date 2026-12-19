@@ -109,8 +109,8 @@ public static class NavigationCatalog
         new(ModuleKeys.StockCounts, "Stock Counts", "Count the shelves and correct the stock", Permissions.InventoryViewStock, true),
         Purchases,
         new(ModuleKeys.Suppliers, "Suppliers", "Supplier details, balances and payments", Permissions.PurchasingView, true),
-        Planned(ModuleKeys.Customers, "Customers", "Customer details and history"),
-        Planned(ModuleKeys.Promotions, "Promotions and Loyalty", "Discounts and loyalty points"),
+        new(ModuleKeys.Customers, "Customers", "Details, history, loyalty points and gift cards", Permissions.CustomersView, true),
+        Planned(ModuleKeys.Promotions, "Promotions", "Discount campaigns and coupons"),
         new(ModuleKeys.Accounts, "Accounts", "Profit, cash, banks, ledgers and closing", Permissions.AccountsViewFinancialReports, true)
         {
             AndPermission = Permissions.AccountsViewProfit,

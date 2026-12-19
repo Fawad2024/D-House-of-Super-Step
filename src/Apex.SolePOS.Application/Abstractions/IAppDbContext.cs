@@ -105,6 +105,7 @@ public interface IAppDbContext : IAsyncDisposable, IDisposable
     // Customers
     DbSet<Customer> Customers { get; }
     DbSet<CustomerPayment> CustomerPayments { get; }
+    DbSet<MembershipLevel> MembershipLevels { get; }
     DbSet<LoyaltyTransaction> LoyaltyTransactions { get; }
     DbSet<Promotion> Promotions { get; }
     DbSet<Coupon> Coupons { get; }

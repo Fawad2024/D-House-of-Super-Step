@@ -128,6 +128,27 @@ use (till, suppliers or both): Cash 1000; Debit card, Credit card, Bank transfer
 - Everything above, the stock movement and the audit entry are one database transaction; nothing is saved when any
   check fails. A completed sale is never changed or deleted (database triggers); corrections are returns (phase 8).
 
+### Loyalty points (implemented in Prompt 14)
+
+Accounts added as reference data: **2320 Loyalty points** (liability: what the points customers can still use are worth)
+and **6065 Loyalty points given** (marketing expense). "Loyalty points" is a way of paying at the till with account 2320.
+
+| Event (`LoyaltyTransactions`) | Debit | Credit |
+|---|---|---|
+| Points earned with a sale | 6065 | 2320 |
+| Points used on a bill | 2320 (a payment of the sale) | 4000 / 4010 with the whole sale |
+| Earned points taken back for returned items | 2320 | 6065 |
+| Used points given back for returned items | 4100 and 2200 with the return | 2320 instead of money |
+| Points expired | 2320 | 6065 |
+| Points corrected by hand | 6065 (added) / 2320 (taken off) | 2320 / 6065 |
+| The owner changes what a point is worth | the difference for all points: 6065 or 2320 | 2320 or 6065 |
+
+- **A membership or VIP discount** is a discount like any other: 4000 receives the total after it. It is spread over the
+  items with the bill discount, so returns give back what was really paid.
+- **Points never become cash.** A return first gives back the points that paid for the items; only the rest is money or
+  customer credit.
+- **Receipts and messages** post nothing.
+
 ### Return and exchange journals (implemented in Prompt 10)
 
 Accounts added as reference data: **2310 Exchange credit** (liability: the value of returned items paying for new
@@ -223,12 +244,12 @@ cost of goods sold and income tax. The built-in accounts below cannot be switche
 | Accounts payable · Accrued expenses | 2000 Suppliers · 2050 Expenses payable |
 | Goods received not invoiced | 2150 |
 | Tax payable | 2200 Sales tax, 2210 Income tax |
-| Gift card liabilities · Customer advances · Other liabilities | 2300 · 2350 · 2310 Exchange credit, 2400 |
+| Gift card liabilities · Loyalty points · Customer advances · Other liabilities | 2300 · 2320 · 2350 · 2310 Exchange credit, 2400 |
 | Owner capital · drawings · Retained earnings | 3000 · 3100 · 3200 (and 3900 Opening balance equity) |
 | Retail sales · Wholesale sales · Sales returns · Other income | 4000 · 4010 · 4100 · 4200 |
 | Footwear / Accessories cost of sales | 5000 / 5010 (and 5100 Purchase price differences) |
 | Inventory losses | 5200 |
-| Rent, salaries, commission, electricity, transportation, marketing, packaging, internet, maintenance, other | 6000–6190, 5300, 5400 |
+| Rent, salaries, commission, electricity, transportation, marketing, packaging, internet, maintenance, other | 6000–6190 (6065 Loyalty points given), 5300, 5400 |
 | Other expenses · Income tax expense | 8000 · 9000 |
 
 ### Accounting journals (implemented in Prompt 13)
@@ -258,7 +279,7 @@ cost of goods sold and income tax. The built-in accounts below cannot be switche
   unpaid expenses, exchange credit). Only the page that keeps the list posts there, so the two always agree.
 - **Corrections** are reversing entries with a reason. Each voucher or payment can be taken back once.
 - **Reconciliation.** Accounts → Closing compares the trial balance, stock, stock on the way, customers, suppliers, gift
-  cards, unpaid expenses and exchanges with the books. A month can only be closed when all of them agree.
+  cards, loyalty points, unpaid expenses and exchanges with the books. A month can only be closed when all of them agree.
 - **Bank reconciliation.** Entries are ticked against the bank's statement; it can be finished only when the ticked total
   equals the statement's balance exactly. Each entry is matched once.
 
@@ -324,7 +345,7 @@ Please confirm each line, or say what should be different. Nothing here has been
 | 10 | Income tax is not calculated. The accountant enters it: 9000 against 2210 | Net profit equals profit before tax until then |
 | 11 | **Depreciation is not calculated.** Fixed assets stay at cost in 1600 until a journal voucher lowers them | Profit is too high until depreciation is entered |
 | 12 | A gift card is owed to its holder when sold and becomes a sale when used. The rest of an expired card becomes other income only when someone ends the card | Local rules on unclaimed balances may differ |
-| 13 | There is no loyalty programme, so no loyalty entry exists | If points are introduced, their value must be a liability |
+| 13 | Loyalty points are an expense (6065) and a liability (2320) at their full value on the day they are earned; points that expire lower the expense | Many points are never used, so the expense is cautious. IFRS 15 would defer part of the sale instead: the accountant decides whether the difference matters |
 | 14 | Opening balances go against 3900. The accountant may move it to 3000 or 3200 with a journal voucher | The balance sheet shows 3900 on its own line until then |
 | 15 | Customers with credit in hand are shown as liabilities, and suppliers paid in advance as assets. This is done on the balance sheet from their accounts; the ledger keeps one account for each | 1200 and 2000 on the trial balance are net figures |
 | 16 | Drawings are never an expense and capital is never income. Closing the year moves profit and drawings to 3200 | Suits a sole owner. A partnership needs capital accounts per partner |

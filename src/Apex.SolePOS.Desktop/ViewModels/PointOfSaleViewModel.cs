@@ -28,6 +28,7 @@ public enum TillPanel
     Resume,
     PriceCheck,
     Approval,
+    Share,
 }
 
 /// <summary>Why the manager-approval panel is open.</summary>
@@ -113,9 +114,15 @@ public sealed record MatchRow(TillMatch Match, ImageSource? Image)
 public sealed record CustomerRow(TillCustomer Customer)
 {
     public string Text => $"{Customer.Name}" + (Customer.Phone is { } phone ? $"  ·  {phone}" : string.Empty) + $"  ·  {Customer.Code}";
-    public string Detail => Customer.CreditLimit > 0
-        ? $"Owes {TillMath.Rs(Customer.Balance)} · may buy {TillMath.Rs(Customer.AvailableCredit)} more on credit"
-        : Customer.Balance > 0 ? $"Owes {TillMath.Rs(Customer.Balance)}" : "No credit";
+    public string Detail => string.Join(" · ", new[]
+    {
+        Customer.Benefit.Level is { } level ? $"{level} member" : Customer.MembershipNumber is not null ? "Member" : null,
+        Customer.Benefit.DiscountName is { } discount ? $"{discount} off" : null,
+        Customer.Points > 0 ? $"{Customer.Points.ToString("#,##0", CultureInfo.InvariantCulture)} points" : null,
+        Customer.CreditLimit > 0
+            ? $"owes {TillMath.Rs(Customer.Balance)}, may buy {TillMath.Rs(Customer.AvailableCredit)} more on credit"
+            : Customer.Balance > 0 ? $"owes {TillMath.Rs(Customer.Balance)}" : "no credit",
+    }.OfType<string>()) is var text ? char.ToUpperInvariant(text[0]) + text[1..] : string.Empty;
 }
 
 /// <summary>The sale just completed (shown until the next item is added).</summary>
@@ -143,9 +150,18 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     private Guid _billKey = Guid.CreateVersion7();
     private Guid? _discardHeldId;
 
-    public PointOfSaleViewModel(SaleService sales, BusinessProfileService business, SaleReceipts receipts, DialogService dialogs, DisplayTimeZone timeZone,
-        ShellNavigator navigator, CurrentSession session)
+    public PointOfSaleViewModel(SaleService sales, BusinessProfileService business, SaleReceipts receipts, ShareReceiptViewModel share, DialogService dialogs,
+        DisplayTimeZone timeZone, ShellNavigator navigator, CurrentSession session)
     {
+        ArgumentNullException.ThrowIfNull(share);
+        Share = share;
+        share.Closed += (_, _) =>
+        {
+            if (Panel == TillPanel.Share)
+            {
+                ClosePanel();
+            }
+        };
         _sales = sales;
         _business = business;
         _receipts = receipts;
@@ -175,6 +191,9 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     public bool CanSeeHistory { get; }
 
     public bool CanOpenReturns { get; }
+
+    /// <summary>The receipt of the sale just completed as a PDF, through WhatsApp or by e-mail.</summary>
+    public ShareReceiptViewModel Share { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CounterText), nameof(Subtitle), nameof(CanDiscount), nameof(CanHold), nameof(CanResume), nameof(CanSetCreditLimit),
@@ -274,6 +293,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
     [ObservableProperty] private string _subtotalText = TillMath.Rs(0);
     [ObservableProperty] private string _discountTotalText = string.Empty;
+    [ObservableProperty] private string _memberDiscountText = string.Empty;
     [ObservableProperty] private string _taxText = string.Empty;
     [ObservableProperty] private string _totalText = TillMath.Rs(0);
     [ObservableProperty] private string _piecesText = "No items yet";
@@ -293,7 +313,11 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
     // ------------------------------------------------------------------ payment
 
+    /// <summary>Ways to pay the whole bill. Points usually pay a part, so they have their own button.</summary>
     public ObservableCollection<TillPaymentMethod> PaymentMethods { get; } = [];
+
+    /// <summary>Ways to pay a part of the bill, points included when the shop uses them.</summary>
+    public ObservableCollection<TillPaymentMethod> PartMethods { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCash), nameof(NeedsReference), nameof(NeedsGiftCard), nameof(ReferenceLabel))]
@@ -327,6 +351,9 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     [ObservableProperty] private string _partGiftCard = string.Empty;
     [ObservableProperty] private string _splitRemainingText = string.Empty;
 
+    /// <summary>"Use 90 points (Rs 180)"; null when the customer has none to use on this bill.</summary>
+    [ObservableProperty] private string? _usePointsText;
+
     // ------------------------------------------------------------------ customers, held bills, price check, approval
 
     [ObservableProperty] private string _customerSearch = string.Empty;
@@ -335,6 +362,10 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     [ObservableProperty] private string _newCustomerName = string.Empty;
     [ObservableProperty] private string _newCustomerPhone = string.Empty;
     [ObservableProperty] private string _newCustomerLimit = string.Empty;
+    [ObservableProperty] private string _newCustomerWhatsApp = string.Empty;
+    [ObservableProperty] private string _newCustomerSize = string.Empty;
+    [ObservableProperty] private bool _newCustomerJoins;
+    [ObservableProperty] private bool _newCustomerAgrees;
 
     [ObservableProperty] private string _holdLabel = string.Empty;
     public ObservableCollection<HeldBillRow> HeldBills { get; } = [];
@@ -361,13 +392,19 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
             Till = info;
             var selected = SelectedMethod?.Id;
             PaymentMethods.Clear();
+            PartMethods.Clear();
             foreach (var method in info!.PaymentMethods)
             {
-                PaymentMethods.Add(method);
+                PartMethods.Add(method);
+                if (method.Kind != PaymentKind.LoyaltyPoints)
+                {
+                    PaymentMethods.Add(method);
+                }
             }
 
             SelectedMethod = PaymentMethods.FirstOrDefault(m => m.Id == selected) ?? PaymentMethods.FirstOrDefault(m => m.Kind == PaymentKind.Cash) ?? PaymentMethods.FirstOrDefault();
-            PartMethod ??= SelectedMethod;
+            PartMethod = PartMethods.FirstOrDefault(m => m.Id == PartMethod?.Id) ?? SelectedMethod;
+            Recalculate();
         }
 
         RequestFocus("article");
@@ -633,15 +670,18 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         var items = ItemsTotal;
         var billDiscount = TillMath.Discount(BillDiscountText, items, out var error);
         BillDiscountError = error;
-        var bill = billDiscount ?? 0m;
+        var typed = billDiscount ?? 0m;
+        var member = Customer?.MembershipDiscount(items - typed, PriceLevel) ?? 0m;
+        var bill = typed + member;
         Total = items - bill;
 
         // Tax inside the price, after each item's share of the bill discount (the receipt has the exact figures).
         var tax = items == 0 ? 0 : Cart.Where(l => l.Article.TaxRatePercent > 0)
             .Sum(l => Money.Round((l.LineTotal - (bill * l.LineTotal / items)) * l.Article.TaxRatePercent / (100 + l.Article.TaxRatePercent)));
-        var discounts = Cart.Sum(l => l.Discount) + bill;
+        var discounts = Cart.Sum(l => l.Discount) + typed;
         SubtotalText = TillMath.Rs(subtotal);
         DiscountTotalText = discounts > 0 ? "-" + TillMath.Rs(discounts) : string.Empty;
+        MemberDiscountText = member > 0 ? "-" + TillMath.Rs(member) : string.Empty;
         TaxText = tax > 0 ? TillMath.Rs(tax) : string.Empty;
         TotalText = TillMath.Rs(Total);
         var pieces = Cart.Sum(l => l.Quantity);
@@ -654,6 +694,54 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
             ? "Type the cash received as a number."
             : Cart.Count > 0 && paid < Total && (IsSplit || IsCash) ? $"{TillMath.Rs(Total - paid)} still to pay." : null;
         SplitRemainingText = IsSplit ? (paid >= Total ? $"Fully paid{(change > 0 ? $" · change {TillMath.Rs(change)}" : string.Empty)}" : $"{TillMath.Rs(Total - paid)} still to pay") : string.Empty;
+        UsePointsText = UsablePoints() is var points and > 0
+            ? $"Use {points.ToString("#,##0", CultureInfo.InvariantCulture)} points ({TillMath.Rs(points * Till!.Loyalty.PointValue)})"
+            : null;
+    }
+
+    partial void OnCustomerChanged(TillCustomer? value)
+    {
+        // Points belong to the customer they were taken from.
+        foreach (var part in PaymentParts.Where(p => p.Method.Kind == PaymentKind.LoyaltyPoints).ToList())
+        {
+            PaymentParts.Remove(part);
+        }
+
+        OnPropertyChanged(nameof(IsSplit));
+        Recalculate();
+    }
+
+    /// <summary>The most points that can pay for what is left of the bill (0 when none can).</summary>
+    private int UsablePoints()
+    {
+        if (Customer is not { Points: > 0 } customer || Till?.Loyalty is not { PointsEnabled: true } rules || rules.PointValue <= 0
+            || PaymentParts.Any(p => p.Method.Kind == PaymentKind.LoyaltyPoints) || PartMethods.All(m => m.Kind != PaymentKind.LoyaltyPoints))
+        {
+            return 0;
+        }
+
+        var points = (int)Math.Min(customer.Points, Math.Floor(Remaining() / rules.PointValue));
+        return points >= rules.MinimumRedeem ? points : 0;
+    }
+
+    /// <summary>Pays as much as possible with the customer's points; the rest is paid as another part.</summary>
+    [RelayCommand]
+    private void UsePoints()
+    {
+        var points = UsablePoints();
+        if (points == 0)
+        {
+            return;
+        }
+
+        PaymentParts.Add(new PaymentPart(PartMethods.First(m => m.Kind == PaymentKind.LoyaltyPoints), points * Till!.Loyalty.PointValue, null, null));
+        OnPropertyChanged(nameof(IsSplit));
+        Recalculate();
+        if (Remaining() > 0)
+        {
+            PartMethod = PaymentMethods.FirstOrDefault(m => m.Kind == PaymentKind.Cash) ?? PaymentMethods.FirstOrDefault();
+            OpenSplit();
+        }
     }
 
     // ------------------------------------------------------------------ customer (F3)
@@ -665,6 +753,10 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         NewCustomerName = string.Empty;
         NewCustomerPhone = string.Empty;
         NewCustomerLimit = string.Empty;
+        NewCustomerWhatsApp = string.Empty;
+        NewCustomerSize = string.Empty;
+        NewCustomerJoins = Till?.Loyalty.PointsEnabled == true;
+        NewCustomerAgrees = false;
         await SearchCustomersAsync();
         RequestFocus("panel");
     }
@@ -716,10 +808,11 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         }
 
         TillCustomer? added = null;
-        if (await RunAsync(async () => added = await _sales.AddCustomerAsync(new NewCustomerRequest(NewCustomerName, NewCustomerPhone, limit.Value))))
+        if (await RunAsync(async () => added = await _sales.AddCustomerAsync(new NewCustomerRequest(NewCustomerName, NewCustomerPhone, limit.Value,
+                NewCustomerWhatsApp, NewCustomerSize, NewCustomerJoins, NewCustomerAgrees))))
         {
             Customer = added;
-            StatusMessage = $"{added!.Name} is registered ({added.Code}).";
+            StatusMessage = $"{added!.Name} is registered ({added.Code}{(added.MembershipNumber is { } member ? $", member {member}" : string.Empty)}).";
             ClosePanel();
         }
     }
@@ -1029,6 +1122,20 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
         _printed.Add(id.Value); // printed (or offered) when it was completed
         await PrintReceiptAsync(id.Value, null);
+    }
+
+    /// <summary>The receipt of the sale just completed as a PDF, through WhatsApp or by e-mail.</summary>
+    [RelayCommand]
+    private Task ShareLastAsync()
+    {
+        if (LastSale is not { } last)
+        {
+            return Task.CompletedTask;
+        }
+
+        Panel = TillPanel.Share;
+        RequestFocus("panel");
+        return Share.OpenAsync(last.SaleId);
     }
 
     private async Task PrintReceiptAsync(Guid saleId, string? number)

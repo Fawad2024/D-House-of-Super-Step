@@ -1,6 +1,7 @@
 using System.Globalization;
 using Apex.SolePOS.Application.Abstractions;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Customers;
 using Apex.SolePOS.Application.Expenses;
 using Apex.SolePOS.Application.Inventory;
 using Apex.SolePOS.Application.Security;
@@ -259,6 +260,9 @@ internal static class AccountsChecks
             Compare("Suppliers", -Net(SystemAccounts.Suppliers), supplierLedger, "The Suppliers account equals what is owed to all suppliers."),
             Compare("Gift cards", -Net(SystemAccounts.GiftCards), await db.GiftCards.IgnoreQueryFilters().SumAsync(g => g.Balance, cancellationToken),
                 "The Gift cards account equals the money on all cards."),
+            Compare("Loyalty points", -Net(SystemAccounts.LoyaltyPoints),
+                await db.Customers.IgnoreQueryFilters().Where(c => c.OrganizationId == organizationId).SumAsync(c => c.PointsBalance, cancellationToken)
+                * (await LoyaltyPosting.ReadAsync(db, cancellationToken)).PointValue, "The Loyalty points account equals the value of all members' points."),
             Compare("Unpaid expenses", -Net(SystemAccounts.ExpensesPayable), unpaid, "Expenses payable equals all unpaid bills."),
             new("Exchanges", Net(SystemAccounts.ExchangeCredit) == 0, Net(SystemAccounts.ExchangeCredit) == 0 ? "Every exchange is settled." : "an exchange is not settled. Call support.",
                 Net(SystemAccounts.ExchangeCredit), 0m),

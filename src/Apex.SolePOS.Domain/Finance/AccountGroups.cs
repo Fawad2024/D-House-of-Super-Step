@@ -90,6 +90,7 @@ public static class ControlAccounts
         [SystemAccounts.ExpensesPayable] = "Unpaid bills are entered and paid on the Expenses page.",
         [SystemAccounts.GoodsReceivedNotBilled] = "This account is settled when the supplier's bill is entered.",
         [SystemAccounts.GiftCards] = "Gift card balances change when a card is sold, used or ends.",
+        [SystemAccounts.LoyaltyPoints] = "The value of loyalty points changes when points are earned, used or expire.",
         [SystemAccounts.ExchangeCredit] = "This account is used only inside an exchange.",
         [SystemAccounts.CustomerAdvances] = "Customers' credit in hand is shown here by itself from the customer accounts.",
     };

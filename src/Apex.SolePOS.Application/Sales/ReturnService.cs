@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Apex.SolePOS.Application.Abstractions;
 using Apex.SolePOS.Application.Catalog;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Customers;
 using Apex.SolePOS.Application.Inventory;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
@@ -80,7 +81,7 @@ public sealed class ReturnService(
             .Select(m => new TillPaymentMethod(m.Id, m.Name, m.Kind, m.RequiresReference))
             .ToListAsync(cancellationToken);
         var refunds = methods.Where(m => IsRefundKind(m.Kind) && (policy.MoneyRefunds || m.Kind == PaymentKind.CustomerAccount)).ToList();
-        var payments = methods.Where(m => m.Kind is not (PaymentKind.StoreCredit or PaymentKind.ExchangeCredit)).ToList();
+        var payments = methods.Where(m => m.Kind is not (PaymentKind.StoreCredit or PaymentKind.ExchangeCredit or PaymentKind.LoyaltyPoints)).ToList();
         var hardware = SystemSettingsService.ReadHardware(await AppSettingsStore.ReadAsync(db,
             [AppSettingKeys.ReceiptPrinter, AppSettingKeys.LabelPrinter, AppSettingKeys.BarcodeScanner, AppSettingKeys.CashDrawer], cancellationToken));
         return new ReturnDesk(policy, refunds, payments, CommonReasons, warehouse.Name,
@@ -194,12 +195,16 @@ public sealed class ReturnService(
 
         var context = await BranchContext.GetAsync(db, tracking: false, cancellationToken);
         var plan = await PlanAsync(db, context, request.SaleId, request.Lines, exchange: false, cancellationToken);
-        if (request.RefundMethodId is null)
+        var rest = plan.Value - plan.PointsBackValue;
+        if (request.RefundMethodId is null && (rest > 0 || plan.PointsBack == 0))
         {
             throw new AppValidationException("Choose how the money is paid back.");
         }
 
-        var refund = await RefundAsync(db, context, plan, plan.Value, request.RefundMethodId, request.RefundReference, request.CustomerId, cancellationToken);
+        // Nothing is left to pay back when points had paid for all of it.
+        var refund = rest == 0 && plan.PointsBack > 0
+            ? null
+            : await RefundAsync(db, context, plan, rest, request.RefundMethodId, request.RefundReference, request.CustomerId, cancellationToken);
         await ShiftService.ShiftForTillAsync(db, (await SaleService.TillAsync(db, context.Branch, cancellationToken)).Counter, cancellationToken);
         var approval = await ApprovalAsync(db, actor, plan, refund, exchange: false, request.Approval, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -221,14 +226,23 @@ public sealed class ReturnService(
         }
 
         AuditTrail.Record(db, now, actor.Session, AuditActions.SaleReturned, nameof(SaleReturn), saleReturn.Id.ToString(),
-            $"{saleReturn.Number} for {plan.Sale.Number}: {Pieces(plan.Pieces)} worth {Rs(plan.Value)}, "
-            + $"{(refund.Method.Kind == PaymentKind.CustomerAccount ? $"put on the account of {refund.Customer!.Name}" : $"paid back by {refund.Method.Name}")}"
+            $"{saleReturn.Number} for {plan.Sale.Number}: {Pieces(plan.Pieces)} worth {Rs(plan.Value)}"
+            + (refund is null ? string.Empty
+                : $", {(plan.PointsBack == 0 ? string.Empty : $"{Rs(refund.Amount)} ")}"
+                  + (refund.Method.Kind == PaymentKind.CustomerAccount ? $"put on the account of {refund.Customer!.Name}" : $"paid back by {refund.Method.Name}"))
+            + (plan.PointsBack == 0 ? string.Empty : $", {LoyaltyPosting.Points(plan.PointsBack)} given back")
+            + (plan.PointsTakenBack == 0 ? string.Empty : $", {LoyaltyPosting.Points(plan.PointsTakenBack)} taken back")
             + Approved(approval) + ".");
         await StockService.SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("{User} posted return {Number} for {Sale} ({Value})", actor.Session.Username, saleReturn.Number, plan.Sale.Number, plan.Value);
-        return new ReturnResult(saleReturn.Id, saleReturn.Number!, plan.Pieces, plan.Value, saleReturn.RefundPaid, refund.Method.Name, 0, null, null, null, 0, 0, 0,
-            AlreadyRecorded: false);
+        return new ReturnResult(saleReturn.Id, saleReturn.Number!, plan.Pieces, plan.Value, saleReturn.RefundPaid, refund?.Method.Name, 0, null, null, null, 0, 0, 0,
+            AlreadyRecorded: false)
+        {
+            PointsBack = plan.PointsBack,
+            PointsBackValue = plan.PointsBackValue,
+            PointsTakenBack = plan.PointsTakenBack,
+        };
     }
 
     /// <summary>
@@ -323,7 +337,10 @@ public sealed class ReturnService(
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("{User} posted exchange {Number} ({Return} → {Sale})", actor.Session.Username, exchange.Number, saleReturn.Number, posted.Number);
         return new ReturnResult(saleReturn.Id, saleReturn.Number!, plan.Pieces, plan.Value, saleReturn.RefundPaid, refund?.Method.Name, credit, posted.Sale.Id,
-            posted.Number, exchange.Number, posted.Sale.GrandTotal, Math.Max(paid, 0), posted.Sale.ChangeGiven, AlreadyRecorded: false);
+            posted.Number, exchange.Number, posted.Sale.GrandTotal, Math.Max(paid, 0), posted.Sale.ChangeGiven, AlreadyRecorded: false)
+        {
+            PointsTakenBack = plan.PointsTakenBack,
+        };
     }
 
     // ------------------------------------------------------------------ receipts and history
@@ -414,6 +431,7 @@ public sealed class ReturnService(
         string How(SaleReturn r) => r.RefundMethod switch
         {
             RefundMethod.Exchange => "Exchange",
+            _ when r.PointsBack > 0 && r.RefundPaid == 0 => "Loyalty points",
             _ when r.RefundPaymentMethodId is { } id && exchanges.ContainsKey(r.Id) => $"Exchange + {methods.GetValueOrDefault(id, "refund")}",
             RefundMethod.StoreCredit => "Customer credit",
             _ => r.RefundPaymentMethodId is { } id ? methods.GetValueOrDefault(id, r.RefundMethod.ToString()) : r.RefundMethod.ToString(),
@@ -471,6 +489,15 @@ public sealed class ReturnService(
     private sealed record ReturnPlan(Sale Sale, Customer? SaleCustomer, ReturnPolicy Policy, Warehouse Warehouse, Warehouse DamagedLocation,
         IReadOnlyList<PlannedLine> Lines, int DaysSinceSale, decimal MoneyRefundable, IReadOnlyDictionary<Guid, int> ReturnedBefore)
     {
+        /// <summary>Used points given back (none in an exchange: there the value pays for the new items).</summary>
+        public int PointsBack { get; init; }
+
+        /// <summary>What those points had paid.</summary>
+        public decimal PointsBackValue { get; init; }
+
+        /// <summary>Points the returned items had earned.</summary>
+        public int PointsTakenBack { get; init; }
+
         public decimal Value => Lines.Sum(l => l.Value);
         public decimal Tax => Lines.Sum(l => l.Tax);
         public int Pieces => Lines.Sum(l => l.Quantity);
@@ -539,8 +566,16 @@ public sealed class ReturnService(
 
         var days = Today.DayNumber - sale.BusinessDate.DayNumber;
         var moneyRefundable = await MoneyRefundableAsync(db, sale, cancellationToken);
+        var total = planned.Sum(p => p.Value);
+        var points = await LoyaltyPosting.OfSaleAsync(db, sale.Id, sale.GrandTotal, returned.Values.Sum(r => r.Amount), Today, cancellationToken);
+        var (back, backValue) = exchange ? (0, 0m) : points.Back(total);
         return new ReturnPlan(sale, customer, policy, warehouse, damaged, planned, days, moneyRefundable,
-            returned.ToDictionary(r => r.Key, r => r.Value.Quantity));
+            returned.ToDictionary(r => r.Key, r => r.Value.Quantity))
+        {
+            PointsBack = back,
+            PointsBackValue = backValue,
+            PointsTakenBack = points.TakenBack(total),
+        };
     }
 
     /// <summary>The way the value goes back, checked against the policy and what was paid in money.</summary>
@@ -597,8 +632,8 @@ public sealed class ReturnService(
         if (amount > plan.MoneyRefundable)
         {
             throw new AppValidationException(plan.MoneyRefundable == 0
-                ? $"Nothing of {plan.Sale.Number} was paid in money (it was on credit or a gift card): put the value on the customer's account."
-                : $"Only {Rs(plan.MoneyRefundable)} of {plan.Sale.Number} can still be paid back in money; the rest was paid on credit or with a gift card. "
+                ? $"Nothing of {plan.Sale.Number} was paid in money (it was on credit, a gift card or points): put the value on the customer's account."
+                : $"Only {Rs(plan.MoneyRefundable)} of {plan.Sale.Number} can still be paid back in money; the rest was paid on credit, with a gift card or with points. "
                   + "Put it on the customer's account.");
         }
 
@@ -679,7 +714,8 @@ public sealed class ReturnService(
                 created.AddLine(line.SaleLine.Id, line.Variant.Id, line.Quantity, line.Value, line.Tax, line.SaleLine.UnitCost, line.Condition, line.Reason, line.WarehouseId);
             }
 
-            created.SetRefund(exchangeCredit, refund?.Kind ?? RefundMethod.Exchange, refund?.Method.Id, refund?.Reference);
+            created.SetPointsBack(plan.PointsBack, plan.PointsBackValue);
+            created.SetRefund(exchangeCredit, refund?.Kind ?? (plan.PointsBack > 0 ? RefundMethod.OriginalPayment : RefundMethod.Exchange), refund?.Method.Id, refund?.Reference);
             created.SetApproval(approval?.Id);
             return created;
         });
@@ -722,6 +758,7 @@ public sealed class ReturnService(
             journalLines.Insert(1, new InventoryJournalLine(SystemAccounts.SalesReturns, refund.AccountCode, saleReturn.RefundPaid));
         }
 
+        journalLines.AddRange(await PointsAsync(db, context, plan, saleReturn, actor.User.Id, now, cancellationToken));
         var customerName = refund?.Customer?.Name ?? plan.SaleCustomer?.Name;
         var journal = await InventoryJournal.PostAsync(db, context.Branch.Id, saleReturn.BusinessDate,
             $"{number}: return of {plan.Sale.Number}" + (customerName is null ? string.Empty : $" by {customerName}"),
@@ -730,6 +767,51 @@ public sealed class ReturnService(
         Guard.Domain(() => saleReturn.Post(number, now, actor.User.Id));
         await db.SaveChangesAsync(cancellationToken);
         return saleReturn;
+    }
+
+    /// <summary>
+    /// Takes back the points the returned items had earned and gives back those that had paid for them. Returns the
+    /// journal lines: the value the points had paid leaves the returns; points are owed at what a point is worth now, and
+    /// a difference is a cost of the loyalty programme.
+    /// </summary>
+    private async Task<List<InventoryJournalLine>> PointsAsync(IAppDbContext db, BranchContext context, ReturnPlan plan, SaleReturn saleReturn, Guid userId, DateTime now,
+        CancellationToken cancellationToken)
+    {
+        if (plan.Sale.CustomerId is not { } customerId || (plan.PointsBack == 0 && plan.PointsTakenBack == 0))
+        {
+            return [];
+        }
+
+        var settings = await LoyaltyPosting.ReadAsync(db, cancellationToken);
+        var customer = await LoyaltyPosting.LockAsync(db, context.Branch.Id, customerId, settings, Today, now.AddMilliseconds(-1), userId, cancellationToken);
+        if (plan.PointsBack > 0)
+        {
+            db.LoyaltyTransactions.Add(Guard.Domain(() => customer.RecordPoints(LoyaltyTransactionType.GivenBack, plan.PointsBack, now.AddMilliseconds(-1),
+                LoyaltyMath.ExpiresOn(Today, settings.ExpiryMonths), plan.Sale.Id, saleReturn.Id, userId, null)));
+        }
+
+        if (plan.PointsTakenBack > 0)
+        {
+            // Before the points of the new sale of an exchange, which is posted at the same moment.
+            db.LoyaltyTransactions.Add(Guard.Domain(() => customer.RecordPoints(LoyaltyTransactionType.Reversed, -plan.PointsTakenBack, now, null,
+                plan.Sale.Id, saleReturn.Id, userId, null)));
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new AppValidationException($"The points of {customer.Name} were changed on another computer at the same moment. Nothing was saved: try again.", ex);
+        }
+
+        return
+        [
+            new(SystemAccounts.SalesReturns, SystemAccounts.LoyaltyPoints, plan.PointsBackValue),
+            new(SystemAccounts.LoyaltyCost, SystemAccounts.LoyaltyPoints, (plan.PointsBack * settings.PointValue) - plan.PointsBackValue),
+            new(SystemAccounts.LoyaltyPoints, SystemAccounts.LoyaltyCost, plan.PointsTakenBack * settings.PointValue),
+        ];
     }
 
     // ------------------------------------------------------------------ helpers
@@ -822,19 +904,14 @@ public sealed class ReturnService(
     }
 
     /// <summary>
-    /// What may still be paid back in money: what the customer paid in money (cash after change, card, transfer,
-    /// wallet, earlier exchange credit) less money already paid back. Credit and gift card parts go back to the
-    /// customer's account.
-    /// </summary>
-    /// <summary>
     /// The most that may go back as money for <paramref name="sale"/>: what was paid in money (exchange credit counts,
-    /// customer account and gift cards do not) less change and earlier money refunds, and never more than the money
+    /// customer account, gift cards and points do not) less change and earlier money refunds, and never more than the money
     /// left in its exchange chain (the first sale and every sale made by exchanging its items). So items taken in an
     /// exchange can be refunded in money only as far as money was really paid for them, however often they were exchanged.
     /// </summary>
     private static async Task<decimal> MoneyRefundableAsync(IAppDbContext db, Sale sale, CancellationToken cancellationToken)
     {
-        var own = sale.Payments.Where(p => p.Kind is not (PaymentKind.CustomerAccount or PaymentKind.GiftCard)).Sum(p => p.Amount) - sale.ChangeGiven
+        var own = sale.Payments.Where(p => p.Kind is not (PaymentKind.CustomerAccount or PaymentKind.GiftCard or PaymentKind.LoyaltyPoints)).Sum(p => p.Amount) - sale.ChangeGiven
                   - await MoneyRefundedAsync(db, [sale.Id], cancellationToken);
         if (!sale.Payments.Any(p => p.Kind == PaymentKind.ExchangeCredit)
             && !await db.SaleReturns.AnyAsync(r => r.OriginalSaleId == sale.Id && db.Exchanges.Any(e => e.SaleReturnId == r.Id), cancellationToken))
@@ -845,7 +922,7 @@ public sealed class ReturnService(
         var family = await ExchangeFamilyAsync(db, sale.Id, cancellationToken);
         var payments = await db.SalePayments.AsNoTracking().Where(p => family.Contains(p.SaleId)).Select(p => new { p.Kind, p.Amount }).ToListAsync(cancellationToken);
         var change = (await db.Sales.AsNoTracking().Where(s => family.Contains(s.Id)).Select(s => s.ChangeGiven).ToListAsync(cancellationToken)).Sum();
-        var familyMoney = payments.Where(p => p.Kind is not (PaymentKind.CustomerAccount or PaymentKind.GiftCard or PaymentKind.ExchangeCredit)).Sum(p => p.Amount)
+        var familyMoney = payments.Where(p => p.Kind is not (PaymentKind.CustomerAccount or PaymentKind.GiftCard or PaymentKind.ExchangeCredit or PaymentKind.LoyaltyPoints)).Sum(p => p.Amount)
                           - change - await MoneyRefundedAsync(db, family, cancellationToken);
         return Math.Max(Math.Min(own, familyMoney), 0);
     }
@@ -917,18 +994,17 @@ public sealed class ReturnService(
             : null;
         return new ReturnableSale(sale.Id, sale.Number!, sale.PostedAtUtc!.Value, cashier ?? string.Empty, customer, sale.GrandTotal, payments, lines,
             [.. earlier.Select(r => new EarlierReturn(r.Id, r.Number!, r.PostedAtUtc!.Value, r.Lines.Sum(l => l.Quantity), r.RefundTotal,
-                exchanged.Contains(r.Id) ? "Exchange" : r.RefundMethod == RefundMethod.StoreCredit ? "Customer credit" : "Refund"))],
-            days, await MoneyRefundableAsync(db, sale, cancellationToken), Note(policy.ReturnDays, "returns"), Note(policy.ExchangeDays, "exchanges"));
+                exchanged.Contains(r.Id) ? "Exchange" : r is { PointsBack: > 0, RefundPaid: 0m } ? "Loyalty points" : r.RefundMethod == RefundMethod.StoreCredit ? "Customer credit" : "Refund"))],
+            days, await MoneyRefundableAsync(db, sale, cancellationToken), Note(policy.ReturnDays, "returns"), Note(policy.ExchangeDays, "exchanges"))
+        {
+            Points = await LoyaltyPosting.OfSaleAsync(db, sale.Id, sale.GrandTotal, returned.Values.Sum(r => r.Amount), Today, cancellationToken),
+        };
     }
 
-    private static async Task<TillCustomer?> CustomerAsync(IAppDbContext db, Guid customerId, CancellationToken cancellationToken)
-    {
-        var customer = await db.Customers.AsNoTracking().IgnoreQueryFilters().SingleOrDefaultAsync(c => c.Id == customerId, cancellationToken);
-        return customer is null
-            ? null
-            : new TillCustomer(customer.Id, customer.Code, customer.Name, customer.Phone, customer.CreditLimit,
-                await SaleService.CustomerBalanceAsync(db, customer.Id, cancellationToken));
-    }
+    private async Task<TillCustomer?> CustomerAsync(IAppDbContext db, Guid customerId, CancellationToken cancellationToken) =>
+        await db.Customers.AsNoTracking().IgnoreQueryFilters().SingleOrDefaultAsync(c => c.Id == customerId, cancellationToken) is { } customer
+            ? (await SaleService.TillCustomersAsync(db, [customer], Today, cancellationToken))[0]
+            : null;
 
     private static async Task<ReturnReceiptData> ReceiptAsync(IAppDbContext db, SaleReturn saleReturn, bool isReprint, CancellationToken cancellationToken)
     {
@@ -958,10 +1034,17 @@ public sealed class ReturnService(
             return new ReturnReceiptLine(variant?.ArticleNumber ?? string.Empty, variant?.ProductName ?? string.Empty, variant?.Label ?? string.Empty, l.Quantity,
                 l.RefundAmount, ConditionText(l.Condition), l.Reason);
         }).ToList();
+        var points = await db.LoyaltyTransactions.AsNoTracking().Where(p => p.SaleReturnId == saleReturn.Id).ToListAsync(cancellationToken);
         return new ReturnReceiptData(saleReturn.Id, saleReturn.Number!, sale.Number!, sale.PostedAtUtc!.Value, saleReturn.PostedAtUtc!.Value, cashier ?? string.Empty,
             customer?.Name, customer?.Phone, lines, saleReturn.RefundTotal, saleReturn.TaxTotal, saleReturn.ExchangeCredit, saleReturn.RefundPaid,
             saleReturn.RefundMethod == RefundMethod.StoreCredit ? "Customer account" : method, saleReturn.RefundReference, approvedBy, saleReturn.Reason,
-            exchange?.Number, newSale, isReprint);
+            exchange?.Number, newSale, isReprint)
+        {
+            PointsBack = saleReturn.PointsBack,
+            PointsBackValue = saleReturn.PointsBackValue,
+            PointsTakenBack = -points.Where(p => p.Type == LoyaltyTransactionType.Reversed).Sum(p => p.Points),
+            PointsBalance = points.Count == 0 ? null : points.OrderBy(p => p.OccurredAtUtc).Last().BalanceAfter,
+        };
     }
 
     private static async Task<ReturnResult?> ExistingAsync(IAppDbContext db, Guid key, CancellationToken cancellationToken)
@@ -981,7 +1064,13 @@ public sealed class ReturnService(
             .FirstOrDefaultAsync(cancellationToken);
         return new ReturnResult(saleReturn.Id, saleReturn.Number!, saleReturn.Lines.Sum(l => l.Quantity), saleReturn.RefundTotal, saleReturn.RefundPaid, method,
             saleReturn.ExchangeCredit, exchange?.Sale.Id, exchange?.Sale.Number, exchange?.Number, exchange?.Sale.GrandTotal ?? 0,
-            exchange is null ? 0 : Math.Max(exchange.Sale.AmountPaid - exchange.Sale.ChangeGiven - saleReturn.ExchangeCredit, 0), exchange?.Sale.ChangeGiven ?? 0, AlreadyRecorded: true);
+            exchange is null ? 0 : Math.Max(exchange.Sale.AmountPaid - exchange.Sale.ChangeGiven - saleReturn.ExchangeCredit, 0), exchange?.Sale.ChangeGiven ?? 0, AlreadyRecorded: true)
+        {
+            PointsBack = saleReturn.PointsBack,
+            PointsBackValue = saleReturn.PointsBackValue,
+            PointsTakenBack = -await db.LoyaltyTransactions.Where(t => t.SaleReturnId == saleReturn.Id && t.Type == LoyaltyTransactionType.Reversed)
+                .SumAsync(t => t.Points, cancellationToken),
+        };
     }
 
     private static async Task<ReturnResult?> ExistingAsync(IAppDbContextFactory factory, Guid key, CancellationToken cancellationToken)

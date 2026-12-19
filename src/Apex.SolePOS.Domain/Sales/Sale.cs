@@ -14,6 +14,9 @@ public enum PaymentKind
 
     /// <summary>The value of items returned in an exchange, paying for the new items (never offered at the till).</summary>
     ExchangeCredit = 7,
+
+    /// <summary>Loyalty points used as money: their value was set aside when they were earned.</summary>
+    LoyaltyPoints = 8,
 }
 
 /// <summary>Which price list a sale uses.</summary>
@@ -33,6 +36,8 @@ public enum SalePriceLevel
 /// </summary>
 public sealed class Sale : PostableDocument
 {
+    public const int MembershipNameMaxLength = 130;
+
     private readonly List<SaleLine> _lines = [];
     private readonly List<SalePayment> _payments = [];
 
@@ -73,6 +78,12 @@ public sealed class Sale : PostableDocument
 
     /// <summary>Discount on the whole bill, spread over the lines in proportion to their value (<see cref="SaleLine.BillDiscountShare"/>).</summary>
     public decimal BillDiscount { get; private set; }
+
+    /// <summary>The part of <see cref="BillDiscount"/> the customer gets by the shop's own rule, as a member or VIP (nobody approves it).</summary>
+    public decimal MembershipDiscount { get; private set; }
+
+    /// <summary>Why there is a <see cref="MembershipDiscount"/>, as printed on the receipt ("Gold 5%").</summary>
+    public string? MembershipName { get; private set; }
     public decimal TaxTotal { get; private set; }
 
     /// <summary>Rounding of the bill to a whole rupee (may be negative).</summary>
@@ -111,6 +122,9 @@ public sealed class Sale : PostableDocument
     /// <summary>All discounts of the bill: on the items and on the whole bill.</summary>
     public decimal TotalDiscount => LineDiscountTotal + BillDiscount;
 
+    /// <summary>The discounts given by the cashier (without the membership discount): these may need a manager.</summary>
+    public decimal GivenDiscount => TotalDiscount - MembershipDiscount;
+
     public void ApplyPromotion(Guid? promotionId, Guid? couponId)
     {
         EnsureDraft();
@@ -137,8 +151,27 @@ public sealed class Sale : PostableDocument
         }
 
         BillDiscount = amount;
+        MembershipDiscount = 0;
+        MembershipName = null;
         RoundingAdjustment = Check.SignedAmount(roundingAdjustment, "Rounding");
         Recalculate();
+    }
+
+    /// <summary>
+    /// The cashier's discount on the bill, and <paramref name="membershipPercent"/> off what is left for a member or VIP.
+    /// Both together are the bill discount that is spread over the items.
+    /// </summary>
+    public void SetBillDiscount(decimal discount, decimal membershipPercent, string? membershipName)
+    {
+        SetBillDiscount(discount, 0m);
+        var membership = Customers.LoyaltyMath.Discount(_lines.Sum(l => l.GrossAmount - l.DiscountAmount) - discount, Check.Percent(membershipPercent, "The membership discount"));
+        if (membership > 0)
+        {
+            BillDiscount += membership;
+            MembershipDiscount = membership;
+            MembershipName = Check.Required(membershipName, MembershipNameMaxLength, "Membership");
+            Recalculate();
+        }
     }
 
     public SalePayment AddPayment(PaymentKind kind, decimal amount, Guid? paymentMethodId, Guid? giftCardId, string? reference)

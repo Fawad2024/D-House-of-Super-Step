@@ -72,9 +72,14 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
             Row(totals, "Item discounts", "-" + Money(receipt.ItemDiscounts));
         }
 
-        if (receipt.BillDiscount > 0)
+        if (receipt.BillDiscount > receipt.MembershipDiscount)
         {
-            Row(totals, "Bill discount", "-" + Money(receipt.BillDiscount));
+            Row(totals, "Bill discount", "-" + Money(receipt.BillDiscount - receipt.MembershipDiscount));
+        }
+
+        if (receipt.MembershipDiscount > 0)
+        {
+            Row(totals, $"Member discount ({receipt.MembershipName})", "-" + Money(receipt.MembershipDiscount));
         }
 
         Row(totals, "TOTAL", "Rs " + Money(receipt.Total), bold: true, size: 13);
@@ -99,6 +104,7 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
         }
 
         document.Blocks.Add(totals);
+        Points(document, ("Points used", -receipt.PointsUsed), ("Points earned", receipt.PointsEarned), receipt.PointsBalance);
         if (!string.IsNullOrWhiteSpace(receipt.Notes))
         {
             document.Blocks.Add(new Paragraph(new Run(receipt.Notes)) { Margin = new Thickness(0, 4, 0, 0), FontSize = 9.5 });
@@ -202,6 +208,13 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
             document.Blocks.Add(added);
         }
 
+        if (receipt.PointsBackValue > 0)
+        {
+            var points = Table([2.2, 1]);
+            Row(points, "Given back as loyalty points", "Rs " + Money(receipt.PointsBackValue), bold: true);
+            document.Blocks.Add(points);
+        }
+
         if (receipt.RefundPaid > 0)
         {
             var refund = Table([2.2, 1]);
@@ -219,6 +232,8 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
         {
             document.Blocks.Add(Centred("Equal value exchange: nothing paid.", 9.5));
         }
+
+        Points(document, ("Points given back", receipt.PointsBack), ("Points taken back", -receipt.PointsTakenBack), receipt.PointsBalance);
 
         if (!string.IsNullOrWhiteSpace(receipt.Notes))
         {
@@ -424,6 +439,25 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
 
     /// <summary>Opens the cash drawer connected to the receipt printer.</summary>
     public static void OpenCashDrawer(string receiptPrinter) => RawPrinter.OpenCashDrawer(receiptPrinter);
+
+    /// <summary>What happened to the customer's loyalty points; nothing when no points moved.</summary>
+    private static void Points(FlowDocument document, (string Label, int Points) first, (string Label, int Points) second, int? balance)
+    {
+        if (balance is not { } left)
+        {
+            return;
+        }
+
+        document.Blocks.Add(Rule());
+        var points = Table([2.2, 1]);
+        foreach (var (label, change) in new[] { first, second }.Where(p => p.Points != 0))
+        {
+            Row(points, label, change.ToString("+#,##0;-#,##0", Invariant));
+        }
+
+        Row(points, "Points now", left.ToString("#,##0", Invariant), bold: true);
+        document.Blocks.Add(points);
+    }
 
     private static string Money(decimal amount) => amount.ToString("#,##0.##", Invariant);
 

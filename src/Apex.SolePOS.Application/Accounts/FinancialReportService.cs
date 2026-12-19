@@ -111,7 +111,7 @@ public sealed class FinancialReportService(
         new(FinancialReportKind.Journal, "Journal", "Every entry with its debits and credits.", FinancialReportPeriod.Range, FinancialReportGroup.Books),
         new(FinancialReportKind.CashBook, "Cash book", "Cash in the shop and petty cash, in and out.", FinancialReportPeriod.Range, FinancialReportGroup.Books),
         new(FinancialReportKind.BankBook, "Bank book", "Bank accounts and wallets, in and out.", FinancialReportPeriod.Range, FinancialReportGroup.Books),
-        new(FinancialReportKind.Checks, "Accounts check", "Whether the books agree with the stock, customers, suppliers and gift cards.", FinancialReportPeriod.Now,
+        new(FinancialReportKind.Checks, "Accounts check", "Whether the books agree with the stock, customers, suppliers, gift cards and loyalty points.", FinancialReportPeriod.Now,
             FinancialReportGroup.Books),
     ];
 

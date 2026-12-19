@@ -23,6 +23,18 @@
                         </TextBox.InputBindings>
                     </TextBox>
                 </DockPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" MaxHeight="230" Visibility="{Binding HasCard, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitleText}" Text="{Binding HistoryText}" Margin="0,0,0,6" />
+                    <DataGrid ItemsSource="{Binding History}" CanUserSortColumns="False" VerticalAlignment="Top" AutomationProperties.Name="History of the card">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="When" Binding="{Binding When}" Width="175" />
+                            <DataGridTextColumn Header="What" Binding="{Binding Item.What}" Width="*" MinWidth="110" />
+                            <DataGridTextColumn Header="Change" Binding="{Binding ChangeText}" Width="100" />
+                            <DataGridTextColumn Header="Left after" Binding="{Binding BalanceText}" Width="100" />
+                            <DataGridTextColumn Header="Receipt, by" Binding="{Binding Details}" Width="*" MinWidth="110" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" FontWeight="SemiBold" Margin="0,8,0,0" />
                 <Grid>
                     <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Gift cards">

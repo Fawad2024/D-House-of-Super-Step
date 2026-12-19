@@ -36,7 +36,7 @@ Hardware        Reporting      Infrastructure   Persistence          adapters
 | Persistence | `AppDbContext` (91 tables), entity configurations, storage conventions (exact money, enums, versions, soft delete), integrity triggers, SQLite migrations, `DatabaseInitializer`, `SqliteDatabaseBackup` | Application, EF Core SQLite |
 | Persistence.PostgreSql | PostgreSQL registration and migrations for the same model (network mode) | Persistence, Npgsql EF Core |
 | Hardware | `WindowsPrinterCatalog`, `RawPrinter` (RAW bytes to a Windows printer, cash drawer kick); later receipt printing | — |
-| Reporting | `BrandLogo` (embedded official logo, aspect-preserving sizing). Later: receipts, PDF (PDFsharp/MigraDoc), Excel (ClosedXML), barcodes (ZXing.Net) | Application |
+| Reporting | `BrandLogo` (embedded official logo, aspect-preserving sizing). Later: Excel (ClosedXML), barcodes (ZXing.Net) | Application |
 | Desktop | WPF views, view models, window flow, DI/logging composition | all of the above |
 | Api | Network deployment host. Currently `/health` and `/api/version` only, bound to localhost; `Database:Provider` selects SQLite or PostgreSQL | Application, Infrastructure, Persistence, Persistence.PostgreSql |
 
@@ -129,7 +129,6 @@ Verified against nuget.org on 2026-12-13. The 11.x lines of Microsoft packages t
 | Package | Latest stable | Phase |
 |---|---|---|
 | LiveChartsCore.SkiaSharpView.WPF | 2.2.0 | Reports & analytics |
-| PDFsharp-MigraDoc | 6.5.0 | PDF receipts/reports |
 | ZXing.Net | 0.16.11 | Barcode labels (Code 128 is encoded in-house by `Domain/Catalog/Code128.cs`; ZXing only if more symbologies are needed) |
 
 Re-check versions and licences when each phase starts.

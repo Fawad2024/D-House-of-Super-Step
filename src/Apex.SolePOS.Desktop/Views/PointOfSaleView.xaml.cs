@@ -64,6 +64,7 @@ public partial class PointOfSaleView : UserControl
                 TillPanel.Resume => HeldList,
                 TillPanel.PriceCheck => PriceCheckBox,
                 TillPanel.Approval => ManagerUserBox,
+                TillPanel.Share => SharePanel.SaveButton,
                 _ => ArticleBox,
             },
             _ => null,

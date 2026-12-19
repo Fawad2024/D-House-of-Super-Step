@@ -338,6 +338,11 @@ Open **New Sale** (simple menu) or **Point of Sale** (advanced menu). The cursor
 - **Split payment / credit**: **Split / credit** lets the customer pay in parts (e.g. part card, part cash). **Rest
   on the customer's account** puts the unpaid part on a chosen customer's credit (partial payment); this works only
   for a registered customer with a credit limit that is not used up.
+- **Members and VIP customers**: choose the customer (**F3**) and their discount is taken off by itself. **Use … points**
+  pays with the points they have; take the rest in cash or another way.
+- **New customer** (F3): a name is enough. **Join the membership** lets them collect points. Tick **agrees to receive
+  messages** only when the customer said so.
+- **Share the receipt** (after a sale, or from Sales History): see section 5k.
 - **Wholesale**: tick **Wholesale** to use the wholesale prices for the bill.
 - **Discounts**: up to the shop's limit (Settings → Till, 10% by default) for staff who may give discounts. Larger
   discounts, or any discount by a cashier without that permission, need a manager: when you complete the sale a panel
@@ -373,6 +378,9 @@ need a manager or the owner.
    the approval amount, a panel asks for a manager's username and password. Then the receipt is printed (or **Print
    the receipt**, as set in Settings → Till), and **Next return** starts again. Pressing Complete twice never records
    it twice.
+
+When the customer used or earned loyalty points with the sale, the screen says how many go back and how many are taken
+back. Points that paid for the items go back as points, never as cash.
 
 The **Refund history** tab lists returns and exchanges with what was paid back, credited or exchanged, the return
 rate, and totals by reason, condition, way of paying back and article; select one and **Print receipt again**. Staff
@@ -465,6 +473,34 @@ never come.
 
 Show your accountant the list of assumptions in `docs/ACCOUNTING_RULES.md`, section 9, before the first month is closed.
 
+## 5k. Customers
+
+Open **Customers** in the advanced menu. People who just walk in need no entry; add those who buy on credit, collect points
+or want their receipts sent.
+
+- **Customers.** Search by phone, name or ID, or choose a group (members, VIP, who owe money …). **New** adds one. A chosen
+  customer shows the balance, points, level, purchases, returns, favourite articles and the **statement**, which can be
+  printed or saved as a PDF. **Switch off** hides a customer from the till; nothing is deleted.
+- **Receive payment** opens the **Payments** tab with the customer chosen.
+- **Payment reminder** opens WhatsApp with a polite message. It works only when the customer owes money and agreed to
+  messages. **You** press Send in WhatsApp; the program cannot see whether it was sent or arrived.
+- **Loyalty** (owner). Switch points on, and type how many rupees give one point, what a point is worth, the fewest points
+  to use at once, after how many months they expire, and the VIP discount. An example shows what it means. Add
+  **levels** such as Silver and Gold, with the points needed, a discount and extra points. A customer gets the better of
+  the level's and the VIP discount, never both.
+- **Points** of a customer: every change with its receipt. The owner can correct them with a reason.
+- **Gift cards**: sell, add money, end a card. Choose a card to see its whole history. A card can be used in parts and never
+  for more than is on it.
+- **Reports**: customer ledger, outstanding balances, purchases by customer, loyalty summary and loyalty history.
+  **Save to Excel** saves the table.
+
+**Sharing a receipt.** Press **Share the receipt** after a sale, or **Share** in Sales History.
+
+1. **Save as PDF** keeps the receipt as a file.
+2. Tick **The customer wants the receipt sent to them**. Without it nothing can be sent.
+3. **Open WhatsApp** opens the chat with the message typed. Attach the PDF there if it is wanted, and press Send.
+4. **Send e-mail** sends the PDF by e-mail when a mail account is set up (Settings → E-mail for receipts).
+
 ## 5b. Categories and Brands
 
 The shop starts with 16 footwear categories (Ladies Shoes, Ladies Heels, … Accessories). People allowed to manage
@@ -501,6 +537,9 @@ Open **Change password** from the menu under your name (or Ctrl+Shift+P).
 - **Cash and shifts**: whether the till needs an open shift, the notes to count, and the amounts above which a manager
   approves till expenses and closing differences → **Save cash rules**.
 - **Expenses**: the amount above which an expense needs approval (0 = every expense) → **Save expense rule**.
+- **E-mail for receipts** (optional): the mail server, port (usually 587), address, user name and password of the shop's mail
+  account → **Save mail account**. Your mail provider tells you these; some need a separate "app password". The password
+  is stored encrypted and never shown again.
 - **Sign-in**: **Allow staff to sign in with a 6-digit PIN**. Off by default. **Lock the screen after** (minutes
   without use, 1–120, default 5) and **End sessions after** (hours, 1–24, default 12) → **Save screen lock and
   sessions**.

@@ -57,6 +57,11 @@ public static class DependencyInjection
         services.AddTransient<Accounts.BankService>();
         services.AddTransient<Accounts.PeriodService>();
         services.AddTransient<Accounts.FinancialReportService>();
+        services.AddTransient<Customers.CustomerService>();
+        services.AddTransient<Customers.LoyaltyService>();
+        services.AddTransient<Customers.CustomerReportService>();
+        services.AddTransient<Customers.EmailSettingsService>();
+        services.AddTransient<Customers.ReceiptSharingService>();
         return services;
     }
 }

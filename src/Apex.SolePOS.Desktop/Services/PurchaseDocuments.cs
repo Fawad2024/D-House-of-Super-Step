@@ -219,6 +219,32 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
         return document;
     }
 
+    /// <summary>What a customer bought on credit, returned and paid in a period, with the balance after each.</summary>
+    public FlowDocument Statement(CustomerStatement statement, BusinessProfileDto? business)
+    {
+        ArgumentNullException.ThrowIfNull(statement);
+        var document = NewDocument();
+        Header(document, business, "CUSTOMER STATEMENT");
+        var c = statement.Customer;
+        document.Blocks.Add(TwoColumns([("Customer", c.Name), ("Customer ID", c.Code), ("Phone", c.Phone)],
+            [("Period", $"{statement.From:dd MMM yyyy} to {statement.To:dd MMM yyyy}"), ("Credit limit", c.CreditLimit > 0 ? Amounts(c.CreditLimit) : "None")]));
+        var table = NewTable([75, 115, 100, 170, 75, 75, 90], 4, 5, 6);
+        AddRow(table, Row.Header, "Date", "Entry", "Number", "Details", "Added", "Paid", "Balance");
+        AddRow(table, Row.Normal, statement.From.ToString("dd MMM yy", Invariant), "Balance before", string.Empty, string.Empty, string.Empty, string.Empty, Owed(statement.BroughtForward));
+        foreach (var line in statement.Lines)
+        {
+            AddRow(table, Row.Normal, line.Date.ToString("dd MMM yy", Invariant), line.Kind, line.Number ?? string.Empty, line.Description,
+                line.Change > 0 ? Money(line.Change) : string.Empty, line.Change < 0 ? Money(-line.Change) : string.Empty, Owed(line.Balance));
+        }
+
+        document.Blocks.Add(table);
+        document.Blocks.Add(Totals([(statement.Closing < 0 ? "In your favour" : "You owe", Amounts(Math.Abs(statement.Closing)))]));
+        Footer(document, $"Printed on {displayTimeZone.Format(timeProvider.GetUtcNow().UtcDateTime, "dd MMM yyyy hh:mm tt")}", []);
+        return document;
+
+        static string Owed(decimal balance) => balance < 0 ? $"{Money(-balance)} in hand" : Money(balance);
+    }
+
     // ------------------------------------------------------------------ layout helpers
 
     private static FlowDocument NewDocument() => new()

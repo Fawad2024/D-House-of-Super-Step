@@ -153,6 +153,11 @@ public partial class App
         services.AddTransient<PointOfSaleViewModel>();
         services.AddTransient<SalesHistoryViewModel>();
         services.AddTransient<ReturnsViewModel>();
+        services.AddTransient<ShareReceiptViewModel>();
+        services.AddTransient<CustomersViewModel>();
+        services.AddTransient<LoyaltyViewModel>();
+        services.AddTransient<CustomerReportsViewModel>();
+        services.AddTransient<EmailSettingsViewModel>();
         services.AddTransient<CashViewModel>();
         services.AddTransient<ExpensesViewModel>();
         services.AddTransient<ExpenseReportsViewModel>();

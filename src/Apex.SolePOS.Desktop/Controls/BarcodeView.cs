@@ -27,7 +27,7 @@ public sealed class BarcodeView : FrameworkElement
     }
 
     protected override Size MeasureOverride(Size availableSize) =>
-        string.IsNullOrEmpty(Value) ? default : new Size(double.IsInfinity(availableSize.Width) ? 260 : availableSize.Width, 76);
+        string.IsNullOrEmpty(Value) ? default : new Size(double.IsInfinity(availableSize.Width) ? 260 : availableSize.Width, Math.Min(availableSize.Height, 76));
 
     protected override void OnRender(DrawingContext drawingContext)
     {
@@ -51,9 +51,10 @@ public sealed class BarcodeView : FrameworkElement
         var module = Math.Max(1, Math.Floor(ActualWidth / totalModules));
         var barcodeWidth = totalModules * module;
         var barHeight = Math.Max(20, ActualHeight - TextHeight - 4);
-        drawingContext.DrawRectangle(Brushes.White, null, new Rect(0, 0, barcodeWidth, ActualHeight));
+        var left = HorizontalAlignment == HorizontalAlignment.Center ? Math.Max(0, Math.Floor((ActualWidth - barcodeWidth) / 2)) : 0;
+        drawingContext.DrawRectangle(Brushes.White, null, new Rect(left, 0, barcodeWidth, ActualHeight));
 
-        var x = QuietModules * module;
+        var x = left + (QuietModules * module);
         for (var i = 0; i < widths.Count; i++)
         {
             var width = widths[i] * module;
@@ -67,6 +68,6 @@ public sealed class BarcodeView : FrameworkElement
 
         var text = new FormattedText(Value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Consolas"), 12, Brushes.Black,
             VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        drawingContext.DrawText(text, new Point(Math.Max(0, (barcodeWidth - text.Width) / 2), barHeight + 4));
+        drawingContext.DrawText(text, new Point(left + Math.Max(0, (barcodeWidth - text.Width) / 2), barHeight + 4));
     }
 }

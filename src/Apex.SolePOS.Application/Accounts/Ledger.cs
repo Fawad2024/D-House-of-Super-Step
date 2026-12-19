@@ -144,6 +144,7 @@ internal static class Ledger
     {
         DocumentType.Sale => "Sale",
         DocumentType.SaleReturn => "Return or exchange",
+        DocumentType.Loyalty => "Loyalty points",
         DocumentType.GoodsReceipt => "Goods received",
         DocumentType.PurchaseInvoice => "Supplier bill",
         DocumentType.PurchaseReturn => "Return to supplier",

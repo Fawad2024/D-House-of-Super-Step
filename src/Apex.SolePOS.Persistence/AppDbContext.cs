@@ -120,6 +120,7 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     // Customers
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<CustomerPayment> CustomerPayments => Set<CustomerPayment>();
+    public DbSet<MembershipLevel> MembershipLevels => Set<MembershipLevel>();
     public DbSet<LoyaltyTransaction> LoyaltyTransactions => Set<LoyaltyTransaction>();
     public DbSet<Promotion> Promotions => Set<Promotion>();
     public DbSet<Coupon> Coupons => Set<Coupon>();

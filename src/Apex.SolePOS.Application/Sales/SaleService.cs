@@ -2,6 +2,7 @@ using System.Globalization;
 using Apex.SolePOS.Application.Abstractions;
 using Apex.SolePOS.Application.Catalog;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Customers;
 using Apex.SolePOS.Application.Inventory;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
@@ -64,6 +65,12 @@ public sealed class SaleService(
             .OrderBy(m => m.SortOrder).ThenBy(m => m.Name)
             .Select(m => new TillPaymentMethod(m.Id, m.Name, m.Kind, m.RequiresReference))
             .ToListAsync(cancellationToken);
+        var loyalty = await LoyaltyPosting.ReadAsync(db, cancellationToken);
+        if (!loyalty.PointsEnabled)
+        {
+            methods.RemoveAll(m => m.Kind == PaymentKind.LoyaltyPoints);
+        }
+
         var settings = await SystemSettingsService.ReadSalesAsync(db, cancellationToken);
         var hardware = SystemSettingsService.ReadHardware(await AppSettingsStore.ReadAsync(db,
             [AppSettingKeys.ReceiptPrinter, AppSettingKeys.LabelPrinter, AppSettingKeys.BarcodeScanner, AppSettingKeys.CashDrawer], cancellationToken));
@@ -71,6 +78,7 @@ public sealed class SaleService(
         var cash = await SystemSettingsService.ReadCashPolicyAsync(db, cancellationToken);
         return new TillInfo(counter?.Name, warehouse.Id, warehouse.Name, methods, settings, hardware.ReceiptPrinter, hardware.CashDrawer)
         {
+            Loyalty = loyalty,
             ShiftNumber = shift?.Number,
             ShiftCashier = shift?.Cashier,
             ShiftRequired = cash.ShiftRequired && counter is not null,
@@ -193,7 +201,8 @@ public sealed class SaleService(
 
     /// <summary>A sale checked and priced, ready to be posted.</summary>
     internal sealed record PreparedSale(CompleteSaleRequest Request, Counter? Counter, Warehouse Warehouse, IReadOnlyList<PricedLine> Priced, Customer? Customer,
-        IReadOnlyDictionary<Guid, PaymentMethod> Methods, IReadOnlyList<SalePaymentInput> Payments, decimal BillDiscount, string? Notes, ManagerApproval? Approval);
+        IReadOnlyDictionary<Guid, PaymentMethod> Methods, IReadOnlyList<SalePaymentInput> Payments, decimal BillDiscount, string? Notes, ManagerApproval? Approval,
+        MemberBenefit Benefit);
 
     /// <summary>A posted sale (saved, not yet committed).</summary>
     internal sealed record PostedSale(Sale Sale, string Number, int Pieces, decimal OnCredit)
@@ -231,6 +240,8 @@ public sealed class SaleService(
             payments.Insert(0, new SalePaymentInput(exchange.Id, exchangeCredit, null, null));
         }
 
+        var benefit = await BenefitAsync(db, customer, request.PriceLevel, cancellationToken);
+
         // The sale is built first (not saved) so the rules below see the exact totals the domain works out.
         var notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
         var sale = Guard.Domain(() =>
@@ -249,7 +260,7 @@ public sealed class SaleService(
                 throw new DomainException("The discount cannot be more than the bill.");
             }
 
-            created.SetBillDiscount(billDiscount, 0);
+            created.SetBillDiscount(billDiscount, benefit.DiscountPercent, benefit.DiscountName);
             return created;
         });
 
@@ -261,6 +272,17 @@ public sealed class SaleService(
         var settings = await SystemSettingsService.ReadSalesAsync(db, cancellationToken);
         var approval = await DiscountApprovalAsync(db, actor, sale, priced, settings, request.DiscountApproval, cancellationToken);
         CheckPaymentTotals(sale, payments, methods);
+        if (PointsPayment(payments, methods) is { } byPoints)
+        {
+            if (customer is null)
+            {
+                throw new AppValidationException("Choose the customer (F3) whose points are used.");
+            }
+
+            LoyaltyPosting.PointsFor(byPoints.Amount, await LoyaltyPosting.ReadAsync(db, cancellationToken), customer.Name,
+                (await LoyaltyPosting.UsableAsync(db, [customer], Today, cancellationToken))[customer.Id]);
+        }
+
         var credit = payments.Where(p => methods[p.PaymentMethodId].Kind == PaymentKind.CustomerAccount).Sum(p => p.Amount);
         if (credit > 0)
         {
@@ -279,7 +301,7 @@ public sealed class SaleService(
             }
         }
 
-        return new PreparedSale(request, counter, warehouse, priced, customer, methods, payments, billDiscount, notes, approval);
+        return new PreparedSale(request, counter, warehouse, priced, customer, methods, payments, billDiscount, notes, approval, benefit);
     }
 
     /// <summary>The total of a bill at today's prices after its discounts (for an exchange, before its payments are known).</summary>
@@ -293,6 +315,8 @@ public sealed class SaleService(
         }
 
         var priced = await PriceLinesAsync(db, lines, request.PriceLevel, cancellationToken);
+        var customer = request.CustomerId is { } customerId ? await ActiveCustomerAsync(db, context.Organization.Id, customerId, cancellationToken) : null;
+        var benefit = await BenefitAsync(db, customer, request.PriceLevel, cancellationToken);
         return Guard.Domain(() =>
         {
             var draft = new Sale(context.Branch.Id, Guid.CreateVersion7(), null, null, Guid.CreateVersion7(), Guid.CreateVersion7(), DateOnly.MinValue);
@@ -306,7 +330,7 @@ public sealed class SaleService(
                 throw new DomainException("The discount cannot be more than the bill.");
             }
 
-            draft.SetBillDiscount(billDiscount, 0);
+            draft.SetBillDiscount(billDiscount, benefit.DiscountPercent, benefit.DiscountName);
             return draft.GrandTotal;
         });
     }
@@ -319,8 +343,8 @@ public sealed class SaleService(
     internal async Task<PostedSale> PostAsync(IAppDbContext db, Actor actor, BranchContext context, PreparedSale prepared, DateTime now, string? exchangeNumber,
         CancellationToken cancellationToken)
     {
-        var (request, counter, warehouse, priced, customer, methods, payments, billDiscount, notes, approval) = prepared;
-        var giftCards = await GiftCardsAsync(db, context.Organization.Id, payments, methods, now, cancellationToken);
+        var (request, counter, warehouse, priced, customer, methods, payments, billDiscount, notes, approval, benefit) = prepared;
+        var giftCards = await GiftCardsAsync(db, context.Organization.Id, payments, methods, Today, cancellationToken);
         var costs = await AverageCostsAsync(db, warehouse.Id, priced.Select(p => p.Variant).ToList(), cancellationToken);
 
         // Read again inside the transaction: the shift may have closed or been handed over since the bill started.
@@ -336,7 +360,7 @@ public sealed class SaleService(
                 final.AddLine(line.Variant.Id, line.Quantity, line.UnitPrice, line.Discount, line.TaxRatePercent, costs[line.Variant.Id]);
             }
 
-            final.SetBillDiscount(billDiscount, 0);
+            final.SetBillDiscount(billDiscount, benefit.DiscountPercent, benefit.DiscountName);
             final.SetDiscountApproval(approval?.Id);
             foreach (var payment in payments)
             {
@@ -365,7 +389,8 @@ public sealed class SaleService(
             db.GiftCardTransactions.Add(Guard.Domain(() => card.Record(GiftCardTransactionType.Redeem, payment.Amount, now, sale.Id, actor.User.Id)));
         }
 
-        var journal = await PostJournalAsync(db, sale, number, customer, methods, posted, actor.User.Id, now, cancellationToken);
+        var points = await PointsAsync(db, context, sale, payments, methods, customer, benefit, actor.User.Id, now, cancellationToken);
+        var journal = await PostJournalAsync(db, sale, number, customer, methods, posted, points.Cost, actor.User.Id, now, cancellationToken);
         Guard.Domain(() => sale.Post(number, now, actor.User.Id));
         var pieces = sale.Lines.Sum(l => l.Quantity);
         var onCredit = sale.Payments.Where(p => p.Kind == PaymentKind.CustomerAccount).Sum(p => p.Amount);
@@ -376,8 +401,71 @@ public sealed class SaleService(
             + (sale.Payments.Count == 0 ? string.Empty : $", paid by {string.Join(" + ", sale.Payments.Select(p => $"{methods[p.PaymentMethodId!.Value].Name} {Rs(p.Amount)}"))}")
             + (sale.ChangeGiven > 0 ? $", change {Rs(sale.ChangeGiven)}" : string.Empty)
             + (customer is null ? string.Empty : $", customer {customer.Code} {customer.Name}")
+            + (points.Used == 0 ? string.Empty : $", {LoyaltyPosting.Points(points.Used)} used")
+            + (points.Earned == 0 ? string.Empty : $", {LoyaltyPosting.Points(points.Earned)} earned")
             + (journal is null ? "." : $"; journal {journal}."));
         return new PostedSale(sale, number, pieces, onCredit);
+    }
+
+    /// <summary>The membership or VIP discount of a retail bill. Wholesale prices are already reduced: no discount, but a member still earns points.</summary>
+    private static async Task<MemberBenefit> BenefitAsync(IAppDbContext db, Customer? customer, SalePriceLevel level, CancellationToken cancellationToken)
+    {
+        var benefit = await LoyaltyPosting.BenefitAsync(db, customer, cancellationToken);
+        return level == SalePriceLevel.Wholesale ? benefit with { DiscountPercent = 0m, DiscountName = null } : benefit;
+    }
+
+    private static SalePaymentInput? PointsPayment(IReadOnlyList<SalePaymentInput> payments, IReadOnlyDictionary<Guid, PaymentMethod> methods)
+    {
+        var found = payments.Where(p => methods[p.PaymentMethodId].Kind == PaymentKind.LoyaltyPoints).ToList();
+        return found.Count <= 1 ? found.SingleOrDefault() : throw new AppValidationException("Points can be used once on a bill. Put the whole amount in one line.");
+    }
+
+    /// <summary>
+    /// Uses the points that pay for part of the sale and gives the points it earns, on the customer read again inside
+    /// the transaction (its version token refuses a second sale that uses the same points at the same moment). Only the
+    /// part not paid with points earns new ones. Returns the value of the points given, for the journal.
+    /// </summary>
+    private async Task<(int Used, int Earned, decimal Cost)> PointsAsync(IAppDbContext db, BranchContext context, Sale sale, IReadOnlyList<SalePaymentInput> payments,
+        IReadOnlyDictionary<Guid, PaymentMethod> methods, Customer? customer, MemberBenefit benefit, Guid userId, DateTime now, CancellationToken cancellationToken)
+    {
+        var payment = PointsPayment(payments, methods);
+        if (customer is null || (payment is null && !customer.IsMember))
+        {
+            return (0, 0, 0m);
+        }
+
+        var settings = await LoyaltyPosting.ReadAsync(db, cancellationToken);
+        if (payment is null && !settings.PointsEnabled)
+        {
+            return (0, 0, 0m);
+        }
+
+        var locked = await LoyaltyPosting.LockAsync(db, context.Branch.Id, customer.Id, settings, Today, now, userId, cancellationToken);
+        var used = 0;
+        if (payment is not null)
+        {
+            used = LoyaltyPosting.PointsFor(payment.Amount, settings, locked.Name, Math.Max(locked.PointsBalance, 0));
+            db.LoyaltyTransactions.Add(Guard.Domain(() => locked.RecordPoints(LoyaltyTransactionType.Redeemed, -used, now, null, sale.Id, null, userId, null)));
+        }
+
+        var earned = locked.IsMember ? LoyaltyMath.Earned(sale.GrandTotal - (payment?.Amount ?? 0m), settings.RupeesPerPoint, benefit.PointsMultiplier) : 0;
+        if (earned > 0)
+        {
+            // A moment later than the points used, so the history always reads in this order.
+            db.LoyaltyTransactions.Add(Guard.Domain(() => locked.RecordPoints(LoyaltyTransactionType.Earned, earned, now.AddMilliseconds(2),
+                LoyaltyMath.ExpiresOn(sale.BusinessDate, settings.ExpiryMonths), sale.Id, null, userId, null)));
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new AppValidationException($"The points of {customer.Name} were changed on another computer at the same moment. Nothing was saved: complete the sale again.", ex);
+        }
+
+        return (used, earned, earned * settings.PointValue);
     }
 
     // ------------------------------------------------------------------ held bills and cancelling
@@ -394,6 +482,7 @@ public sealed class SaleService(
         var (counter, warehouse) = await TillAsync(db, context.Branch, cancellationToken);
         var customer = request.CustomerId is { } customerId ? await ActiveCustomerAsync(db, context.Organization.Id, customerId, cancellationToken) : null;
         var total = Math.Max(lines.Sum(l => Money.Round(l.Quantity * l.UnitPrice) - l.Discount) - billDiscount, 0);
+        total -= LoyaltyMath.Discount(total, (await BenefitAsync(db, customer, request.PriceLevel, cancellationToken)).DiscountPercent);
         var now = Now;
         var label = string.IsNullOrWhiteSpace(request.Label)
             ? customer?.Name ?? $"Bill of {displayTimeZone.ToLocal(now).ToString("hh:mm tt", CultureInfo.InvariantCulture)}"
@@ -680,23 +769,10 @@ public sealed class SaleService(
     public async Task<IReadOnlyList<TillCustomer>> SearchCustomersAsync(string? text, CancellationToken cancellationToken = default)
     {
         userContext.Demand(Permissions.SalesCreate);
-        var search = (text ?? string.Empty).Trim();
         await using var db = dbFactory.CreateDbContext();
         var organization = (await BranchContext.GetAsync(db, tracking: false, cancellationToken)).Organization;
-        var customers = db.Customers.AsNoTracking().Where(c => c.OrganizationId == organization.Id && c.IsActive);
-        if (search.Length > 0)
-        {
-            var upper = search.ToUpperInvariant();
-            var digits = new string([.. search.Where(char.IsAsciiDigit)]);
-#pragma warning disable CA1862 // EF Core translates ToUpper() to SQL; a comparison type cannot be translated
-            customers = customers.Where(c => c.Name.ToUpper().Contains(upper) || c.NormalizedCode == upper
-                || (digits.Length >= 4 && c.NormalizedPhone != null && c.NormalizedPhone.Contains(digits)));
-#pragma warning restore CA1862
-        }
-
-        var rows = await customers.OrderBy(c => c.Name).Take(MaxMatches).ToListAsync(cancellationToken);
-        var balances = await CustomerBalancesAsync(db, [.. rows.Select(c => c.Id)], cancellationToken);
-        return [.. rows.Select(c => new TillCustomer(c.Id, c.Code, c.Name, c.Phone, c.CreditLimit, balances.GetValueOrDefault(c.Id)))];
+        var customers = CustomerEntry.Matching(db.Customers.AsNoTracking().Where(c => c.OrganizationId == organization.Id && c.IsActive), text);
+        return await TillCustomersAsync(db, await customers.OrderBy(c => c.Name).Take(MaxMatches).ToListAsync(cancellationToken), Today, cancellationToken);
     }
 
     /// <summary>Registers a customer at the till. A credit limit above zero needs "Set customer credit limits".</summary>
@@ -706,40 +782,21 @@ public sealed class SaleService(
         var limit = Amount(request.CreditLimit, "The credit limit");
         await using var db = dbFactory.CreateDbContext();
         var actor = await AccessControl.DemandCurrentAsync(db, userContext, Permissions.SalesCreate, cancellationToken);
-        if (limit > 0 && !actor.Permissions.Contains(Permissions.SalesCreditLimit))
+        if (limit > 0)
         {
-            throw new PermissionDeniedException($"Setting a credit limit needs the \"{Permissions.All[Permissions.SalesCreditLimit]}\" permission. Ask a manager.")
-            {
-                Permission = Permissions.SalesCreditLimit,
-            };
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Name))
-        {
-            throw new AppValidationException("Type the customer's name.");
+            CustomerEntry.DemandCreditLimit(actor);
         }
 
         var organization = (await BranchContext.GetAsync(db, tracking: false, cancellationToken)).Organization;
-        var phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
-        var digits = phone is null ? null : new string([.. phone.Where(char.IsAsciiDigit)]);
-        if (!string.IsNullOrEmpty(digits) && await db.Customers.AnyAsync(c => c.OrganizationId == organization.Id && c.NormalizedPhone == digits, cancellationToken))
-        {
-            throw new AppValidationException($"A customer with the phone number {phone} is already registered. Search for them instead.");
-        }
-
+        var code = await CustomerEntry.NextCodeAsync(db, organization.Id, cancellationToken);
+        var customer = Guard.Domain(() => new Customer(organization.Id, code, CustomerEntry.CheckName(request.Name), CustomerEntry.Clean(request.Phone)));
         var now = Now;
-        var code = await NextCustomerCodeAsync(db, organization.Id, cancellationToken);
-        var customer = Guard.Domain(() =>
-        {
-            var created = new Customer(organization.Id, code, request.Name.Trim(), phone);
-            created.SetCredit(limit, null);
-            return created;
-        });
+        await CustomerEntry.ApplyAsync(db, customer, new SaveCustomerRequest(null, request.Name, request.Phone, request.WhatsAppNumber, PreferredSize: request.PreferredSize,
+            IsMember: request.JoinMembership, CreditLimit: limit, AllowsMessages: request.AllowsMessages), Today, now, cancellationToken);
         db.Customers.Add(customer);
-        AuditTrail.Record(db, now, actor.Session, AuditActions.CustomerCreated, nameof(Customer), customer.Id.ToString(),
-            $"{customer.Code} {customer.Name}" + (phone is null ? string.Empty : $", {phone}") + (limit > 0 ? $", credit limit {Rs(limit)}." : "."));
-        await db.SaveChangesAsync(cancellationToken);
-        return new TillCustomer(customer.Id, customer.Code, customer.Name, customer.Phone, customer.CreditLimit, 0);
+        AuditTrail.Record(db, now, actor.Session, AuditActions.CustomerCreated, nameof(Customer), customer.Id.ToString(), CustomerEntry.Describe(customer));
+        await CustomerEntry.SaveAsync(db, cancellationToken);
+        return (await TillCustomersAsync(db, [customer], Today, cancellationToken))[0];
     }
 
     // ------------------------------------------------------------------ helpers: till and articles
@@ -888,7 +945,8 @@ public sealed class SaleService(
     private async Task<ManagerApproval?> DiscountApprovalAsync(IAppDbContext db, Actor actor, Sale sale, IReadOnlyList<PricedLine> priced, SalesSettings settings,
         ManagerApprovalRequest? approval, CancellationToken cancellationToken)
     {
-        var discount = sale.TotalDiscount;
+        // A membership discount is the shop's own rule and needs nobody's approval.
+        var discount = sale.GivenDiscount;
         var belowMinimum = sale.Lines.Zip(priced).FirstOrDefault(p => p.Second.MinimumPrice is { } minimum && p.First.NetAmount < Money.Round(minimum * p.First.Quantity));
         if (discount == 0 || actor.Permissions.Contains(Permissions.SalesDiscountOverride))
         {
@@ -1005,7 +1063,7 @@ public sealed class SaleService(
 
     /// <summary>The gift cards used, checked and tracked (their balance changes with the sale).</summary>
     private static async Task<Dictionary<SalePaymentInput, GiftCard>> GiftCardsAsync(IAppDbContext db, Guid organizationId, IReadOnlyList<SalePaymentInput> payments,
-        IReadOnlyDictionary<Guid, PaymentMethod> methods, DateTime now, CancellationToken cancellationToken)
+        IReadOnlyDictionary<Guid, PaymentMethod> methods, DateOnly today, CancellationToken cancellationToken)
     {
         var result = new Dictionary<SalePaymentInput, GiftCard>(ReferenceEqualityComparer.Instance);
         foreach (var payment in payments.Where(p => methods[p.PaymentMethodId].Kind == PaymentKind.GiftCard))
@@ -1019,7 +1077,7 @@ public sealed class SaleService(
                 throw new AppValidationException($"Gift card {card.CardNumber} is blocked.");
             }
 
-            if (card.ExpiresOn is { } expires && expires < DateOnly.FromDateTime(now))
+            if (card.ExpiresOn is { } expires && expires < today)
             {
                 throw new AppValidationException($"Gift card {card.CardNumber} expired on {expires:dd MMM yyyy}.");
             }
@@ -1039,10 +1097,11 @@ public sealed class SaleService(
     /// <summary>
     /// The sale's journal entry: each payment (cash after change) into its account against Retail sales, or Wholesale
     /// sales for a bill at wholesale prices (discounts are already off, so they are never counted twice); the tax part of
-    /// the sale on to Sales tax payable; the cost of the pieces from Inventory to the cost of sales of footwear or accessories.
+    /// the sale on to Sales tax payable; the value of points given as a cost and a liability; the cost of the pieces from Inventory to the cost of sales of footwear or accessories.
     /// </summary>
     private static async Task<string?> PostJournalAsync(IAppDbContext db, Sale sale, string number, Customer? customer,
-        IReadOnlyDictionary<Guid, PaymentMethod> methods, IReadOnlyList<PostedStockChange> stock, Guid userId, DateTime now, CancellationToken cancellationToken)
+        IReadOnlyDictionary<Guid, PaymentMethod> methods, IReadOnlyList<PostedStockChange> stock, decimal pointsCost, Guid userId, DateTime now,
+        CancellationToken cancellationToken)
     {
         var accountIds = methods.Values.Where(m => m.AccountId is not null).Select(m => m.AccountId!.Value).ToList();
         var codes = await db.Accounts.AsNoTracking().Where(a => accountIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => a.Code, cancellationToken);
@@ -1060,11 +1119,13 @@ public sealed class SaleService(
                 change -= given;
             }
 
-            var account = method.AccountId is { } id && codes.TryGetValue(id, out var code) ? code : DefaultAccount(payment.Kind);
+            // Points always come off the Loyalty points account, which is checked against the members' points.
+            var account = payment.Kind != PaymentKind.LoyaltyPoints && method.AccountId is { } id && codes.TryGetValue(id, out var code) ? code : DefaultAccount(payment.Kind);
             lines.Add(new InventoryJournalLine(account, income, amount));
         }
 
         lines.Add(new InventoryJournalLine(income, SystemAccounts.SalesTax, sale.TaxTotal));
+        lines.Add(new InventoryJournalLine(SystemAccounts.LoyaltyCost, SystemAccounts.LoyaltyPoints, pointsCost));
         lines.AddRange((await CostByAccountAsync(db, stock, cancellationToken)).Select(c => new InventoryJournalLine(c.Key, SystemAccounts.Inventory, -c.Value)));
         var description = $"{number}: sale" + (customer is null ? " to a walk-in customer" : $" to {customer.Name}");
         return await InventoryJournal.PostAsync(db, sale.BranchId, sale.BusinessDate, description, DocumentType.Sale, sale.Id, lines, now, userId, cancellationToken);
@@ -1090,6 +1151,7 @@ public sealed class SaleService(
         PaymentKind.CustomerAccount => SystemAccounts.Customers,
         PaymentKind.GiftCard => SystemAccounts.GiftCards,
         PaymentKind.ExchangeCredit => SystemAccounts.ExchangeCredit,
+        PaymentKind.LoyaltyPoints => SystemAccounts.LoyaltyPoints,
         _ => SystemAccounts.Bank,
     };
 
@@ -1102,12 +1164,30 @@ public sealed class SaleService(
         return customer.IsActive ? customer : throw new AppValidationException($"{customer.Name} is switched off and cannot be chosen.");
     }
 
-    private static async Task<TillCustomer?> TillCustomerAsync(IAppDbContext db, Guid customerId, CancellationToken cancellationToken)
+    private async Task<TillCustomer?> TillCustomerAsync(IAppDbContext db, Guid customerId, CancellationToken cancellationToken) =>
+        await db.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.Id == customerId && c.IsActive, cancellationToken) is { } customer
+            ? (await TillCustomersAsync(db, [customer], Today, cancellationToken))[0]
+            : null;
+
+    /// <summary>The customers with what they owe, the points they can use today and their membership discount.</summary>
+    internal static async Task<List<TillCustomer>> TillCustomersAsync(IAppDbContext db, List<Customer> customers, DateOnly today, CancellationToken cancellationToken)
     {
-        var customer = await db.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.Id == customerId && c.IsActive, cancellationToken);
-        return customer is null
-            ? null
-            : new TillCustomer(customer.Id, customer.Code, customer.Name, customer.Phone, customer.CreditLimit, await CustomerBalanceAsync(db, customer.Id, cancellationToken));
+        if (customers.Count == 0)
+        {
+            return [];
+        }
+
+        var balances = await CustomerBalancesAsync(db, [.. customers.Select(c => c.Id)], cancellationToken);
+        var points = await LoyaltyPosting.UsableAsync(db, customers, today, cancellationToken);
+        var levels = await LoyaltyPosting.LevelsAsync(db, customers[0].OrganizationId, cancellationToken);
+        var settings = await LoyaltyPosting.ReadAsync(db, cancellationToken);
+        return [.. customers.Select(c => new TillCustomer(c.Id, c.Code, c.Name, c.Phone, c.CreditLimit, balances.GetValueOrDefault(c.Id))
+        {
+            MembershipNumber = c.MembershipNumber,
+            Category = c.Category,
+            Points = points[c.Id],
+            Benefit = LoyaltyPosting.Benefit(c, levels, settings),
+        })];
     }
 
     /// <summary>
@@ -1134,14 +1214,6 @@ public sealed class SaleService(
             .Select(e => new { e.CustomerId, e.Change }).ToListAsync(cancellationToken);
         return customerIds.ToDictionary(id => id, id => entries.Where(e => e.CustomerId == id).Sum(e => e.Change) + credit.Where(c => c.CustomerId == id).Sum(c => c.Amount) - paid.Where(p => p.CustomerId == id).Sum(p => p.Amount)
             - returned.Where(r => r.CustomerId == id).Sum(r => r.RefundPaid));
-    }
-
-    private static async Task<string> NextCustomerCodeAsync(IAppDbContext db, Guid organizationId, CancellationToken cancellationToken)
-    {
-        var codes = await db.Customers.IgnoreQueryFilters().Where(c => c.OrganizationId == organizationId && c.Code.StartsWith('C'))
-            .Select(c => c.Code).ToListAsync(cancellationToken);
-        var next = codes.Select(c => int.TryParse(c[1..], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0).DefaultIfEmpty(0).Max() + 1;
-        return "C" + next.ToString("0000", CultureInfo.InvariantCulture);
     }
 
     private static async Task<HeldSale> WaitingHeldAsync(IAppDbContext db, Guid branchId, Guid heldSaleId, CancellationToken cancellationToken)
@@ -1172,9 +1244,17 @@ public sealed class SaleService(
         var payments = sale.Payments.OrderBy(p => p.LineNumber)
             .Select(p => new ReceiptPayment(p.PaymentMethodId is { } id ? methods.GetValueOrDefault(id, p.Kind.ToString()) : p.Kind.ToString(), p.Amount, p.Reference))
             .ToList();
+        var points = await db.LoyaltyTransactions.AsNoTracking().Where(p => p.SaleId == sale.Id && p.SaleReturnId == null).ToListAsync(cancellationToken);
         return new ReceiptData(sale.Id, sale.Number!, sale.PostedAtUtc!.Value, cashier ?? string.Empty, counter, customer?.Name, customer?.Phone, sale.PriceLevel,
             lines, sale.Subtotal, sale.LineDiscountTotal, sale.BillDiscount, sale.TaxTotal, sale.GrandTotal, payments, sale.AmountPaid, sale.ChangeGiven,
-            sale.Payments.Where(p => p.Kind == PaymentKind.CustomerAccount).Sum(p => p.Amount), sale.Notes, isReprint);
+            sale.Payments.Where(p => p.Kind == PaymentKind.CustomerAccount).Sum(p => p.Amount), sale.Notes, isReprint)
+        {
+            MembershipDiscount = sale.MembershipDiscount,
+            MembershipName = sale.MembershipName,
+            PointsUsed = -points.Where(p => p.Type == LoyaltyTransactionType.Redeemed).Sum(p => p.Points),
+            PointsEarned = points.Where(p => p.Type == LoyaltyTransactionType.Earned).Sum(p => p.Points),
+            PointsBalance = points.Count == 0 ? null : points.OrderBy(p => p.OccurredAtUtc).Last().BalanceAfter,
+        };
     }
 
     private static async Task<SaleResult?> ExistingAsync(IAppDbContext db, Guid key, CancellationToken cancellationToken)
