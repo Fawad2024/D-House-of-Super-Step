@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Apex.SolePOS.Application.Catalog;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Navigation;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Desktop.Services;
 using Apex.SolePOS.Domain.Identity;
@@ -56,10 +57,15 @@ public sealed partial class ProductsViewModel : PageViewModel
     private IReadOnlyList<Application.Abstractions.ProductSheetRow> _importRows = [];
     private bool _loaded;
     private bool _suppressSearch;
+    private readonly ShellNavigator _navigator;
 
-    public ProductsViewModel(ProductService products, CatalogService catalog, StockService stock, ProductImportService import,
+    /// <summary>Opens the page with an empty article form.</summary>
+    public const string AddAction = "add";
+
+    public ProductsViewModel(ShellNavigator navigator, ProductService products, CatalogService catalog, StockService stock, ProductImportService import,
         CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone)
     {
+        _navigator = navigator;
         _products = products;
         _catalog = catalog;
         _import = import;
@@ -182,6 +188,16 @@ public sealed partial class ProductsViewModel : PageViewModel
         : $"Page {Page} of {PageCount} · {TotalCount:N0} {(TotalCount == 1 ? "article" : "articles")}";
 
     public override async Task LoadAsync()
+    {
+        var add = _navigator.TakeAction(ModuleKeys.Products) == AddAction && CanAdd && !HasUnsavedChanges;
+        await LoadModeAsync();
+        if (add)
+        {
+            AddArticle();
+        }
+    }
+
+    private async Task LoadModeAsync()
     {
         if (!_loaded)
         {

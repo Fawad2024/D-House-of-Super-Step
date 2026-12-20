@@ -33,7 +33,7 @@ public sealed class ThemeColorTests
     private static readonly (string Foreground, string Background)[] NonTextPairs =
     [
         ("App.BorderStrong", "App.Surface"), ("App.Focus", "App.Surface"), ("App.Focus", "App.Background"),
-        ("Sidebar.Accent", "Sidebar.Background"),
+        ("Sidebar.Accent", "Sidebar.Background"), ("Chart.Bar", "App.Surface"), ("Chart.Second", "App.Surface"),
     ];
 
     [Fact]

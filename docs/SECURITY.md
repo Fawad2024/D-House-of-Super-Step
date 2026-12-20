@@ -212,6 +212,9 @@
   commission `employees.pay` (Accountant). **Salaries, commission rules, commission and pay also need "View salaries"**: without it
   the services leave them out of every answer and refuse to take them. People see only the staff of the branches they work in. The
   activity log names who changed a salary or commission, never the amount.
+- **Dashboard** (Prompt 17): `DashboardService` and `DashboardAnalysisService` leave out every figure the person may not see; a cashier gets
+  no shop sales, cost, profit or balances, only their own bills of today. Net profit and expenses need "View net profit", salespeople also
+  `employees.view`; salaries are one line "Private expenses" without "View salaries". A branch the person does not work in is refused.
 - **Messages to customers**: a receipt is shared only when the customer asked for it, and a reminder is prepared only for a
   customer who agreed; `ReceiptSharingService` and `CustomerService` check this, not only the screen. The program never
   sends a WhatsApp message. Each prepared message and each e-mail, sent or failed, is in the audit log.

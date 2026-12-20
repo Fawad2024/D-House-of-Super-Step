@@ -1,0 +1,166 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.DashboardAnalysisPart"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:DashboardViewModel}">
+    <UserControl.Resources>
+        <Style x:Key="Legend" TargetType="Border">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Height" Value="10" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Margin" Value="14,0,6,0" />
+        </Style>
+        <Style x:Key="Cell" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,6" />
+        </Style>
+        <Style x:Key="NumberCell" TargetType="TextBlock" BasedOn="{StaticResource Cell}">
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+        </Style>
+        <Style x:Key="NumberHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+        <DataTemplate x:Key="Ranking" DataType="{x:Type vm:RankingCard}">
+            <Border Style="{StaticResource Card}" Padding="16,12" Margin="5">
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Explanation}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,1,0,8" />
+                    <TextBlock Text="{Binding Empty}" Style="{StaticResource SubtleText}" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+                    <controls:RankingBars Rows="{Binding Rows}" AutomationProperties.Name="{Binding Summary}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <StackPanel Visibility="{Binding HasAnalysis, Converter={StaticResource BoolToVisibility}}">
+
+        <!-- One period for everything below -->
+        <TextBlock Text="Choose the days" Style="{StaticResource SectionTitleText}" Margin="0,20,0,8" />
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding PeriodText}" Style="{StaticResource SubtleText}" Margin="12,6,0,0" />
+            <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" AutomationProperties.Name="Period" />
+        </DockPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,6" Visibility="{Binding IsCustomPeriod, Converter={StaticResource BoolToVisibility}}">
+            <HeaderedContentControl Style="{StaticResource FormField}" Header="From" Width="140" Margin="0,0,10,0">
+                <DatePicker SelectedDate="{Binding CustomFrom}" AutomationProperties.Name="First day" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource FormField}" Header="To" Width="140" Margin="0,0,10,0">
+                <DatePicker SelectedDate="{Binding CustomTo}" AutomationProperties.Name="Last day" />
+            </HeaderedContentControl>
+            <Button Style="{StaticResource PrimaryButton}" Content="Show" VerticalAlignment="Bottom" Command="{Binding ShowCustomPeriodCommand}" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding HasTrends, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource Card}" Padding="20,12" Margin="0,4,0,0">
+                <ItemsControl ItemsSource="{Binding PeriodFigures}" ItemTemplate="{StaticResource FigureTile}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </Border>
+
+            <!-- Over time -->
+            <DockPanel Margin="0,14,0,0">
+                <ToggleButton DockPanel.Dock="Right" Style="{StaticResource SubtleToggleButton}" Content="Show as table" IsChecked="{Binding ShowsTable}" VerticalAlignment="Top" />
+                <ListBox DockPanel.Dock="Left" Style="{StaticResource ChipList}" ItemsSource="{Binding Steps}" SelectedItem="{Binding Step}" AutomationProperties.Name="Show by" />
+                <TextBlock Text="When the period is short, the charts begin earlier so there is something to compare with." Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="6,7,12,0" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding Trends}" Focusable="False" Margin="-5,0" Visibility="{Binding ShowsTable, Converter={StaticResource InverseBoolToVisibility}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="2" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:TrendCard}">
+                        <Border Style="{StaticResource Card}" Padding="16,12,12,8" Margin="5">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding HasLegend, Converter={StaticResource BoolToVisibility}}">
+                                        <Border Style="{StaticResource Legend}" Background="{DynamicResource Chart.Bar}" />
+                                        <TextBlock Text="{Binding FirstName}" Style="{StaticResource SubtleText}" />
+                                        <Border Style="{StaticResource Legend}" Background="{DynamicResource Chart.Second}" />
+                                        <TextBlock Text="{Binding SecondName}" Style="{StaticResource SubtleText}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                </DockPanel>
+                                <controls:TrendChart Height="190" Points="{Binding Points}" IsLine="{Binding IsLine}" FirstName="{Binding FirstName}" SecondName="{Binding SecondName}"
+                                                     AutomationProperties.Name="{Binding Summary}" />
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <DataGrid controls:ReportTableColumns.Table="{Binding TrendTable}" AutoGenerateColumns="False" CanUserSortColumns="False" MaxHeight="420" EnableRowVirtualization="True"
+                      AutomationProperties.Name="Figures over time" PreviewMouseWheel="OnGridWheel" Visibility="{Binding ShowsTable, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+
+        <!-- Rankings: two columns that fill on their own, so a short list leaves no gap -->
+        <Grid Margin="-5,6,-5,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ItemsControl ItemsSource="{Binding LeftRankings}" ItemTemplate="{StaticResource Ranking}" Focusable="False" />
+            <ItemsControl Grid.Column="1" ItemsSource="{Binding RightRankings}" ItemTemplate="{StaticResource Ranking}" Focusable="False" />
+        </Grid>
+
+        <!-- Articles -->
+        <StackPanel Visibility="{Binding HasArticles, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="Articles" Style="{StaticResource SectionTitleText}" Margin="0,18,0,4" />
+            <ItemsControl ItemsSource="{Binding Highlights}" Focusable="False" Margin="-5,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:HighlightCard}">
+                        <Border Style="{StaticResource Card}" Padding="16,12" Margin="5">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="20" Background="{DynamicResource Brand.AccentSubtle}" Margin="0,0,14,0" VerticalAlignment="Top">
+                                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource IconText}" Foreground="{DynamicResource Brand.AccentText}" HorizontalAlignment="Center" />
+                                </Border>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource SubtleText}" />
+                                    <TextBlock Text="{Binding Article}" FontSize="17" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                    <TextBlock Text="{Binding Text}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding ArticlesText}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,6,0,8" />
+            <DataGrid ItemsSource="{Binding Articles}" RowHeight="NaN" MinRowHeight="42" MaxHeight="440" CanUserSortColumns="False" EnableRowVirtualization="True"
+                      VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="Articles" PreviewMouseWheel="OnGridWheel">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Article" Width="1.3*" MinWidth="130">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,5">
+                                    <TextBlock Text="{Binding Item.ArticleNumber}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Item.Name}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn x:Name="SoldColumn" Header="Sold" Width="62" Binding="{Binding Item.Sold, StringFormat=N0}" ElementStyle="{StaticResource NumberCell}" HeaderStyle="{StaticResource NumberHeader}" />
+                    <DataGridTextColumn x:Name="SalesColumn" Header="Sales" Width="104" Binding="{Binding SalesText}" ElementStyle="{StaticResource NumberCell}" HeaderStyle="{StaticResource NumberHeader}" />
+                    <DataGridTextColumn x:Name="ProfitColumn" Header="Gross profit" Width="108" Binding="{Binding ProfitText}" ElementStyle="{StaticResource NumberCell}" HeaderStyle="{StaticResource NumberHeader}" />
+                    <DataGridTextColumn Header="In stock" Width="80" Binding="{Binding Item.Available, StringFormat=N0}" ElementStyle="{StaticResource NumberCell}" HeaderStyle="{StaticResource NumberHeader}" />
+                    <DataGridTextColumn Header="Top size" Width="84" Binding="{Binding Item.DemandedSize}" ElementStyle="{StaticResource Cell}" />
+                    <DataGridTextColumn Header="Popular, finished" Width="1.2*" MinWidth="124" Binding="{Binding Item.MissingSizes}" ElementStyle="{StaticResource Cell}" />
+                    <DataGridTextColumn Header="Order now" Width="2*" MinWidth="170" Binding="{Binding Item.Reorder}" ElementStyle="{StaticResource Cell}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

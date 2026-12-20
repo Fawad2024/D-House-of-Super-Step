@@ -152,8 +152,7 @@ public sealed class StockAlertService(IAppDbContextFactory dbFactory, TimeProvid
             if (r.IsActive && v.HasHistory && v.Available <= r.LowAt)
             {
                 var sold = v.Sales?.SoldSince ?? 0;
-                var target = r.MaximumStockLevel ?? Math.Max(r.LowAt * 2, sold);
-                var suggested = target - Math.Max(0, v.Available) - v.InTransit;
+                var suggested = Suggest(v.Available, v.InTransit, r.LowAt, r.MaximumStockLevel, sold);
                 if (suggested > 0)
                 {
                     alerts.Add(Alert(StockAlertKind.Reorder, r, v.Available, r.LowAt, suggested, null, null,
@@ -179,6 +178,10 @@ public sealed class StockAlertService(IAppDbContextFactory dbFactory, TimeProvid
 
         return alerts;
     }
+
+    /// <summary>How many to order of a size that is low: up to its maximum level, or to twice its low level or what sold lately. Zero or less: none.</summary>
+    internal static int Suggest(int available, int inTransit, int lowAt, int? maximum, int soldLately) =>
+        (maximum ?? Math.Max(lowAt * 2, soldLately)) - Math.Max(0, available) - inTransit;
 
     private static StockAlert Alert(StockAlertKind kind, StockRow row, int quantity, int? limit, int? suggested, int? days, decimal? value, string message) =>
         new(kind, row.ProductId, row.VariantId, row.ArticleNumber, row.ProductName, row.Variant, row.Unit, quantity, limit, suggested, days, value, message);

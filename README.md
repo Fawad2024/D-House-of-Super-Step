@@ -17,7 +17,7 @@ and internet connection are all optional.
 
 ## Status
 
-This repository is at **Prompt 16: employees and commissions**. What works today:
+This repository is at **Prompt 17: owner dashboard**. What works today:
 
 - Eight-step first-run setup wizard: installation mode, business and tax details, owner account, opening cash and
   bank balance, devices (printers, cash drawer, scanner), automatic daily backups
@@ -43,7 +43,8 @@ This repository is at **Prompt 16: employees and commissions**. What works today
 - Business settings (name, branch, address, shop contact, tax registration, exchange policy, receipt footer, logo)
 - Database backup on demand and automatically every day (consistent online copy, verified, old copies removed)
 - Append-only audit log (protected in code **and** by database triggers)
-- Dashboard with real system status; Help and Support page with the developer's WhatsApp support button
+- Dashboard: for the owner today's and the month's results, stock, money, alerts, charts and article advice by period and branch; for
+  a cashier the shift, held bills, own sales and a stock search, never cost or profit. Help and Support page with the developer's WhatsApp support button
 - The official logo throughout, an application icon from its monogram, a splash screen and installer images
 - Light and dark themes in the brand colours, reusable WPF styles, keyboard shortcuts, inline validation
 - Simple and Advanced menus (switchable for roles allowed the advanced menu), status bar with branch, database

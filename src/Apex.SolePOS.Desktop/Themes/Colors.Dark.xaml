@@ -59,5 +59,7 @@
     <SolidColorBrush x:Key="Scrollbar.Thumb" Color="#3E4A45" />
     <SolidColorBrush x:Key="Scrollbar.ThumbHover" Color="#56635D" />
     <SolidColorBrush x:Key="Chart.Bar" Color="#3B9C7C" />
+    <!-- The second series of a chart: rose gold, set apart from the green by its lightness too. -->
+    <SolidColorBrush x:Key="Chart.Second" Color="#E7B897" />
     <SolidColorBrush x:Key="Grid.AlternateRow" Color="#19221F" />
 </ResourceDictionary>

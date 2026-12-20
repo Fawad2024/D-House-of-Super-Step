@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Media;
 using Apex.SolePOS.Application.Catalog;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Navigation;
 using Apex.SolePOS.Application.Inventory;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Desktop.Services;
@@ -48,10 +49,21 @@ public sealed partial class StockViewModel : PageViewModel
     private readonly DisplayTimeZone _timeZone;
     private ArticleStock? _article;
     private bool _loaded;
+    private readonly ShellNavigator _navigator;
+
+    /// <summary>Opens the page ready to search an article.</summary>
+    public const string SearchAction = "search";
+
+    /// <summary>Opens the page on its alerts, followed by the kind of alert (a <see cref="StockAlertKind"/> name).</summary>
+    public const string AlertsAction = "alerts:";
+
+    /// <summary>Asks the page to put the cursor into the search box.</summary>
+    public event EventHandler? SearchRequested;
 
     public StockViewModel(StockService stock, StockAlertService alerts, WarehouseService locations, CurrentSession session, DialogService dialogs,
-        DisplayTimeZone timeZone)
+        DisplayTimeZone timeZone, ShellNavigator navigator)
     {
+        _navigator = navigator;
         _stock = stock;
         _alerts = alerts;
         _locations = locations;
@@ -97,6 +109,8 @@ public sealed partial class StockViewModel : PageViewModel
         .. Enum.GetValues<StockAlertKind>().Select(k => new Choice<StockAlertKind?>(k, StockAlertService.Describe(k))),
     ];
 
+    [ObservableProperty] private int _selectedTab;
+
     // Stock list
     [ObservableProperty] private string? _search;
     [ObservableProperty] private WarehouseOption? _location;
@@ -134,6 +148,23 @@ public sealed partial class StockViewModel : PageViewModel
     [ObservableProperty] private string? _renameTo;
 
     public override async Task LoadAsync()
+    {
+        var action = _navigator.TakeAction(ModuleKeys.Inventory);
+        await LoadStockAsync();
+        if (action == SearchAction)
+        {
+            SelectedTab = 0;
+            SearchRequested?.Invoke(this, EventArgs.Empty);
+        }
+        else if (action?.StartsWith(AlertsAction, StringComparison.Ordinal) == true)
+        {
+            SelectedTab = 1;
+            AlertKind = AlertKinds.FirstOrDefault(k => k.Value?.ToString() == action[AlertsAction.Length..]) ?? AlertKinds[0];
+            await LoadAlertsAsync();
+        }
+    }
+
+    private async Task LoadStockAsync()
     {
         await RunAsync(async () =>
         {

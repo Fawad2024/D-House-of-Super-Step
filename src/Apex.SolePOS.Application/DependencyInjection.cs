@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddTransient<AuditLogService>();
         services.AddTransient<BackupService>();
         services.AddTransient<DashboardService>();
+        services.AddTransient<Dashboard.DashboardAnalysisService>();
         services.AddTransient<UserPreferencesService>();
         services.AddTransient<StatusBarService>();
         services.AddTransient<SystemSettingsService>();

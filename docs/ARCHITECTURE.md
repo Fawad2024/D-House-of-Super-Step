@@ -31,7 +31,7 @@ Hardware        Reporting      Infrastructure   Persistence          adapters
 | Project | Responsibility | Depends on |
 |---|---|---|
 | Domain | Entities (`User`, `Role`, `BusinessProfile`, `AuditLogEntry`…), invariants, `Money`, permission codes | — |
-| Application | Services per area (`SetupService`, `AuthenticationService`, `UserManagementService`, `BusinessProfileService`, `SystemSettingsService`, `BackupService`, `AuditLogService`, `DashboardService`), `IUserContext` + `Demand()`, `DisplayTimeZone`, abstractions (`IAppDbContext`, `IPasswordHasher`, `IDatabaseBackup`) | Domain, EF Core (abstractions only) |
+| Application | Services per area (`SetupService`, `AuthenticationService`, `UserManagementService`, `BusinessProfileService`, `SystemSettingsService`, `BackupService`, `AuditLogService`, `DashboardService`, `DashboardAnalysisService`), `IUserContext` + `Demand()`, `DisplayTimeZone`, abstractions (`IAppDbContext`, `IPasswordHasher`, `IDatabaseBackup`) | Domain, EF Core (abstractions only) |
 | Infrastructure | `Pbkdf2PasswordHasher`, `AppPaths` (data, logs, backups folders), `LoginPreferencesStore` (remembered username only) | Application |
 | Persistence | `AppDbContext` (112 tables), entity configurations, storage conventions (exact money, enums, versions, soft delete), integrity triggers, SQLite migrations, `DatabaseInitializer`, `SqliteDatabaseBackup` | Application, EF Core SQLite |
 | Persistence.PostgreSql | PostgreSQL registration and migrations for the same model (network mode) | Persistence, Npgsql EF Core |

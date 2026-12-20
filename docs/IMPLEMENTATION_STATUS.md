@@ -480,6 +480,30 @@ New permissions: `employees.view` (Manager, Accountant, Auditor), `employees.man
 - No income tax, EOBI or social security is worked out, and advances to staff are not followed up: type them in "Taken off".
 - Salary slips are not printed.
 
+## Prompt 17 — Owner dashboard ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| The 16 key figures: today, this month, stock, money | ✅ | `DashboardService.GetOwnerFiguresAsync`; profit and balances come from the journal, so they equal the Accounts page |
+| Quick actions: New Sale, Add Product, Add Purchase, Add Expense, Stock Search, Return or Exchange, Daily Report, Backup Now | ✅ | `QuickAction`; each opens its page ready for the task (empty form, today's cash report, backup made at once) |
+| Daily, weekly and monthly sales, gross and net profit, sales and expenses | ✅ | `DashboardAnalysisService`, `TrendChart`; also as a table |
+| Expenses by kind; best articles, sizes, colours, categories, brands; ways of paying; salespeople | ✅ | `RankingBars`; the eight largest, the rest added up as "Others" |
+| Articles: most often sold, highest gross profit, slow-moving, stock, top size, popular sizes that are finished, what to order | ✅ | `ArticleRow`; the order advice is the rule of Stock → Alerts |
+| Periods (today to this year, other dates) and branch | ✅ | `DashboardPeriods`, `DashboardScope`: only branches the person works in |
+| Alerts: low, out of stock, slow-moving, supplier due, customer overdue, failed or missing backup, cash difference, expenses waiting | ✅ | `GetAlertsAsync`, each with a button to the page |
+| Cashier's dashboard: new sale, shift, held bills, own sales today, stock search | ✅ | `CashierDashboard`, `GetCashierFiguresAsync` |
+| No confidential figures for cashiers | ✅ | The services leave them out; tested |
+| Light on memory | ✅ | Grouped in SQL, at most 100 articles loaded, no chart library; work runs beside the window |
+
+No migration and no new permission.
+
+### Known limitations / follow-ups from Prompt 17
+
+- Supplier and customer alerts are for the whole business; the books of suppliers and customers are not kept per branch.
+- "How customers paid" does not take off money given back for returns.
+- "This year" begins in January, also when the financial year begins in July.
+- The dashboard is read again when it is opened or refreshed (F5), not by itself.
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -496,7 +520,7 @@ New permissions: `employees.view` (Manager, Accountant, Auditor), `employees.man
 | 9a. Promotions | Offers, coupons, seasonal collections, reports | ✅ Prompt 15 |
 | 9b. Employees | Staff records, attendance, leave, targets, commission, salaries, reports | ✅ Prompt 16 |
 | 10. Expenses & accounting | Chart of accounts, double-entry journal, vouchers, expenses, cash and bank books, reconciliation, closing, statements, profit | ✅ Prompts 11–13 |
-| 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; LiveCharts2 dashboards; PDF and Excel (ClosedXML) export | ⬜ |
+| 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; dashboards; PDF and Excel (ClosedXML) export | 🟡 Dashboard in Prompt 17 |
 | 12. Data maintenance | In-app restore, backup reminders, data import from Excel (daily automatic backups were done in phase 3; product import/export in Prompt 06) | ⬜ |
 | 13. Licensing (optional) | Offline signed licence file, machine binding | ⬜ |
 | 14. Release hardening | Installer build in CI, code signing, start-up performance, accessibility review | ⬜ |

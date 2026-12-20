@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Navigation;
 using Apex.SolePOS.Application.Sales;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Desktop.Services;
@@ -107,10 +108,17 @@ public sealed partial class CashViewModel : PageViewModel
     private readonly DisplayTimeZone _timeZone;
     private Guid _cashKey = Guid.CreateVersion7();
     private Func<ManagerApprovalRequest?, Task<bool>>? _pending;
+    private readonly ShellNavigator _navigator;
+    private readonly TimeProvider _timeProvider;
+
+    /// <summary>Opens the page with today's cash report.</summary>
+    public const string TodayReportAction = "today";
 
     public CashViewModel(ShiftService shifts, CashReportService reports, BusinessProfileService business, SaleReceipts receipts, DisplayTimeZone timeZone,
-        TimeProvider timeProvider, DialogService dialogs)
+        TimeProvider timeProvider, DialogService dialogs, ShellNavigator navigator)
     {
+        _navigator = navigator;
+        _timeProvider = timeProvider;
         _dialogs = dialogs;
         _shifts = shifts;
         _reports = reports;
@@ -298,6 +306,18 @@ public sealed partial class CashViewModel : PageViewModel
     // ------------------------------------------------------------------ loading
 
     public override async Task LoadAsync()
+    {
+        var todayReport = _navigator.TakeAction(ModuleKeys.Cash) == TodayReportAction;
+        await LoadDeskAsync();
+        if (todayReport && CanSeeReports)
+        {
+            ReportFrom = ReportTo = _timeZone.ToLocal(_timeProvider.GetUtcNow().UtcDateTime).Date;
+            SelectedTab = 1;
+            await ShowReportsAsync();
+        }
+    }
+
+    private async Task LoadDeskAsync()
     {
         if (HasUnsavedChanges)
         {

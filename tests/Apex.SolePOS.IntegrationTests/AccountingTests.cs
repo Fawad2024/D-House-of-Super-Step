@@ -61,7 +61,7 @@ public sealed class AccountingTests
     }
 
     /// <summary>An article "3001" of one colour and size, with stock at the given cost.</summary>
-    private static async Task<(Guid Product, Guid Variant)> ArticleAsync(Till till, string number, decimal cost, decimal retail, int stock, decimal? wholesale = null)
+    internal static async Task<(Guid Product, Guid Variant)> ArticleAsync(Till till, string number, decimal cost, decimal retail, int stock, decimal? wholesale = null)
     {
         var products = till.Host.Get<ProductService>();
         var category = (await products.GetDetailsAsync(till.Shop.Heel)).CategoryId;
@@ -72,7 +72,7 @@ public sealed class AccountingTests
         return (product, variant);
     }
 
-    private static async Task SpendAsync(TestHost host, string category, decimal amount, string paidBy = SystemPaymentMethods.BankTransfer, DateOnly? date = null)
+    internal static async Task SpendAsync(TestHost host, string category, decimal amount, string paidBy = SystemPaymentMethods.BankTransfer, DateOnly? date = null)
     {
         var expenses = host.Get<ExpenseService>();
         var desk = await expenses.GetDeskAsync();

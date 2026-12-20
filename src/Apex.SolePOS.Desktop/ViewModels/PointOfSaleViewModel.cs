@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Windows.Media;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Navigation;
 using Apex.SolePOS.Application.Customers;
 using Apex.SolePOS.Application.Promotions;
 using Apex.SolePOS.Application.Sales;
@@ -534,7 +535,20 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
     // ------------------------------------------------------------------ loading
 
+    /// <summary>Opens the till with the list of held bills.</summary>
+    public const string HeldAction = "held";
+
     public override async Task LoadAsync()
+    {
+        var held = _navigator.TakeAction(ModuleKeys.PointOfSale) == HeldAction;
+        await LoadTillAsync();
+        if (held && !IsPanelOpen)
+        {
+            await OpenResumeAsync();
+        }
+    }
+
+    private async Task LoadTillAsync()
     {
         TillInfo? info = null;
         if (await RunAsync(async () => info = await _sales.GetTillAsync(), StatusMessage))

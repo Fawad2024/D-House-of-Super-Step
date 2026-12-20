@@ -22,6 +22,32 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-20 (Prompt 17, owner dashboard)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **688 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+
+New tests:
+
+- `DashboardTests` (integration): cards, charts and rankings equal the profit statement for four periods, with a discount, a return, change and
+  expenses; advice and stock counts equal the Stock page; each alert appears and goes away; what a cashier, stock keeper, manager and
+  auditor may see; the branch filter and a refused branch; an empty shop; wrong dates.
+- `DashboardRulesTests` (unit): periods, days/weeks/months without gaps, "Others", the amount axis.
+- `ThemeColorTests`: the chart colours stand out in both themes.
+
+### Desktop check (Prompt 17)
+
+The real views ran off-screen on a throwaway copy with 470 test sales over two months (1280 × 720 light, 1456 × 790 dark), as administrator,
+manager, stock keeper and cashier; every quick action (Backup Now made and checked a backup, and its alert went away), the stock alert and the held-bills button were followed. Fixed on
+the way: a cut-off button text, gaps between the rankings, a cramped article table, the page buttons of the stock list.
+
+Speed on the development PC: a year's analysis takes about 0.1 s and drawing it about 0.5 s. With the copy multiplied to 28,800 sales, the
+figures took 1.0 s and the analysis 1.5 s, with the same small use of memory.
+
+Not checked: a 4 GB computer, and a real PostgreSQL server.
+
 ## Results — 2026-12-20 (Prompt 16, employees and commissions)
 
 | Step | Result |

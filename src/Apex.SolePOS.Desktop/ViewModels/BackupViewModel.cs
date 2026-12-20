@@ -1,4 +1,5 @@
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Navigation;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Domain.Identity;
@@ -20,10 +21,15 @@ public sealed partial class BackupViewModel : PageViewModel
     private readonly TimeProvider _timeProvider;
     private readonly AppPaths _paths;
     private BackupSettings? _savedSchedule;
+    private readonly ShellNavigator _navigator;
+
+    /// <summary>Opens the page and makes a backup straight away.</summary>
+    public const string NowAction = "now";
 
     public BackupViewModel(BackupService backupService, SystemSettingsService systemSettings, CurrentSession session, DialogService dialogs,
-        DisplayTimeZone timeZone, TimeProvider timeProvider, AppPaths paths)
+        DisplayTimeZone timeZone, TimeProvider timeProvider, AppPaths paths, ShellNavigator navigator)
     {
+        _navigator = navigator;
         _backupService = backupService;
         _systemSettings = systemSettings;
         _dialogs = dialogs;
@@ -97,7 +103,17 @@ public sealed partial class BackupViewModel : PageViewModel
     [ObservableProperty] private bool _isBackupOverdue = true;
     [ObservableProperty] private string? _lastCreatedPath;
 
-    public override Task LoadAsync() => RunAsync(async () =>
+    public override async Task LoadAsync()
+    {
+        var now = _navigator.TakeAction(ModuleKeys.Backup) == NowAction;
+        await LoadPageAsync();
+        if (now)
+        {
+            await BackupNowCommand.ExecuteAsync(null);
+        }
+    }
+
+    private Task LoadPageAsync() => RunAsync(async () =>
     {
         await LoadBackupInfoAsync();
         if (!HasUnsavedChanges && await _systemSettings.GetBackupSettingsAsync() is { } schedule)

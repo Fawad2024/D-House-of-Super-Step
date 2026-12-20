@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using Apex.SolePOS.Application.Catalog;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Navigation;
 using Apex.SolePOS.Application.Purchasing;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
@@ -87,10 +88,16 @@ public sealed partial class PurchasesViewModel : PageViewModel
     private readonly TimeProvider _time;
     private Guid _purchaseKey = Guid.CreateVersion7();
     private Guid _billKey = Guid.CreateVersion7();
+    private readonly ShellNavigator _navigator;
+
+    /// <summary>Opens the page on the form for a new purchase.</summary>
+    public const string AddAction = "add";
 
     public PurchasesViewModel(PurchaseService purchases, SupplierService suppliers, StockService stock, ProductService products, CatalogService catalog,
-        BusinessProfileService business, PurchaseDocuments documents, CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider time)
+        BusinessProfileService business, PurchaseDocuments documents, CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider time,
+        ShellNavigator navigator)
     {
+        _navigator = navigator;
         _purchases = purchases;
         _suppliers = suppliers;
         _stock = stock;
@@ -154,6 +161,11 @@ public sealed partial class PurchasesViewModel : PageViewModel
 
     public override async Task LoadAsync()
     {
+        if (_navigator.TakeAction(ModuleKeys.Purchases) == AddAction && CanCreate)
+        {
+            SelectedTab = NewPurchaseTab;
+        }
+
         await RunAsync(async () =>
         {
             await LoadOptionsAsync();

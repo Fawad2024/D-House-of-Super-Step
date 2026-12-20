@@ -16,7 +16,7 @@
         </Grid.RowDefinitions>
         <controls:MessageBanners />
 
-        <TabControl Grid.Row="1" Margin="0,4,0,0">
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}" Margin="0,4,0,0">
             <!-- Stock by article -->
             <TabItem Header="Stock">
                 <Grid Margin="0,12,0,0">
@@ -33,7 +33,7 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <WrapPanel Margin="0,0,0,8">
-                            <TextBox Width="240" Margin="0,0,8,6" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Glyph="{x:Static controls:Icons.Search}"
+                            <TextBox x:Name="SearchBox" Width="240" Margin="0,0,8,6" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Glyph="{x:Static controls:Icons.Search}"
                                      controls:Ui.Placeholder="Article number, code or name" AutomationProperties.Name="Search stock">
                                 <TextBox.InputBindings>
                                     <KeyBinding Key="Enter" Command="{Binding FindCommand}" />
@@ -82,12 +82,12 @@
                                                  Message="Articles appear here once they are added on the Products page."
                                                  Visibility="{Binding Items.Count, Converter={StaticResource ZeroToVisibility}}" />
                         </Grid>
-                        <DockPanel Grid.Row="2" Margin="0,8,0,0" LastChildFill="False">
-                            <TextBlock DockPanel.Dock="Left" Text="{Binding TotalsText}" Style="{StaticResource SubtleText}" VerticalAlignment="Center" />
+                        <DockPanel Grid.Row="2" Margin="0,8,0,0">
                             <Button DockPanel.Dock="Right" Content="Next" Style="{StaticResource SubtleButton}" Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNext}" />
                             <TextBlock DockPanel.Dock="Right" Text="{Binding PageText}" Style="{StaticResource SubtleText}" VerticalAlignment="Center" Margin="8,0" />
                             <Button DockPanel.Dock="Right" Content="Previous" Style="{StaticResource SubtleButton}" Command="{Binding PreviousPageCommand}"
                                     IsEnabled="{Binding HasPrevious}" />
+                            <TextBlock Text="{Binding TotalsText}" Style="{StaticResource SubtleText}" VerticalAlignment="Center" />
                         </DockPanel>
                     </Grid>
 

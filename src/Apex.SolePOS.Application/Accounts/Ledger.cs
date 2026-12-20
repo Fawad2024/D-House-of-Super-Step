@@ -64,11 +64,15 @@ internal static class Ledger
         .ToDictionary(a => a.Id, a => new LedgerAccount(a.Id, a.Code, a.Name, a.Type, a.IsSystem, a.IsActive));
 
     /// <summary>Debits less credits of every account up to and including <paramref name="to"/> (all time when null).</summary>
-    public static async Task<Dictionary<Guid, decimal>> BalancesAsync(IAppDbContext db, DateOnly? to, CancellationToken cancellationToken)
+    public static Task<Dictionary<Guid, decimal>> BalancesAsync(IAppDbContext db, DateOnly? to, CancellationToken cancellationToken) =>
+        BalancesAsync(db, to, branchIds: null, cancellationToken);
+
+    /// <summary>The balances of some branches (every branch when <paramref name="branchIds"/> is null).</summary>
+    public static async Task<Dictionary<Guid, decimal>> BalancesAsync(IAppDbContext db, DateOnly? to, IReadOnlyList<Guid>? branchIds, CancellationToken cancellationToken)
     {
         var lines =
             from l in db.JournalEntryLines.AsNoTracking()
-            join j in db.JournalEntries.AsNoTracking() on l.JournalEntryId equals j.Id
+            join j in db.JournalEntries.AsNoTracking().InBranches(branchIds) on l.JournalEntryId equals j.Id
             where j.Status == DocumentStatus.Posted && (to == null || j.EntryDate <= to)
             select l;
         return (await lines.GroupBy(l => l.AccountId).Select(g => new { g.Key, Debit = g.Sum(l => l.Debit), Credit = g.Sum(l => l.Credit) })
@@ -87,6 +91,29 @@ internal static class Ledger
             .ToListAsync(cancellationToken);
         return [.. rows.Select(r => new DayTotal(r.AccountId, r.EntryDate, r.SourceDocumentType, r.Debit, r.Credit))];
     }
+
+    /// <summary>
+    /// Income and expense of each account on each day of a period, without year-closing entries: one row per account and
+    /// day, added up by the database. Enough for every profit figure (discounts are already taken off the sales).
+    /// </summary>
+    public static async Task<List<DayTotal>> ProfitMovementsAsync(IAppDbContext db, DateOnly from, DateOnly to, IReadOnlyList<Guid>? branchIds,
+        CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from l in db.JournalEntryLines.AsNoTracking()
+            join j in db.JournalEntries.AsNoTracking().InBranches(branchIds) on l.JournalEntryId equals j.Id
+            join a in db.Accounts.IgnoreQueryFilters() on l.AccountId equals a.Id
+            where j.Status == DocumentStatus.Posted && j.EntryDate >= @from && j.EntryDate <= to && j.SourceDocumentType != DocumentType.YearClosing
+                && (a.Type == AccountType.Income || a.Type == AccountType.Expense)
+            group l by new { l.AccountId, j.EntryDate } into g
+            select new { g.Key.AccountId, g.Key.EntryDate, Debit = g.Sum(l => l.Debit), Credit = g.Sum(l => l.Credit) })
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(r => new DayTotal(r.AccountId, r.EntryDate, null, r.Debit, r.Credit))];
+    }
+
+    /// <summary>The documents of some branches (of every branch when <paramref name="branchIds"/> is null).</summary>
+    public static IQueryable<T> InBranches<T>(this IQueryable<T> documents, IReadOnlyList<Guid>? branchIds)
+        where T : PostableDocument => branchIds is null ? documents : documents.Where(d => branchIds.Contains(d.BranchId));
 
     /// <summary>
     /// The discounts given on each day, without the sales tax in them. Sales are posted after discount, so this is only

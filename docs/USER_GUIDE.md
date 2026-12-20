@@ -84,10 +84,21 @@ which some people find easier in a dim shop. The choice is remembered for your a
 **Unsaved changes.** If you move to another page while typing, what you typed is kept until you come back.
 If you sign out or close the program with unsaved changes, it asks first. Passwords are never kept.
 
-**Dashboard** shows a greeting, the business details, a reminder when a backup is due, the number of staff
-accounts, the last backup, your previous sign-in time (if you do not recognise it, tell your manager) and the size
-of the shop data. **Quick actions** open the modules your role can use. People allowed to see the results also see sales,
-profit, expenses, cash, stock and what is owed (section 5j).
+**Dashboard, for the owner and managers.** You see only what your role allows.
+
+- **Quick actions** open a page ready for the task: *Add Product* shows an empty form, *Daily Report* today's cash, and *Backup Now*
+  makes the backup at once.
+- **Today, this month, stock and money**: hold the mouse over a figure to read what it means (section 5j).
+- **Needs attention** lists what is finished or nearly finished, not selling, due to suppliers, overdue from customers, missing from the
+  drawer, or not backed up. The button takes you there.
+- **Choose the days** for the charts and lists below: today, last month, other dates. *Daily / Weekly / Monthly* changes the columns.
+  Hold the mouse over a chart for the exact amounts, or click **Show as table**.
+- **Articles** shows for each article what sold, what is left, the top size, popular sizes that are finished, and what to order now.
+- With several branches, choose one at the top, or all.
+- The last line shows your previous sign-in. If you do not recognise it, change your password and tell the administrator.
+
+**Dashboard, for cashiers**: a large **New Sale** button, your shift, held bills, what you sold today, and **Is it in stock?** – type an
+article number to see its sizes.
 
 ## 4. Keyboard shortcuts
 
@@ -414,7 +425,7 @@ reports** (Manager, Accountant, owner) show daily cash, ways of paying, cashiers
 
 ## 5i. Expenses
 
-**Quick way:** on the dashboard press **Quick Add Expense**.
+**Quick way:** on the dashboard press **Add Expense**.
 
 **Enter an expense.** Click the category, type the amount, choose how it was paid → **Save expense**. That is enough.
 You can also add what it was for, who was paid, a bill number, a photo or PDF of the bill, and notes. The date is today
@@ -446,7 +457,7 @@ suppliers (Suppliers) and money the owner takes home (**Owner's money**).
 ## 5j. Accounts
 
 **For the owner.** The dashboard answers three questions: what the shop earned **today**, what it earned **this month**,
-and what it has and owes **right now**. Green links lead to the details. People without permission see only the sales, or
+and what it has and owes **right now**. The link below the figures leads to the accounts. People without permission see only the sales, or
 nothing.
 
 - **Gross profit** is what is left of the sales after the cost of the shoes sold.
