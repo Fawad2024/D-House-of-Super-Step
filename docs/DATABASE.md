@@ -79,7 +79,7 @@ Rules for queries that touch money:
 
 | Kind | Tables | Protection |
 |---|---|---|
-| Append-only ledgers and histories (`IAppendOnly`) | AuditLogs, OpeningBalances, LoginHistories, ManagerApprovals, PriceHistories, InventoryTransactions, CashMovements, LoyaltyTransactions, GiftCardTransactions, ExpensePayments, ExpenseAttachments, OwnerTransactions, CommissionTransactions, BackupHistories, PrintHistories | no `UPDATE` or `DELETE` (`TR_{Table}_NoUpdate`, `TR_{Table}_NoDelete`) |
+| Append-only ledgers and histories (`IAppendOnly`) | AuditLogs, OpeningBalances, LoginHistories, ManagerApprovals, PriceHistories, InventoryTransactions, CashMovements, LoyaltyTransactions, GiftCardTransactions, ExpensePayments, ExpenseAttachments, OwnerTransactions, CommissionTransactions, EmployeePays, BackupHistories, PrintHistories | no `UPDATE` or `DELETE` (`TR_{Table}_NoUpdate`, `TR_{Table}_NoDelete`) |
 | Posted documents (`PostableDocument`: Draft → Posted / Cancelled) | StockAdjustments, StockTransfers, StockCounts, Sales, SaleReturns, Exchanges, PurchaseOrders, GoodsReceipts, PurchaseInvoices, PurchaseReturns, SupplierPayments, CustomerPayments, JournalEntries, Expenses | a posted or cancelled row cannot be updated or deleted (`TR_{Table}_Locked_NoUpdate/NoDelete`); `CK_{Table}_PostedHasNumber` |
 | Lines of posted documents | the `…Lines` tables and SalePayments | no insert, update or delete while the document is posted or cancelled (`TR_{Table}_ParentLocked_*`) |
 | Closed cashier shifts | CashierShifts | locked once `Closed` |
@@ -232,6 +232,17 @@ the same database transaction. The number comes from `DocumentSequences` inside 
 - `CollectionArticles`: articles put into a collection on the Promotions page, beside the one collection in an article's details
   (`Products.CollectionId`).
 
+## Employees model
+
+- `Employees`: the record, its branch, salary, commission rule and (at most one) user account. `SalesTargets`: the monthly target
+  from a month on, until a later row.
+- `Attendances`: one row for each employee and day. `EmployeeLeaves`: leave, cancelled instead of deleted.
+- `CommissionRules` and `CommissionRuleCategories`: the usual rate, other rates for categories, the target bonus.
+- `CommissionTransactions` (append-only): earned for each sale line, taken back for each returned line, bonus, correction. Unique
+  indexes let a sale line earn once and a returned line be taken back once.
+- `EmployeePays` (append-only): a salary or approved commission of a month with its expense (`ExpenseId` unique). Taking it back adds a
+  row with `ReversesPayId` (unique). A unique index on employee, kind, month and attempt stops double recording.
+
 ## Reading data
 
 - Soft-deleted master data (brands, products, suppliers, customers…) is hidden by a query filter. Posted documents
@@ -297,6 +308,8 @@ dotnet dotnet-ef migrations add <Name> -p src/Apex.SolePOS.Persistence.PostgreSq
 | `CustomersAndLoyaltyTriggers` | recreates the triggers of the tables SQLite rebuilt |
 | `Promotions` | the tables above; the unused offer columns of earlier versions are replaced. The seven collections are added once at start-up |
 | `PromotionsTriggers` | recreates the triggers of the sales tables that SQLite rebuilt, and adds those of `SalePromotions` |
+| `Employees` | employment status, commission rule and terms, kinds of commission entries, and the tables above; existing employees become "Permanent" |
+| `EmployeesTriggers` | recreates the triggers of `CommissionTransactions` that SQLite rebuilt, and adds those of `EmployeePays` |
 
 PostgreSQL starts at `InitialCreate`, which creates the same schema and triggers.
 

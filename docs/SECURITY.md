@@ -92,7 +92,7 @@
 
 ## Authorization
 
-- Role-based permissions (`Permissions.cs`): 70 permissions in seven categories. Built-in roles Owner,
+- Role-based permissions (`Permissions.cs`): 74 permissions in eight categories. Built-in roles Owner,
   Administrator, Manager, Cashier, Inventory Manager, Purchase Officer, Accountant and Auditor (`SystemRoles.cs`),
   plus custom roles. A user may hold several roles (`UserRoles`); the permissions are the union. The `Permissions`
   table lists every code with its category and name and is synchronised from the code at each start.
@@ -207,6 +207,11 @@
   out by the cashier, coupons and sales below the lowest price are written in the audit log. Made coupon codes are random.
   Credit limits and opening balances keep their own permissions. Cashiers register customers and use points at the till but
   do not open profiles.
+- **Employees** (Prompt 16): the page needs `employees.view` (Manager, Accountant, Auditor), changing staff and targets
+  `employees.manage` (Manager), attendance and leave `employees.attendance` (Manager), recording and paying salaries and
+  commission `employees.pay` (Accountant). **Salaries, commission rules, commission and pay also need "View salaries"**: without it
+  the services leave them out of every answer and refuse to take them. People see only the staff of the branches they work in. The
+  activity log names who changed a salary or commission, never the amount.
 - **Messages to customers**: a receipt is shared only when the customer asked for it, and a reminder is prepared only for a
   customer who agreed; `ReceiptSharingService` and `CustomerService` check this, not only the screen. The program never
   sends a WhatsApp message. Each prepared message and each e-mail, sent or failed, is in the audit log.

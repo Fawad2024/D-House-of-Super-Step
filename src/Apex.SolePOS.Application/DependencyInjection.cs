@@ -64,6 +64,9 @@ public static class DependencyInjection
         services.AddTransient<Promotions.PromotionService>();
         services.AddTransient<Promotions.PromotionReportService>();
         services.AddTransient<Customers.ReceiptSharingService>();
+        services.AddTransient<Employees.EmployeeService>();
+        services.AddTransient<Employees.PayrollService>();
+        services.AddTransient<Employees.EmployeeReportService>();
         return services;
     }
 }

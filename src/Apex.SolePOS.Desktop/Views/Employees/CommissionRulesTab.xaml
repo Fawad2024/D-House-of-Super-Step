@@ -1,0 +1,102 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.CommissionRulesTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:views="clr-namespace:Apex.SolePOS.Desktop.Views"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:CommissionRulesViewModel}">
+    <DockPanel Margin="0,10,0,0">
+        <controls:MessageBanners DockPanel.Dock="Top" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="460" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="1.35*" />
+            </Grid.ColumnDefinitions>
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button Style="{StaticResource PrimaryButton}" Content="New rule" Command="{Binding NewCommand}" controls:Ui.Glyph="{x:Static controls:Icons.Add}" DockPanel.Dock="Right" Margin="8,0,0,0" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}"/>
+                    <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" VerticalAlignment="Center" Text="Give a rule to people in their employee details." />
+                </DockPanel>
+                <Grid>
+                    <DataGrid ItemsSource="{Binding Items}" RowHeight="NaN" MinRowHeight="42" VerticalAlignment="Top" AutomationProperties.Name="Commission rules">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Rule" SortMemberPath="Item.Name" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,4">
+                                            <TextBlock Text="{Binding Item.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding RateText}" />
+                                            <TextBlock Style="{StaticResource CaptionText}" Text="{Binding MoreText}" TextWrapping="Wrap" Visibility="{Binding MoreText, Converter={StaticResource TextToVisibility}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Used by" Binding="{Binding UsedText}" Width="110" SortMemberPath="Item.Employees" />
+                            <DataGridTemplateColumn Header="" Width="80">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource LinkButton}" Content="Change" HorizontalAlignment="Left" Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Visibility="{Binding DataContext.CanManage, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Change the rule" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <controls:EmptyState Glyph="{x:Static controls:Icons.Calculator}" Heading="No commission rules yet" Message="Make one, for example 2% of sales, or Rs 50 for each pair." Visibility="{Binding Items.Count, Converter={StaticResource ZeroToVisibility}}" />
+                </Grid>
+            </DockPanel>
+            <controls:EmptyState Grid.Column="2" Glyph="{x:Static controls:Icons.Calculator}" Heading="How commission works" Message="Each sale earns commission for its salesperson at the rate of that day. A returned pair takes its commission back. A changed rule counts for later sales only." Visibility="{Binding IsChoosing, Converter={StaticResource BoolToVisibility}}" />
+            <DockPanel Grid.Column="2" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Style="{StaticResource PrimaryButton}" Content="Save rule" Command="{Binding SaveCommand}" controls:Ui.Glyph="{x:Static controls:Icons.Save}" Margin="0,0,8,0" />
+                    <Button Style="{StaticResource SubtleButton}" Content="Cancel" Command="{Binding CancelCommand}" />
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="{Binding FormTitle}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <WrapPanel>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Name" Width="260" Margin="0,0,12,8">
+                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Name of the rule" MaxLength="100" controls:Ui.Placeholder="For example Sales staff 2%" />
+                            </HeaderedContentControl>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Commission is" Width="200" Margin="0,0,12,8">
+                                <ComboBox ItemsSource="{Binding Bases}" SelectedItem="{Binding Basis}" AutomationProperties.Name="Commission is" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="{Binding RateLabel}" Width="130" Margin="0,0,12,8" controls:Ui.Hint="After discounts.">
+                                <TextBox Text="{Binding RateText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Usual rate" MaxLength="12" />
+                            </HeaderedContentControl>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding Example}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="{Binding Example, Converter={StaticResource TextToVisibility}}" />
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="Other rates for some categories" TextWrapping="Wrap" Margin="0,8,0,8" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,8" Text="These categories use their own rate instead. Type 0 for a category that earns nothing." />
+                        <WrapPanel>
+                            <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" AutomationProperties.Name="Category" Width="200" Margin="0,0,8,8" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Add category" Command="{Binding AddCategoryCommand}" Margin="0,0,0,8" />
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding Rates}" Focusable="False" AutomationProperties.Name="Rates for categories">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <WrapPanel Margin="0,0,0,8">
+                                        <TextBlock Text="{Binding Category}" Width="140" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                        <ComboBox ItemsSource="{Binding DataContext.Bases, RelativeSource={RelativeSource AncestorType=ItemsControl}}" SelectedItem="{Binding Basis}" Width="175" Margin="0,0,8,0" AutomationProperties.Name="Commission is" />
+                                        <TextBox Text="{Binding RateText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Rate for the category" Width="90" Margin="0,0,8,0" MaxLength="12" />
+                                        <Button Style="{StaticResource LinkButton}" Content="Take out" HorizontalAlignment="Left" Command="{Binding DataContext.RemoveCategoryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" VerticalAlignment="Center" />
+                                    </WrapPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource SectionTitleText}" Text="Bonus for reaching the target" TextWrapping="Wrap" Margin="0,8,0,8" />
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Rupees for the month" Width="190" Margin="0,0,12,8" HorizontalAlignment="Left" controls:Ui.Hint="Empty: no bonus.">
+                            <TextBox Text="{Binding BonusText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bonus for reaching the target" MaxLength="12" />
+                        </HeaderedContentControl>
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,8" Text="Given once the month is over and the person’s sales, after returns, reached their target." />
+                        <CheckBox Content="This rule is in use" IsChecked="{Binding IsActive}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

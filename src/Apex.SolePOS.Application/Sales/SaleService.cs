@@ -78,9 +78,13 @@ public sealed class SaleService(
             [AppSettingKeys.ReceiptPrinter, AppSettingKeys.LabelPrinter, AppSettingKeys.BarcodeScanner, AppSettingKeys.CashDrawer], cancellationToken));
         var shift = await ShiftService.TillShiftAsync(db, counter, cancellationToken);
         var cash = await SystemSettingsService.ReadCashPolicyAsync(db, cancellationToken);
+        var salespeople = await Employees.CommissionPosting.Salespeople(db, context.Branch.Id).OrderBy(e => e.FullName)
+            .Select(e => new { e.Id, e.Code, e.FullName, e.UserId }).ToListAsync(cancellationToken);
         return new TillInfo(counter?.Name, warehouse.Id, warehouse.Name, methods, settings, hardware.ReceiptPrinter, hardware.CashDrawer)
         {
             Loyalty = loyalty,
+            Salespeople = [.. salespeople.Select(e => new Employees.NamedOption(e.Id, $"{e.FullName} ({e.Code})"))],
+            OwnEmployeeId = salespeople.Find(e => e.UserId == session.UserId)?.Id,
             Offers = await PromotionPosting.RulesAsync(db, context.Organization.Id, Today, null, cancellationToken),
             HasCoupons = await HasCouponsAsync(db, context.Organization.Id, cancellationToken),
             ShiftNumber = shift?.Number,
@@ -265,6 +269,7 @@ public sealed class SaleService(
         var payments = CheckPayments(request.Payments);
         var (counter, warehouse) = await TillAsync(db, context.Branch, cancellationToken);
         await ShiftService.ShiftForTillAsync(db, counter, cancellationToken);
+        await Employees.CommissionPosting.CheckSalespersonAsync(db, context.Branch.Id, request.SalespersonId, cancellationToken);
         var (priced, customer, benefit, billDiscount, remarks) = await PriceAsync(db, context, request, returned, cancellationToken);
         var methods = await PaymentMethodsAsync(db, context.Organization.Id, payments, cancellationToken);
         if (exchangeCredit > 0)
@@ -419,6 +424,7 @@ public sealed class SaleService(
             var final = new Sale(context.Branch.Id, warehouse.Id, counter?.Id, shiftId, actor.User.Id, request.IdempotencyKey, Today);
             final.SetPriceLevel(request.PriceLevel);
             final.SetCustomer(customer?.Id);
+            final.SetSalesperson(request.SalespersonId);
             final.SetNotes(notes);
             BillCalculator.Fill(final, [.. priced.Select(p => p.ToBillLine(costs[p.Variant.Id]))], billDiscount, benefit);
             final.SetDiscountApproval(approval?.Id);
@@ -450,6 +456,7 @@ public sealed class SaleService(
             db.GiftCardTransactions.Add(Guard.Domain(() => card.Record(GiftCardTransactionType.Redeem, payment.Amount, now, sale.Id, actor.User.Id)));
         }
 
+        await Employees.CommissionPosting.EarnAsync(db, sale, actor.User.Id, now, cancellationToken);
         var points = await PointsAsync(db, context, sale, payments, methods, customer, benefit, actor.User.Id, now, cancellationToken);
         var journal = await PostJournalAsync(db, sale, number, customer, methods, posted, points.Cost, actor.User.Id, now, cancellationToken);
         Guard.Domain(() => sale.Post(number, now, actor.User.Id));
@@ -553,7 +560,8 @@ public sealed class SaleService(
             : request.Label.Trim();
         var cart = System.Text.Json.JsonSerializer.Serialize(new HeldCart(
             [.. lines.Select(l => new HeldLine(l.VariantId, l.Quantity, l.UnitPrice, l.Discount))], billDiscount, request.PriceLevel,
-            string.IsNullOrWhiteSpace(request.CouponCode) ? null : request.CouponCode.Trim(), request.LeftOutOffers));
+            string.IsNullOrWhiteSpace(request.CouponCode) ? null : request.CouponCode.Trim(), request.LeftOutOffers,
+            request.SalespersonId));
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var held = Guard.Domain(() =>
         {
@@ -663,7 +671,12 @@ public sealed class SaleService(
             }
         }
 
-        return new ResumedBill(lines, cart.BillDiscount, customer, cart.PriceLevel, notes) { Coupon = coupon, LeftOutOffers = cart.LeftOutOffers ?? [] };
+        return new ResumedBill(lines, cart.BillDiscount, customer, cart.PriceLevel, notes)
+        {
+            Coupon = coupon,
+            LeftOutOffers = cart.LeftOutOffers ?? [],
+            SalespersonId = cart.SalespersonId is { } id && await Employees.CommissionPosting.Salespeople(db, context.Branch.Id).AnyAsync(e => e.Id == id, cancellationToken) ? id : null,
+        };
     }
 
     /// <summary>Throws away a held bill (its reserved pieces are released). Needs "Cancel draft sale" or a manager's approval.</summary>
@@ -832,13 +845,16 @@ public sealed class SaleService(
         var approvedBy = sale.DiscountApprovalId is { } approvalId
             ? await db.ManagerApprovals.AsNoTracking().Where(a => a.Id == approvalId).Select(a => a.ApprovedByName).FirstOrDefaultAsync(cancellationToken)
             : null;
+        var salesperson = sale.SalespersonEmployeeId is { } employeeId
+            ? await db.Employees.IgnoreQueryFilters().AsNoTracking().Where(e => e.Id == employeeId).Select(e => e.FullName).FirstOrDefaultAsync(cancellationToken)
+            : null;
         if (!CanSeeProfit(session))
         {
-            return new SaleDetails(receipt, null, null, approvedBy);
+            return new SaleDetails(receipt, null, null, approvedBy) { Salesperson = salesperson };
         }
 
         var cost = sale.Lines.Sum(l => Money.Round(l.Quantity * l.UnitCost));
-        return new SaleDetails(receipt, cost, sale.Lines.Sum(l => l.NetAmount - l.TaxAmount) - cost, approvedBy);
+        return new SaleDetails(receipt, cost, sale.Lines.Sum(l => l.NetAmount - l.TaxAmount) - cost, approvedBy) { Salesperson = salesperson };
     }
 
     // ------------------------------------------------------------------ customers
@@ -1466,7 +1482,7 @@ public sealed class SaleService(
 
     /// <summary>The cart of a held bill as stored.</summary>
     private sealed record HeldCart(IReadOnlyList<HeldLine> Lines, decimal BillDiscount, SalePriceLevel PriceLevel, string? CouponCode = null,
-        IReadOnlyList<Guid>? LeftOutOffers = null)
+        IReadOnlyList<Guid>? LeftOutOffers = null, Guid? SalespersonId = null)
     {
         public static HeldCart Read(string json) =>
             System.Text.Json.JsonSerializer.Deserialize<HeldCart>(json) ?? new HeldCart([], 0, SalePriceLevel.Retail);

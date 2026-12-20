@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-19 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–14 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty) complete
+Last updated: 2026-12-20 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–16 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty, promotions, employees and commission) complete
 
 Legend: ✅ done and tested · 🟡 partly done · ⬜ not started
 
@@ -451,6 +451,35 @@ New permissions: `promotions.view` (Manager, Accountant, Auditor) and `promotion
 - Members do not get their level's discount on pieces in an offer, unless the offer allows it.
 - An offer that was used keeps what it gives and covers; copy it to change that.
 
+## Prompt 16 — Employees and commissions ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| Profile: employee ID, name, phone, designation, joining date, branch, employment status, salary, commission rule, monthly target | ✅ | `Employee`, `EmployeeService.SaveAsync`, Employees → Employees |
+| Register, change, "Has left" and "Works here again", move to another branch, link to a user account | ✅ | `DeactivateAsync`, `ActivateAsync`; one account belongs to one employee |
+| Attendance sheet of a day (present, half day, absent, leave, day off, times) and leave records | ✅ | `SaveSheetAsync`, `EmployeeLeave`, Employees → Attendance |
+| Salesperson on the bill, also on held bills and exchanges; shown in Sales History | ✅ | `CompleteSaleRequest.SalespersonId`; a linked user is chosen by themselves |
+| Commission: amount per pair, percent of sales, own rates for categories, bonus for reaching the target | ✅ | `CommissionRule`, `CommissionPosting` |
+| Commission of returned pieces taken back exactly, also after it was paid (off the next approval) | ✅ | `CommissionTransaction.ForReturn`, in the return's transaction |
+| Monthly sales targets | ✅ | `SalesTargets`, Employees → Sales targets |
+| Salary recording, commission approval and payment, in the accounts exactly once | ✅ | `PayrollService`, `EmployeePay` (append-only) with one expense each |
+| Salary information only for authorized people | ✅ | "View salaries" checked in the services; amounts never in the activity log |
+| Reports: sales, attendance, targets, commission payable, commission paid, salary expense, performance; Excel | ✅ | `EmployeeReportService` |
+
+New permissions: `employees.view` (Manager, Accountant, Auditor), `employees.manage` and `employees.attendance` (Manager),
+`employees.pay` (Accountant). Migrations: `Employees` (both providers), `EmployeesTriggers` (SQLite).
+
+### Known limitations / follow-ups from Prompt 16
+
+- Sales made before this version have no salesperson and earn no commission; the reports show them as "No salesperson chosen".
+- A bill has one salesperson. Choosing one is not compulsory.
+- A day nobody marked counts as paid. The suggested deduction is one day of the calendar month for each unpaid day; the
+  person who records the salary can change it.
+- A target bonus is given when the month is over. If goods of that month come back later, the bonus stays; take it off with a
+  correction when the shop wants that.
+- No income tax, EOBI or social security is worked out, and advances to staff are not followed up: type them in "Taken off".
+- Salary slips are not printed.
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -465,6 +494,7 @@ New permissions: `promotions.view` (Manager, Accountant, Auditor) and `promotion
 | 8. Returns & exchanges | Returns against receipts, size/colour exchanges, refunds, reversal postings | ✅ Prompt 10 |
 | 9. Customers | Customer records, credit sales, receivables ledger, payments | ✅ Prompt 14 (credit sales in Prompt 09, payments and ageing in Prompt 13) |
 | 9a. Promotions | Offers, coupons, seasonal collections, reports | ✅ Prompt 15 |
+| 9b. Employees | Staff records, attendance, leave, targets, commission, salaries, reports | ✅ Prompt 16 |
 | 10. Expenses & accounting | Chart of accounts, double-entry journal, vouchers, expenses, cash and bank books, reconciliation, closing, statements, profit | ✅ Prompts 11–13 |
 | 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; LiveCharts2 dashboards; PDF and Excel (ClosedXML) export | ⬜ |
 | 12. Data maintenance | In-app restore, backup reminders, data import from Excel (daily automatic backups were done in phase 3; product import/export in Prompt 06) | ⬜ |

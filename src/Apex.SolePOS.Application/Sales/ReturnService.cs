@@ -272,10 +272,15 @@ public sealed class ReturnService(
             throw new AppValidationException("Choose the new items the customer takes.");
         }
 
+        // The new items count for the same salesperson, unless they left or moved to another shop.
+        var salesperson = plan.Sale.SalespersonEmployeeId is { } soldBy && await Employees.CommissionPosting.Salespeople(db, context.Branch.Id).AnyAsync(e => e.Id == soldBy, cancellationToken)
+            ? soldBy
+            : (Guid?)null;
         var newSale = request.NewSale with
         {
             IdempotencyKey = SaleKeyFor(request.IdempotencyKey),
             CustomerId = request.NewSale.CustomerId ?? plan.Sale.CustomerId,
+            SalespersonId = request.NewSale.SalespersonId ?? salesperson,
         };
 
         // A piece exchanged for another size or colour of the same article keeps the price that was paid.
@@ -766,6 +771,7 @@ public sealed class ReturnService(
             journalLines.Insert(1, new InventoryJournalLine(SystemAccounts.SalesReturns, refund.AccountCode, saleReturn.RefundPaid));
         }
 
+        await Employees.CommissionPosting.TakeBackAsync(db, saleReturn, actor.User.Id, now, cancellationToken);
         journalLines.AddRange(await PointsAsync(db, context, plan, saleReturn, actor.User.Id, now, cancellationToken));
         var customerName = refund?.Customer?.Name ?? plan.SaleCustomer?.Name;
         var journal = await InventoryJournal.PostAsync(db, context.Branch.Id, saleReturn.BusinessDate,

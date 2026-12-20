@@ -25,6 +25,10 @@ public sealed record TillInfo(
     /// <summary>The loyalty rules, for showing what points are worth.</summary>
     public LoyaltySettings Loyalty { get; init; } = LoyaltySettings.Default;
 
+    /// <summary>Who may be chosen as the salesperson, and the signed-in person when they are one of them.</summary>
+    public IReadOnlyList<Employees.NamedOption> Salespeople { get; init; } = [];
+    public Guid? OwnEmployeeId { get; init; }
+
     /// <summary>The offers running today, without those that need a coupon (their codes are never sent to the till).</summary>
     public IReadOnlyList<PromotionRule> Offers { get; init; } = [];
 
@@ -132,6 +136,9 @@ public sealed record CompleteSaleRequest(
     /// <summary>Offers the cashier took off this bill.</summary>
     public IReadOnlyList<Guid> LeftOutOffers { get; init; } = [];
 
+    /// <summary>The employee who sold it, for their sales and commission; null for none.</summary>
+    public Guid? SalespersonId { get; init; }
+
     /// <summary>The total the customer was told: when the offers changed meanwhile, the sale is refused instead of charging another amount.</summary>
     public decimal? ExpectedTotal { get; init; }
 }
@@ -156,6 +163,7 @@ public sealed record HoldRequest(IReadOnlyList<HeldLine> Lines, decimal BillDisc
 {
     public string? CouponCode { get; init; }
     public IReadOnlyList<Guid> LeftOutOffers { get; init; } = [];
+    public Guid? SalespersonId { get; init; }
 }
 
 public sealed record HeldBillItem(Guid Id, string Label, int Pieces, decimal Total, DateTime HeldAtUtc, string HeldBy, string? Customer);
@@ -168,6 +176,7 @@ public sealed record ResumedBill(IReadOnlyList<ResumedLine> Lines, decimal BillD
 {
     public TillCoupon? Coupon { get; init; }
     public IReadOnlyList<Guid> LeftOutOffers { get; init; } = [];
+    public Guid? SalespersonId { get; init; }
 }
 
 /// <summary>A registered customer at the till, with what they owe on credit.</summary>
@@ -264,4 +273,8 @@ public sealed record SaleHistory(IReadOnlyList<SaleListItem> Sales, bool OnlyOwn
 }
 
 /// <summary>A sale with its receipt, and its cost and profit when the person may see them.</summary>
-public sealed record SaleDetails(ReceiptData Receipt, decimal? Cost, decimal? Profit, string? DiscountApprovedBy);
+public sealed record SaleDetails(ReceiptData Receipt, decimal? Cost, decimal? Profit, string? DiscountApprovedBy)
+{
+    /// <summary>The employee the sale counts for.</summary>
+    public string? Salesperson { get; init; }
+}

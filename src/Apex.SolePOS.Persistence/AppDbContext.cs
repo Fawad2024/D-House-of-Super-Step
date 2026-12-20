@@ -157,6 +157,8 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<Attendance> Attendances => Set<Attendance>();
     public DbSet<CommissionRule> CommissionRules => Set<CommissionRule>();
     public DbSet<CommissionTransaction> CommissionTransactions => Set<CommissionTransaction>();
+    public DbSet<EmployeeLeave> EmployeeLeaves => Set<EmployeeLeave>();
+    public DbSet<EmployeePay> EmployeePays => Set<EmployeePay>();
     public DbSet<SalesTarget> SalesTargets => Set<SalesTarget>();
 
     // System

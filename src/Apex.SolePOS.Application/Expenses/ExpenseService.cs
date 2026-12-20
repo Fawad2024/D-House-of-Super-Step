@@ -53,14 +53,19 @@ public sealed class ExpenseService(
         await using var db = dbFactory.CreateDbContext();
         var context = await BranchContext.GetAsync(db, tracking: false, cancellationToken);
         var access = ExpenseAccess.Of(session);
-        var freight = await db.Accounts.AsNoTracking().Where(a => a.OrganizationId == context.Organization.Id && a.Code == SystemAccounts.Freight)
-            .Select(a => (Guid?)a.Id).FirstOrDefaultAsync(cancellationToken);
+        string[] noted = [SystemAccounts.Freight, SystemAccounts.EmployeeSalaries, SystemAccounts.EmployeeCommission];
+        var accounts = await db.Accounts.AsNoTracking().Where(a => a.OrganizationId == context.Organization.Id && noted.Contains(a.Code))
+            .ToDictionaryAsync(a => a.Id, a => a.Code, cancellationToken);
         var categories = (await db.ExpenseCategories.AsNoTracking().Where(c => c.OrganizationId == context.Organization.Id && c.IsActive)
                 .OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToListAsync(cancellationToken))
             .Where(c => access.CanSee(c.Privacy))
-            .Select(c => new ExpenseCategoryOption(c.Id, c.Name, c.Privacy, c.AccountId is { } account && account == freight
-                ? "Freight on goods you bought belongs on the purchase: it becomes part of the cost of the stock. Use this only for other freight."
-                : null)).ToList();
+            .Select(c => new ExpenseCategoryOption(c.Id, c.Name, c.Privacy, c.AccountId is not { } account ? null : accounts.GetValueOrDefault(account) switch
+            {
+                SystemAccounts.Freight => "Freight on goods you bought belongs on the purchase: it becomes part of the cost of the stock. Use this only for other freight.",
+                SystemAccounts.EmployeeSalaries => "Record monthly salaries on the Employees page, so a month is not paid twice. Use this only for other pay.",
+                SystemAccounts.EmployeeCommission => "Commission on sales is approved on the Employees page, so it is not paid twice. Use this only for other commission.",
+                _ => null,
+            })).ToList();
         var branches = await ExpensePosting.BranchesAsync(db, context.Organization.Id, session.UserId, cancellationToken);
         return new ExpenseDesk(categories, [.. branches.Select(b => new ExpenseBranchOption(b.Id, b.Name))],
             branches.Any(b => b.Id == context.Branch.Id) ? context.Branch.Id : branches.Select(b => b.Id).FirstOrDefault(context.Branch.Id),
@@ -388,13 +393,18 @@ public sealed class ExpenseService(
     // ------------------------------------------------------------------ paying
 
     /// <summary>Records the payment of a bill entered as not paid yet.</summary>
-    public async Task<ExpenseResult> PayAsync(PayExpenseRequest request, CancellationToken cancellationToken = default)
+    public Task<ExpenseResult> PayAsync(PayExpenseRequest request, CancellationToken cancellationToken = default) => PayAsync(request, staff: false, cancellationToken);
+
+    /// <summary>Pays a salary or commission, for the Employees page ("Approve and pay staff").</summary>
+    internal Task<ExpenseResult> PayStaffAsync(PayExpenseRequest request, CancellationToken cancellationToken) => PayAsync(request, staff: true, cancellationToken);
+
+    private async Task<ExpenseResult> PayAsync(PayExpenseRequest request, bool staff, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         CheckKey(request.IdempotencyKey);
         await using var db = dbFactory.CreateDbContext();
-        var actor = await AccessControl.DemandCurrentAsync(db, userContext, Permissions.AccountsCreateExpense, cancellationToken);
-        var expense = await VisibleAsync(db, ExpenseAccess.Of(actor), request.ExpenseId, tracking: false, cancellationToken);
+        var (actor, access, canApprove) = await DemandAsync(db, staff, cancellationToken);
+        var expense = await VisibleAsync(db, access, request.ExpenseId, tracking: false, cancellationToken);
         if (expense.Status != DocumentStatus.Posted)
         {
             throw new AppValidationException("This expense must be approved before it can be paid.");
@@ -415,7 +425,7 @@ public sealed class ExpenseService(
             throw new AppValidationException($"The payment date must be between {ExpenseText.Day(expense.ExpenseDate)} and today.");
         }
 
-        var approval = request.CashSource == CashSource.Drawer && !actor.Permissions.Contains(Permissions.AccountsApproveExpense)
+        var approval = request.CashSource == CashSource.Drawer && !canApprove
                        && await DrawerNeedsApprovalAsync(db, actor, expense.Amount, cancellationToken)
             ? await AskApprovalAsync(db, actor, $"Taking {ExpenseText.Rs(expense.Amount)} from the drawer must be approved.", "Pay expense", expense.Id, request.Approval,
                 cancellationToken)
@@ -472,19 +482,24 @@ public sealed class ExpenseService(
     /// Takes back a recorded expense with a new, numbered entry. The first entry stays as it was. Always with "Approve
     /// expense" (the person themselves or a manager).
     /// </summary>
-    public async Task<ExpenseResult> ReverseAsync(ReverseExpenseRequest request, CancellationToken cancellationToken = default)
+    public Task<ExpenseResult> ReverseAsync(ReverseExpenseRequest request, CancellationToken cancellationToken = default) => ReverseAsync(request, staff: false, cancellationToken);
+
+    /// <summary>Takes back a salary or commission, for the Employees page ("Approve and pay staff").</summary>
+    internal Task<ExpenseResult> ReverseStaffAsync(ReverseExpenseRequest request, CancellationToken cancellationToken) => ReverseAsync(request, staff: true, cancellationToken);
+
+    private async Task<ExpenseResult> ReverseAsync(ReverseExpenseRequest request, bool staff, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         CheckKey(request.IdempotencyKey);
         await using var db = dbFactory.CreateDbContext();
-        var actor = await AccessControl.DemandCurrentAsync(db, userContext, Permissions.AccountsCreateExpense, cancellationToken);
+        var (actor, access, canApprove) = await DemandAsync(db, staff, cancellationToken);
         if (await ByKeyAsync(db, request.IdempotencyKey, cancellationToken) is { } earlier)
         {
             return earlier;
         }
 
         var reason = Text(request.Reason) ?? throw new AppValidationException("Say why the expense is reversed.");
-        var original = await VisibleAsync(db, ExpenseAccess.Of(actor), request.ExpenseId, tracking: false, cancellationToken);
+        var original = await VisibleAsync(db, access, request.ExpenseId, tracking: false, cancellationToken);
         if (original.Status != DocumentStatus.Posted)
         {
             throw new AppValidationException("This expense is not in the accounts, so there is nothing to reverse.");
@@ -500,7 +515,6 @@ public sealed class ExpenseService(
             throw new AppValidationException($"{original.Number} was already reversed.");
         }
 
-        var canApprove = actor.Permissions.Contains(Permissions.AccountsApproveExpense);
         var approval = canApprove
             ? null
             : await AskApprovalAsync(db, actor, "Reversing an expense must be approved.", "Reverse expense", original.Id, request.Approval, cancellationToken);
@@ -532,6 +546,7 @@ public sealed class ExpenseService(
                 await JournalAsync(db, reversal, $"{number}: reversal of {original.Number} ({category.Name})", reversal.Id, reversal.ExpenseDate, backTo,
                     ExpensePosting.AccountOf(category, accounts), actor, cancellationToken);
                 Guard.Domain(() => reversal.Post(number, Now, actor.User.Id));
+                await Employees.CommissionPosting.ReversePayAsync(db, original.Id, reversal.Id, reason, actor.Session, Now, cancellationToken);
                 AuditTrail.Record(db, Now, actor.Session, AuditActions.ExpenseReversed, nameof(Expense), original.Id.ToString(),
                     $"{original.Number} reversed by {number}"
                     + (category.Privacy == ExpensePrivacy.Normal ? $" ({Summary(original, category)}): {reason}" : string.Empty) + $"{Approved(approval)}.");
@@ -644,6 +659,36 @@ public sealed class ExpenseService(
         return number;
     }
 
+    /// <summary>
+    /// Records a salary or commission as an expense of the shop, inside the caller's transaction: the caller checked the
+    /// person's permission, which counts as the approval. Returns the expense and its number; the caller saves.
+    /// </summary>
+    internal async Task<(Guid Id, string Number)> PostStaffAsync(IAppDbContext db, BranchContext context, Guid branchId, Actor actor, string accountCode, DateOnly date, string description,
+        decimal amount, string payee, string? notes, Employees.PayMoney? money, Guid key, CancellationToken cancellationToken)
+    {
+        var account = (await InventoryJournal.EnsureAccountsAsync(db, context.Organization.Id, cancellationToken))[accountCode];
+        var category = (await db.ExpenseCategories.AsNoTracking().Where(c => c.OrganizationId == context.Organization.Id && c.AccountId == account).ToListAsync(cancellationToken))
+            .OrderByDescending(c => c.Privacy == ExpensePrivacy.Salary).ThenByDescending(c => c.IsActive).FirstOrDefault()
+            ?? throw new AppValidationException("The expense category for salaries or commission is missing. Add it on the Expenses page first.");
+        var expense = Guard.Domain(() =>
+        {
+            var draft = Draft(new NewExpense(branchId, date, category.Id, Short(description, Expense.DescriptionMaxLength), CheckAmount(amount), key)
+            {
+                IsPaid = money is not null,
+                PaymentMethodId = money?.PaymentMethodId,
+                CashSource = money?.CashSource,
+                Reference = money?.Reference,
+                Payee = Short(payee, Expense.PayeeMaxLength),
+                Notes = notes,
+            }, branchId, category, amount, actor.User.Id);
+            draft.SetApproval(actor.User.Id, null);
+            return draft;
+        });
+        db.Expenses.Add(expense);
+        await db.SaveChangesAsync(cancellationToken);
+        return (expense.Id, await PostAsync(db, context, expense, category, actor, null, cancellationToken));
+    }
+
     private Task<string> JournalAsync(IAppDbContext db, Expense expense, string description, Guid sourceId, DateOnly date, Guid debit, Guid credit, Actor actor,
         CancellationToken cancellationToken) =>
         InventoryJournal.PostToAccountsAsync(db, expense.BranchId, date, description, DocumentType.Expense, sourceId, [(debit, credit, expense.Amount)], Now, actor.User.Id,
@@ -724,6 +769,19 @@ public sealed class ExpenseService(
             : expense.ApprovedByUserId is { } userId ? await ShiftService.NameAsync(db, userId, cancellationToken) : null;
 
     // ------------------------------------------------------------------ helpers
+
+    /// <summary>
+    /// The person, what they may see, and whether they may approve. "Approve and pay staff" covers salaries and commission
+    /// from the Employees page without the permissions of the Expenses page.
+    /// </summary>
+    private async Task<(Actor Actor, ExpenseAccess Access, bool CanApprove)> DemandAsync(IAppDbContext db, bool staff, CancellationToken cancellationToken)
+    {
+        var actor = await AccessControl.DemandCurrentAsync(db, userContext, staff ? Permissions.EmployeesPay : Permissions.AccountsCreateExpense, cancellationToken);
+        var access = ExpenseAccess.Of(actor);
+        return staff
+            ? (actor, new ExpenseAccess(All: true, access.Salaries, Confidential: false, actor.User.Id), true)
+            : (actor, access, actor.Permissions.Contains(Permissions.AccountsApproveExpense));
+    }
 
     /// <summary>Anyone who may enter or see expenses may open the page; what they see is limited by <see cref="ExpenseAccess"/>.</summary>
     private AuthenticatedUser DemandPage()

@@ -313,6 +313,8 @@ Open **New Sale** (simple menu) or **Point of Sale** (advanced menu). The cursor
    size is chosen for you; a scanned barcode chooses both.
 3. **Type the quantity** (1 by default) and press **Enter** or **Add to bill**. The cursor goes back to the article
    box for the next item. Use **−** / **+** on the bill to change a quantity, **×** to remove an item.
+   When staff are registered, **Sold by** names the salesperson the bill counts for. Someone whose user account is linked to
+   their employee record is chosen by themselves.
 4. **Take the payment.** Click how the customer pays (Cash is chosen). For cash, type the **cash received** (empty =
    exact amount): the **change** is shown at once. For a card, type only the **slip or approval number** from the
    card machine — never the card number. Easypaisa, JazzCash, Raast and bank transfers need the transaction number.
@@ -540,6 +542,40 @@ put articles in by their numbers (1056, 1057). One article can be in several.
 
 **Reports.** *How well offers worked* shows the bills, pieces, discount, sales, returns and (for people who may see it) the
 profit of each offer, beside the average bill without an offer. There are also the bills, articles, codes and collections.
+
+## 5m. Employees
+
+Open **Employees** in the advanced menu. Managers look after staff, attendance and targets. Salaries, commission rules and pay show only
+to people with "View salaries" (the owner and the accountant).
+
+**Employees.** Press **New employee** and type the name, designation, phone, joining date and branch, and if you may see them the
+salary and commission rule. Link the **user account** of someone who signs in: their own bills then count for them. When someone
+leaves, press **Has left** and choose the last day; nothing is deleted, and **Works here again** brings them back. Switch off their user
+account on the Users page as well.
+
+**Attendance.** Choose the day, press **Everyone else is present**, change those who were not, and **Save attendance**. Times can be typed like
+10, 9:30 or 930 pm. Record leave on the right, also ahead. Days marked absent, half days and unpaid leave lower the suggested salary; days
+nobody marked do not.
+
+**Sales targets.** Choose a person and type the target. It counts from that month on until you set another. Months that are over
+cannot be changed.
+
+**Commission rules.** A rule gives a **percent of sales** or **rupees for each pair**, other rates for some categories, and a **bonus** for
+reaching the monthly target. Give the rule to people in their employee details. A changed rule counts for later sales only. When a
+pair comes back, its commission is taken back by itself.
+
+**Salaries and commission.** Choose the month and the person.
+
+1. Under **Payment** choose how it is paid, or **Pay later**.
+2. **Record salary**: the program suggests the salary less unpaid days; add or take off what is needed.
+3. **Approve** the commission. *Where it comes from* lists the sales and returns behind it. Commission paid and then lost
+   through a return is taken off the next one.
+4. **Pay** what was recorded for later. **Take back** undoes a wrong entry with a reversing entry, and the month can be done again.
+
+Each entry is an expense in the accounts, once. Do not enter the same salary on the Expenses page again.
+
+**Reports.** Sales by employee, attendance, targets, performance, commission to pay, commission paid, and salary expense; each can be
+saved to Excel.
 
 ## 5b. Categories and Brands
 

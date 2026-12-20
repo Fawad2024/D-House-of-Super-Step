@@ -142,6 +142,8 @@ public interface IAppDbContext : IAsyncDisposable, IDisposable
     DbSet<Attendance> Attendances { get; }
     DbSet<CommissionRule> CommissionRules { get; }
     DbSet<CommissionTransaction> CommissionTransactions { get; }
+    DbSet<EmployeeLeave> EmployeeLeaves { get; }
+    DbSet<EmployeePay> EmployeePays { get; }
     DbSet<SalesTarget> SalesTargets { get; }
 
     // System

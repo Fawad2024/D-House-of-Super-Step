@@ -1,0 +1,198 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.PayTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:views="clr-namespace:Apex.SolePOS.Desktop.Views"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:PayViewModel}">
+    <DockPanel Margin="0,10,0,0">
+        <controls:MessageBanners DockPanel.Dock="Top" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="520" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="1.35*" />
+            </Grid.ColumnDefinitions>
+            <DockPanel>
+                <HeaderedContentControl Style="{StaticResource FormField}" Header="Month" Width="180" Margin="0,0,12,8" DockPanel.Dock="Top" HorizontalAlignment="Left">
+                    <ComboBox ItemsSource="{Binding Months}" SelectedItem="{Binding Month}" AutomationProperties.Name="Month" />
+                </HeaderedContentControl>
+                <Grid>
+                    <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" RowHeight="NaN" MinRowHeight="46" VerticalAlignment="Top" AutomationProperties.Name="Salaries and commission of the month">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Employee" SortMemberPath="Row.FullName" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,3" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Row.FullName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Row.Designation}" ToolTip="{Binding Row.Designation}" TextTrimming="CharacterEllipsis" Visibility="{Binding Row.Designation, Converter={StaticResource TextToVisibility}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Salary" Width="140">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,3" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding SalaryText}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource CaptionText}" Text="{Binding SalaryState}" ToolTip="{Binding SalaryState}" TextTrimming="CharacterEllipsis" Visibility="{Binding SalaryState, Converter={StaticResource TextToVisibility}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Commission" Width="130">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,3" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding CommissionText}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource CaptionText}" Text="{Binding CommissionState}" ToolTip="{Binding CommissionState}" TextTrimming="CharacterEllipsis" Visibility="{Binding CommissionState, Converter={StaticResource TextToVisibility}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <controls:EmptyState Glyph="{x:Static controls:Icons.Payment}" Heading="Nobody to pay" Message="No employee worked here in this month." Visibility="{Binding Rows.Count, Converter={StaticResource ZeroToVisibility}}" />
+                </Grid>
+            </DockPanel>
+            <controls:EmptyState Grid.Column="2" Glyph="{x:Static controls:Icons.Payment}" Heading="Choose an employee" Message="Record the salary, approve the commission, and pay both." Visibility="{Binding IsChoosing, Converter={StaticResource BoolToVisibility}}" />
+            <ScrollViewer x:Name="PayScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Visibility="{Binding HasSelected, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Margin="0,0,10,0">
+                    <TextBlock Style="{StaticResource SectionTitleText}" Text="{Binding Heading}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,10" IsVisibleChanged="OnQuestionShown" Visibility="{Binding IsTakingBack, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding TakeBackText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Text="A reversing entry takes it out of the accounts. Both entries stay in the history, and the month can be done again." />
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Why" Width="NaN" Margin="0,0,0,8">
+                                <TextBox Text="{Binding TakeBackReason, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Why it is taken back" MaxLength="200" />
+                            </HeaderedContentControl>
+                            <CheckBox Content="The cash is back in the drawer" IsChecked="{Binding CashBack}" Margin="0,0,0,8" Visibility="{Binding AsksCashBack, Converter={StaticResource BoolToVisibility}}" />
+                            <WrapPanel>
+                                <Button Style="{StaticResource PrimaryButton}" Content="Take it back" Command="{Binding TakeBackCommand}" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource SubtleButton}" Content="Keep it" Command="{Binding CancelTakeBackCommand}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,10" Visibility="{Binding CanPay, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <WrapPanel>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Payment" Width="230" Margin="0,0,12,8">
+                                    <ComboBox ItemsSource="{Binding Methods}" SelectedItem="{Binding Method}" AutomationProperties.Name="Payment" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Reference" Width="170" Margin="0,0,12,8" Visibility="{Binding NeedsReference, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBox Text="{Binding Reference, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Payment reference" MaxLength="100" />
+                                </HeaderedContentControl>
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource CaptionText}" Text="{Binding MethodHint}" TextWrapping="Wrap" Visibility="{Binding MethodHint, Converter={StaticResource TextToVisibility}}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitleText}" Text="Salary" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <ItemsControl ItemsSource="{Binding Salary}" Focusable="False" AutomationProperties.Name="Salary recorded">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                                <Button Style="{StaticResource LinkButton}" Content="Pay" HorizontalAlignment="Left" Command="{Binding DataContext.PayOutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Visibility="{Binding CanPayOut, Converter={StaticResource BoolToVisibility}}" Margin="8,0,0,0" />
+                                                <Button Style="{StaticResource LinkButton}" Content="Take back" HorizontalAlignment="Left" Command="{Binding DataContext.AskTakeBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Visibility="{Binding CanPay, Converter={StaticResource BoolToVisibility}}" Margin="12,0,0,0" />
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Text}" FontWeight="SemiBold" />
+                                                <TextBlock Style="{StaticResource CaptionText}" Text="{Binding State}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Style="{StaticResource SubtleText}" Text="{Binding NoSalaryText}" TextWrapping="Wrap" Visibility="{Binding NoSalaryText, Converter={StaticResource TextToVisibility}}" />
+                            <StackPanel Visibility="{Binding CanRecordSalary, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource SubtleText}" Text="{Binding DaysText}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                <WrapPanel>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Monthly salary" Width="112" Margin="0,0,12,8">
+                                        <TextBlock Text="{Binding BasicText}" Margin="0,8" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Added (Rs)" Width="108" Margin="0,0,12,8">
+                                        <TextBox Text="{Binding AdditionsText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Added to the salary" MaxLength="12" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Taken off (Rs)" Width="108" Margin="0,0,12,8">
+                                        <TextBox Text="{Binding DeductionsText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Taken off the salary" MaxLength="12" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="To pay" Width="112" Margin="0,0,0,8">
+                                        <TextBlock Text="{Binding SalaryTotal}" FontSize="16" FontWeight="SemiBold" Margin="0,6" />
+                                    </HeaderedContentControl>
+                                </WrapPanel>
+                                <DockPanel>
+                                    <Button Style="{StaticResource PrimaryButton}" Content="Record salary" Command="{Binding RecordSalaryCommand}" DockPanel.Dock="Right" Margin="8,0,0,0" />
+                                    <TextBox Text="{Binding SalaryNote, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Note about the salary" MaxLength="200" controls:Ui.Placeholder="Note, for example advance or overtime" />
+                                </DockPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="14">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitleText}" Text="Commission" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <ItemsControl ItemsSource="{Binding Commissions}" Focusable="False" AutomationProperties.Name="Commission approved">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                                <Button Style="{StaticResource LinkButton}" Content="Pay" HorizontalAlignment="Left" Command="{Binding DataContext.PayOutCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Visibility="{Binding CanPayOut, Converter={StaticResource BoolToVisibility}}" Margin="8,0,0,0" />
+                                                <Button Style="{StaticResource LinkButton}" Content="Take back" HorizontalAlignment="Left" Command="{Binding DataContext.AskTakeBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Visibility="{Binding CanPay, Converter={StaticResource BoolToVisibility}}" Margin="12,0,0,0" />
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Text}" FontWeight="SemiBold" />
+                                                <TextBlock Style="{StaticResource CaptionText}" Text="{Binding State}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button Style="{StaticResource PrimaryButton}" Content="Approve" Command="{Binding ApproveCommand}" DockPanel.Dock="Right" Visibility="{Binding CanApprove, Converter={StaticResource BoolToVisibility}}"/>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CaptionText}" Text="To approve, up to the end of this month" />
+                                    <TextBlock Text="{Binding DueText}" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Style="{StaticResource SubtleText}" Text="{Binding DueNote}" TextWrapping="Wrap" Visibility="{Binding DueNote, Converter={StaticResource TextToVisibility}}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <WrapPanel>
+                                <ToggleButton x:Name="ShowLedger" Style="{StaticResource SubtleToggleButton}" Content="Where it comes from" Margin="0,0,8,0" />
+                                <ToggleButton x:Name="ShowCorrection" Style="{StaticResource SubtleToggleButton}" Content="Correct the commission" Visibility="{Binding CanPay, Converter={StaticResource BoolToVisibility}}" />
+                            </WrapPanel>
+                            <Grid Margin="0,8,0,0" Visibility="{Binding IsChecked, ElementName=ShowLedger, Converter={StaticResource BoolToVisibility}}">
+                                <DataGrid ItemsSource="{Binding Ledger}" RowHeight="NaN" MinRowHeight="38" MaxHeight="260" AutomationProperties.Name="Commission of the month">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Day" Binding="{Binding DayText}" Width="118" SortMemberPath="Line.Date" />
+                                        <DataGridTemplateColumn Header="What" Width="*">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,3">
+                                                        <TextBlock Text="{Binding Line.What}" ToolTip="{Binding Line.What}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding Line.Document}" ToolTip="{Binding Line.Document}" TextTrimming="CharacterEllipsis" Visibility="{Binding Line.Document, Converter={StaticResource TextToVisibility}}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="Sales" Binding="{Binding SalesText}" Width="95" SortMemberPath="Line.Sales" />
+                                        <DataGridTextColumn Header="Commission" Binding="{Binding AmountText}" Width="110" SortMemberPath="Line.Commission" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                            <StackPanel Margin="0,8,0,0" Visibility="{Binding IsChecked, ElementName=ShowCorrection, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,8" Text="Add an amount, or take one off with a minus. It is part of the next approval." />
+                                <WrapPanel>
+                                    <TextBox Text="{Binding CorrectionText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Amount to add or take off" Width="110" Margin="0,0,8,8" MaxLength="12" controls:Ui.Placeholder="Rs" />
+                                    <TextBox Text="{Binding CorrectionReason, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Reason for the correction" Width="210" Margin="0,0,8,8" MaxLength="200" controls:Ui.Placeholder="Reason" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Correct" Command="{Binding CorrectCommand}" Margin="0,0,0,8" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</UserControl>

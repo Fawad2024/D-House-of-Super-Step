@@ -715,7 +715,7 @@ public sealed partial class UsersViewModel : PageViewModel
         {
             await _userService.CreateEmployeeForUserAsync(user.Id, new NewEmployeeRecord(EmployeeCode, EmployeeDesignation, EmployeePhone, joined));
             await AfterChangeAsync();
-        }, $"Employee record created for '{user.DisplayName}'. Salary and other HR details are added in the HR module.");
+        }, $"Employee record created for '{user.DisplayName}'. Salary, commission and other details are added on the Employees page.");
     }
 
     [RelayCommand]

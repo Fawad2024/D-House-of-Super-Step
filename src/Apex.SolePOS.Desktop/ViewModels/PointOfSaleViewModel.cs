@@ -141,6 +141,14 @@ public sealed record MatchRow(TillMatch Match, ImageSource? Image)
     public string StockText => Match.Available > 0 ? $"{Match.Available} in stock" : "Out of stock";
 }
 
+/// <summary>A salesperson at the till; <see cref="None"/> for nobody.</summary>
+public sealed record SalespersonOption(Guid? Id, string Name)
+{
+    public static readonly SalespersonOption None = new(null, "No salesperson");
+
+    public override string ToString() => Name;
+}
+
 public sealed record CustomerRow(TillCustomer Customer)
 {
     public string Text => $"{Customer.Name}" + (Customer.Phone is { } phone ? $"  ·  {phone}" : string.Empty) + $"  ·  {Customer.Code}";
@@ -343,6 +351,13 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     [NotifyPropertyChangedFor(nameof(CustomerText), nameof(CustomerDetail), nameof(HasCustomer))]
     private TillCustomer? _customer;
 
+    /// <summary>Who the sale counts for (sales, target and commission); the first entry is nobody.</summary>
+    public ObservableCollection<SalespersonOption> Salespeople { get; } = [SalespersonOption.None];
+
+    [ObservableProperty] private SalespersonOption? _salesperson = SalespersonOption.None;
+
+    public bool AsksSalesperson => Salespeople.Count > 1;
+
     public bool HasCustomer => Customer is not null;
     public string CustomerText => Customer?.Name ?? "Walk-in customer";
     public string? CustomerDetail => Customer is null ? null : new CustomerRow(Customer).Detail;
@@ -527,6 +542,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
             Till = info;
             _offers = info!.Offers;
             OnPropertyChanged(nameof(AsksCoupon));
+            ShowSalespeople(info);
             var selected = SelectedMethod?.Id;
             PaymentMethods.Clear();
             PartMethods.Clear();
@@ -548,6 +564,27 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     }
 
     public override void OnNavigatedFrom() => ManagerPassword = string.Empty;
+
+    private void ShowSalespeople(TillInfo info)
+    {
+        List<SalespersonOption> options = [SalespersonOption.None, .. info.Salespeople.Select(p => new SalespersonOption(p.Id, p.Name))];
+        if (options.SequenceEqual(Salespeople))
+        {
+            return;
+        }
+
+        var chosen = Cart.Count > 0 ? Salesperson?.Id : info.OwnEmployeeId;
+        Salespeople.Clear();
+        foreach (var option in options)
+        {
+            Salespeople.Add(option);
+        }
+
+        ChooseSalesperson(chosen);
+        OnPropertyChanged(nameof(AsksSalesperson));
+    }
+
+    private void ChooseSalesperson(Guid? employeeId) => Salesperson = Salespeople.FirstOrDefault(p => p.Id == employeeId) ?? Salespeople[0];
 
     // ------------------------------------------------------------------ finding articles (F2)
 
@@ -1152,6 +1189,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
             DiscountApproval = approval,
             CouponCode = Coupon?.Code,
             LeftOutOffers = [.. _leftOut],
+            SalespersonId = Salesperson?.Id,
             ExpectedTotal = Total,
         };
         SaleResult? result = null;
@@ -1377,6 +1415,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         {
             CouponCode = Coupon?.Code,
             LeftOutOffers = [.. _leftOut],
+            SalespersonId = Salesperson?.Id,
         };
         if (await RunAsync(() => _sales.HoldAsync(request), "The bill is on hold. Press F6 to bring it back."))
         {
@@ -1444,6 +1483,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
         BillDiscountText = bill.BillDiscount > 0 ? bill.BillDiscount.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
         Customer = bill.Customer;
+        ChooseSalesperson(bill.SalespersonId);
         SelectedLine = Cart.LastOrDefault();
         StatusMessage = bill.Notes.Count == 0 ? $"\"{row.Item.Label}\" is back on the screen." : string.Join(" ", bill.Notes);
         RequestFocus("article");
@@ -1679,6 +1719,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         PaymentReference = string.Empty;
         GiftCardNumber = string.Empty;
         Customer = null;
+        ChooseSalesperson(Till?.OwnEmployeeId);
         IsWholesale = false;
         Article = null;
         ArticleImage = null;

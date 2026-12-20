@@ -6,12 +6,13 @@ public static class PermissionCategories
     public const string Dashboard = "Dashboard";
     public const string Sales = "Sales";
     public const string Customers = "Customers";
+    public const string Employees = "Employees";
     public const string Inventory = "Inventory";
     public const string Purchasing = "Purchasing";
     public const string Accounts = "Accounts";
     public const string Administration = "Administration";
 
-    public static IReadOnlyList<string> All { get; } = [Dashboard, Sales, Customers, Inventory, Purchasing, Accounts, Administration];
+    public static IReadOnlyList<string> All { get; } = [Dashboard, Sales, Customers, Employees, Inventory, Purchasing, Accounts, Administration];
 }
 
 /// <summary>One permission: its stored code, its group, a short name and an explanation for the permission editor.</summary>
@@ -55,6 +56,12 @@ public static class Permissions
     public const string CustomersView = "customers.view";
     public const string CustomersManage = "customers.manage";
     public const string CustomersLoyalty = "customers.loyalty";
+
+    // Employees
+    public const string EmployeesView = "employees.view";
+    public const string EmployeesManage = "employees.manage";
+    public const string EmployeesAttendance = "employees.attendance";
+    public const string EmployeesPay = "employees.pay";
 
     // Inventory
     public const string InventoryViewStock = "inventory.view_stock";
@@ -149,6 +156,12 @@ public static class Permissions
             "Change customer details, category and membership, switch customers off, and prepare payment reminders."),
         new(CustomersLoyalty, PermissionCategories.Customers, "Manage loyalty programme",
             "Set the rules for points, the VIP discount and membership levels, and correct a customer's points."),
+
+        new(EmployeesView, PermissionCategories.Employees, "View employees",
+            "Open the Employees page: staff details, attendance, sales and targets. Salaries and commission need \"View salaries\"."),
+        new(EmployeesManage, PermissionCategories.Employees, "Manage employees", "Add and change staff, their branch and sales targets, and link them to a user account."),
+        new(EmployeesAttendance, PermissionCategories.Employees, "Record attendance", "Mark who is present or absent, and record leave."),
+        new(EmployeesPay, PermissionCategories.Employees, "Approve and pay staff", "Record salaries, approve commission, pay both and take them back. Also needs \"View salaries\"."),
 
         new(InventoryViewStock, PermissionCategories.Inventory, "View stock", "See available quantities by size, colour and location."),
         new(InventoryAddProduct, PermissionCategories.Inventory, "Add product", "Create new articles and variants."),

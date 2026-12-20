@@ -1622,12 +1622,6 @@ namespace Apex.SolePOS.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("BrandId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid?>("CategoryId")
-                        .HasColumnType("TEXT");
-
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
 
@@ -1640,16 +1634,15 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.Property<Guid?>("DeletedByUserId")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("EmployeeId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateOnly?>("EndsOn")
-                        .HasColumnType("TEXT");
-
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
@@ -1661,8 +1654,9 @@ namespace Apex.SolePOS.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateOnly>("StartsOn")
-                        .HasColumnType("TEXT");
+                    b.Property<long>("TargetBonus")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("TEXT");
@@ -1676,23 +1670,53 @@ namespace Apex.SolePOS.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BrandId");
-
-                    b.HasIndex("CategoryId");
-
                     b.HasIndex("DeletedAtUtc");
 
-                    b.HasIndex("EmployeeId");
-
-                    b.HasIndex("OrganizationId");
+                    b.HasIndex("OrganizationId", "NormalizedName")
+                        .IsUnique();
 
                     b.ToTable("CommissionRules", null, t =>
                         {
                             t.HasCheckConstraint("CK_CommissionRules_Basis", "\"Basis\" IN ('PercentOfSales', 'FixedPerPiece')");
 
-                            t.HasCheckConstraint("CK_CommissionRules_Dates", "\"EndsOn\" IS NULL OR \"EndsOn\" >= \"StartsOn\"");
-
                             t.HasCheckConstraint("CK_CommissionRules_Rate_NotNegative", "\"Rate\" >= 0");
+
+                            t.HasCheckConstraint("CK_CommissionRules_TargetBonus_NotNegative", "\"TargetBonus\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Employees.CommissionRuleCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Basis")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CommissionRuleId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Rate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("CommissionRuleId", "CategoryId")
+                        .IsUnique();
+
+                    b.ToTable("CommissionRuleCategories", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CommissionRuleCategories_Basis", "\"Basis\" IN ('PercentOfSales', 'FixedPerPiece')");
+
+                            t.HasCheckConstraint("CK_CommissionRuleCategories_Rate_NotNegative", "\"Rate\" >= 0");
                         });
                 });
 
@@ -1720,8 +1744,23 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("EmployeePayId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("OccurredAtUtc")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Pieces")
+                        .HasColumnType("INTEGER");
 
                     b.Property<Guid?>("SaleId")
                         .HasColumnType("TEXT");
@@ -1732,23 +1771,41 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.Property<Guid?>("SaleReturnId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("SaleReturnLineId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CommissionRuleId");
 
-                    b.HasIndex("SaleId");
+                    b.HasIndex("EmployeePayId");
 
-                    b.HasIndex("SaleLineId");
+                    b.HasIndex("SaleId");
 
                     b.HasIndex("SaleReturnId");
 
+                    b.HasIndex("SaleReturnLineId")
+                        .IsUnique()
+                        .HasFilter("\"SaleReturnLineId\" IS NOT NULL");
+
+                    b.HasIndex("UserId");
+
                     b.HasIndex("EmployeeId", "BusinessDate");
+
+                    b.HasIndex(new[] { "SaleLineId" }, "IX_CommissionTransactions_SaleLine_Earned")
+                        .IsUnique()
+                        .HasFilter("\"SaleLineId\" IS NOT NULL AND \"SaleReturnLineId\" IS NULL");
 
                     b.ToTable("CommissionTransactions", null, t =>
                         {
                             t.HasTrigger("TR_CommissionTransactions_NoDelete");
 
                             t.HasTrigger("TR_CommissionTransactions_NoUpdate");
+
+                            t.HasCheckConstraint("CK_CommissionTransactions_Kind", "\"Kind\" IN ('Sale', 'Return', 'TargetBonus', 'BonusReversed', 'Correction')");
                         });
                 });
 
@@ -1767,6 +1824,9 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CommissionRuleId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -1815,6 +1875,11 @@ namespace Apex.SolePOS.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("TEXT");
 
@@ -1834,6 +1899,8 @@ namespace Apex.SolePOS.Persistence.Migrations
 
                     b.HasIndex("Cnic");
 
+                    b.HasIndex("CommissionRuleId");
+
                     b.HasIndex("DeletedAtUtc");
 
                     b.HasIndex("UserId")
@@ -1848,6 +1915,148 @@ namespace Apex.SolePOS.Persistence.Migrations
                             t.HasCheckConstraint("CK_Employees_LeftOn", "\"LeftOn\" IS NULL OR \"LeftOn\" >= \"JoinedOn\"");
 
                             t.HasCheckConstraint("CK_Employees_MonthlySalary_NotNegative", "\"MonthlySalary\" >= 0");
+
+                            t.HasCheckConstraint("CK_Employees_Status", "\"Status\" IN ('Permanent', 'Probation', 'Contract', 'PartTime')");
+                        });
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Employees.EmployeeLeave", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("FirstDay")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("LastDay")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId", "FirstDay");
+
+                    b.ToTable("EmployeeLeaves", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EmployeeLeaves_Days", "\"LastDay\" >= \"FirstDay\"");
+
+                            t.HasCheckConstraint("CK_EmployeeLeaves_Kind", "\"Kind\" IN ('Casual', 'Sick', 'Annual', 'Unpaid')");
+                        });
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Employees.EmployeePay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Additions")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("BasicSalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Deductions")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ExpenseId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RecordedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ReversesPayId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpenseId")
+                        .IsUnique();
+
+                    b.HasIndex("Month");
+
+                    b.HasIndex("ReversesPayId")
+                        .IsUnique()
+                        .HasFilter("\"ReversesPayId\" IS NOT NULL");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("EmployeeId", "Kind", "Month", "Attempt")
+                        .IsUnique()
+                        .HasFilter("\"ReversesPayId\" IS NULL");
+
+                    b.ToTable("EmployeePays", null, t =>
+                        {
+                            t.HasTrigger("TR_EmployeePays_NoDelete");
+
+                            t.HasTrigger("TR_EmployeePays_NoUpdate");
+
+                            t.HasCheckConstraint("CK_EmployeePays_Additions_NotNegative", "\"Additions\" >= 0");
+
+                            t.HasCheckConstraint("CK_EmployeePays_Amount_NotNegative", "\"Amount\" >= 0");
+
+                            t.HasCheckConstraint("CK_EmployeePays_BasicSalary_NotNegative", "\"BasicSalary\" >= 0");
+
+                            t.HasCheckConstraint("CK_EmployeePays_Deductions_NotNegative", "\"Deductions\" >= 0");
+
+                            t.HasCheckConstraint("CK_EmployeePays_Kind", "\"Kind\" IN ('Salary', 'Commission')");
                         });
                 });
 
@@ -1893,9 +2102,11 @@ namespace Apex.SolePOS.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EmployeeId");
-
                     b.HasIndex("BranchId", "PeriodStart");
+
+                    b.HasIndex("EmployeeId", "PeriodStart")
+                        .IsUnique()
+                        .HasFilter("\"EmployeeId\" IS NOT NULL");
 
                     b.ToTable("SalesTargets", null, t =>
                         {
@@ -8088,25 +8299,25 @@ namespace Apex.SolePOS.Persistence.Migrations
 
             modelBuilder.Entity("Apex.SolePOS.Domain.Employees.CommissionRule", b =>
                 {
-                    b.HasOne("Apex.SolePOS.Domain.Catalog.Brand", null)
-                        .WithMany()
-                        .HasForeignKey("BrandId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Apex.SolePOS.Domain.Catalog.Category", null)
-                        .WithMany()
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Apex.SolePOS.Domain.Employees.Employee", null)
-                        .WithMany()
-                        .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Employees.CommissionRuleCategory", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Catalog.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Apex.SolePOS.Domain.Employees.CommissionRule", null)
+                        .WithMany("Categories")
+                        .HasForeignKey("CommissionRuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
@@ -8123,6 +8334,11 @@ namespace Apex.SolePOS.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Apex.SolePOS.Domain.Employees.EmployeePay", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeePayId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Apex.SolePOS.Domain.Sales.Sale", null)
                         .WithMany()
                         .HasForeignKey("SaleId")
@@ -8137,6 +8353,17 @@ namespace Apex.SolePOS.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("SaleReturnId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Apex.SolePOS.Domain.Sales.SaleReturnLine", null)
+                        .WithMany()
+                        .HasForeignKey("SaleReturnLineId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Apex.SolePOS.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Apex.SolePOS.Domain.Employees.Employee", b =>
@@ -8146,6 +8373,11 @@ namespace Apex.SolePOS.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Apex.SolePOS.Domain.Employees.CommissionRule", null)
+                        .WithMany()
+                        .HasForeignKey("CommissionRuleId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
                         .WithMany()
@@ -8157,6 +8389,41 @@ namespace Apex.SolePOS.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Employees.EmployeeLeave", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Employees.EmployeePay", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Apex.SolePOS.Domain.Finance.Expense", null)
+                        .WithMany()
+                        .HasForeignKey("ExpenseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Apex.SolePOS.Domain.Employees.EmployeePay", null)
+                        .WithMany()
+                        .HasForeignKey("ReversesPayId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Apex.SolePOS.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Apex.SolePOS.Domain.Employees.SalesTarget", b =>
@@ -9692,6 +9959,11 @@ namespace Apex.SolePOS.Persistence.Migrations
                         .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Employees.CommissionRule", b =>
+                {
+                    b.Navigation("Categories");
                 });
 
             modelBuilder.Entity("Apex.SolePOS.Domain.Finance.BankReconciliation", b =>

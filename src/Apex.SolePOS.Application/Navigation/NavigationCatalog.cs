@@ -117,7 +117,7 @@ public static class NavigationCatalog
             OrPermission = Permissions.AccountsReceivePayments, // customer payments and gift cards only
         },
         Expenses,
-        Planned(ModuleKeys.Employees, "Employees", "Staff records"),
+        new(ModuleKeys.Employees, "Employees", "Staff, attendance, targets, salaries and commission", Permissions.EmployeesView, true),
         Reports,
         Planned(ModuleKeys.Barcodes, "Barcode and Labels", "Print price tags and barcodes"),
         new(ModuleKeys.Users, "Users and Permissions", "Staff accounts and roles", Permissions.UsersView, true),

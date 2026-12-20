@@ -161,6 +161,13 @@ public partial class App
         services.AddTransient<OffersViewModel>();
         services.AddTransient<CollectionsViewModel>();
         services.AddTransient<PromotionReportsViewModel>();
+        services.AddTransient<EmployeesViewModel>();
+        services.AddTransient<StaffViewModel>();
+        services.AddTransient<AttendanceViewModel>();
+        services.AddTransient<SalesTargetsViewModel>();
+        services.AddTransient<CommissionRulesViewModel>();
+        services.AddTransient<PayViewModel>();
+        services.AddTransient<EmployeeReportsViewModel>();
         services.AddTransient<EmailSettingsViewModel>();
         services.AddTransient<CashViewModel>();
         services.AddTransient<ExpensesViewModel>();

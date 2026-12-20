@@ -22,6 +22,34 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-20 (Prompt 16, employees and commissions)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **672 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+
+New tests:
+
+- `EmployeeRulesTests` (unit): percent, amount per pair and category rates; returns one by one take back exactly what was earned;
+  leave days; first and last day of work.
+- `EmployeeTests` (integration, 14 cases): registering, linking, leaving and returning; what each role may see and do; attendance, leave and the
+  suggested salary; commission of sales, returns, exchanges and held bills; the target bonus; approval and payment once, also with four
+  approvals at the same moment; a salary once a month, taken back on either page; records that cannot change; every report. The
+  books and the stock agree after the money tests.
+- `NavigationCatalogTests`: the planned-module example is now Barcodes.
+
+### Desktop check (Prompt 16)
+
+The real views ran off-screen on a throwaway copy of an older database, upgraded on the way (1280 × 720 light, 1456 × 790 dark): a
+commission rule, three employees, attendance and leave, a sale with a salesperson, targets, approving commission, a salary paid by
+bank, taking back, and every report.
+
+Found this way and fixed: times and dates cut off on the attendance page; the leave list below the visible part; the question of "Take
+back" opening out of sight; two headings that could not be read in the dark theme.
+
+Not checked: a real PostgreSQL server.
+
 ## Results — 2026-12-20 (Prompt 15, promotions and seasonal sales)
 
 | Step | Result |

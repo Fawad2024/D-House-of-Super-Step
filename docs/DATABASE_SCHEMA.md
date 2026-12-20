@@ -3,7 +3,7 @@
 Generated from the EF Core model by `SchemaReferenceTests` (do not edit by hand; see `DATABASE.md` for the rules
 behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change to regenerate this file.
 
-109 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
+112 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
 `×100` for rupee amounts (paisa), `×10000` for unit costs, rates and percentages with four decimals.
 
 ## Contents
@@ -19,7 +19,7 @@ behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change t
 - **Customers**: [CustomerPayments](#customerpayments), [Customers](#customers), [GiftCardTransactions](#giftcardtransactions), [GiftCards](#giftcards), [LoyaltyTransactions](#loyaltytransactions), [MembershipLevels](#membershiplevels)
 - **Promotions**: [CollectionArticles](#collectionarticles), [Coupons](#coupons), [PromotionTargets](#promotiontargets), [Promotions](#promotions)
 - **Accounting**: [AccountVouchers](#accountvouchers), [AccountingPeriods](#accountingperiods), [Accounts](#accounts), [BankAccounts](#bankaccounts), [BankReconciliationLines](#bankreconciliationlines), [BankReconciliations](#bankreconciliations), [CustomerAccountEntries](#customeraccountentries), [ExpenseAttachments](#expenseattachments), [ExpenseBudgets](#expensebudgets), [ExpenseCategories](#expensecategories), [ExpensePayments](#expensepayments), [Expenses](#expenses), [FiscalYears](#fiscalyears), [JournalEntries](#journalentries), [JournalEntryLines](#journalentrylines), [OpeningBalances](#openingbalances), [OwnerTransactions](#ownertransactions), [PaymentMethods](#paymentmethods), [RecurringExpenses](#recurringexpenses)
-- **Employees**: [Attendances](#attendances), [CommissionRules](#commissionrules), [CommissionTransactions](#commissiontransactions), [Employees](#employees), [SalesTargets](#salestargets)
+- **Employees**: [Attendances](#attendances), [CommissionRuleCategories](#commissionrulecategories), [CommissionRules](#commissionrules), [CommissionTransactions](#commissiontransactions), [EmployeeLeaves](#employeeleaves), [EmployeePays](#employeepays), [Employees](#employees), [SalesTargets](#salestargets)
 - **System**: [BackupHistories](#backuphistories), [IntegrationQueue](#integrationqueue), [Licenses](#licenses), [Notifications](#notifications), [PrintHistories](#printhistories), [PrintTemplates](#printtemplates)
 
 ## Organization
@@ -3324,6 +3324,28 @@ Checks:
 - `CK_Attendances_CheckOut`: `"CheckOutUtc" IS NULL OR "CheckInUtc" IS NULL OR "CheckOutUtc" >= "CheckInUtc"`
 - `CK_Attendances_Status`: `"Status" IN ('Present', 'Absent', 'Leave', 'HalfDay', 'Holiday')`
 
+### CommissionRuleCategories
+
+Entity `CommissionRuleCategory`
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| Basis | character varying(30) | TEXT |  |  |
+| CategoryId | uuid | TEXT |  | FK → Categories (Restrict) |
+| CommissionRuleId | uuid | TEXT |  | FK → CommissionRules (Cascade) |
+| Rate | numeric(18,4) | INTEGER |  | ×10000 |
+
+Indexes:
+
+- `IX_CommissionRuleCategories_CategoryId` (CategoryId)
+- `IX_CommissionRuleCategories_CommissionRuleId_CategoryId` (CommissionRuleId, CategoryId) **unique**
+
+Checks:
+
+- `CK_CommissionRuleCategories_Basis`: `"Basis" IN ('PercentOfSales', 'FixedPerPiece')`
+- `CK_CommissionRuleCategories_Rate_NotNegative`: `"Rate" >= 0`
+
 ### CommissionRules
 
 Entity `CommissionRule` · soft-deleted (query filter on `DeletedAtUtc`)
@@ -3332,15 +3354,12 @@ Entity `CommissionRule` · soft-deleted (query filter on `DeletedAtUtc`)
 |---|---|---|---|---|
 | Id | uuid | TEXT |  | PK |
 | Basis | character varying(30) | TEXT |  |  |
-| BrandId | uuid | TEXT | yes | FK → Brands (Restrict) |
-| CategoryId | uuid | TEXT | yes | FK → Categories (Restrict) |
-| EmployeeId | uuid | TEXT | yes | FK → Employees (Restrict) |
-| EndsOn | date | TEXT | yes |  |
 | IsActive | boolean | INTEGER |  |  |
 | Name | character varying(100) | TEXT |  |  |
+| NormalizedName | character varying(100) | TEXT |  |  |
 | OrganizationId | uuid | TEXT |  | FK → Organizations (Restrict) |
 | Rate | numeric(18,4) | INTEGER |  | ×10000 |
-| StartsOn | date | TEXT |  |  |
+| TargetBonus | numeric(18,2) | INTEGER |  | ×100 |
 | CreatedAtUtc | timestamp with time zone | TEXT |  |  |
 | CreatedByUserId | uuid | TEXT | yes |  |
 | DeletedAtUtc | timestamp with time zone | TEXT | yes |  |
@@ -3351,17 +3370,14 @@ Entity `CommissionRule` · soft-deleted (query filter on `DeletedAtUtc`)
 
 Indexes:
 
-- `IX_CommissionRules_BrandId` (BrandId)
-- `IX_CommissionRules_CategoryId` (CategoryId)
 - `IX_CommissionRules_DeletedAtUtc` (DeletedAtUtc)
-- `IX_CommissionRules_EmployeeId` (EmployeeId)
-- `IX_CommissionRules_OrganizationId` (OrganizationId)
+- `IX_CommissionRules_OrganizationId_NormalizedName` (OrganizationId, NormalizedName) **unique**
 
 Checks:
 
 - `CK_CommissionRules_Basis`: `"Basis" IN ('PercentOfSales', 'FixedPerPiece')`
-- `CK_CommissionRules_Dates`: `"EndsOn" IS NULL OR "EndsOn" >= "StartsOn"`
 - `CK_CommissionRules_Rate_NotNegative`: `"Rate" >= 0`
+- `CK_CommissionRules_TargetBonus_NotNegative`: `"TargetBonus" >= 0`
 
 ### CommissionTransactions
 
@@ -3375,20 +3391,100 @@ Entity `CommissionTransaction` · append-only
 | CommissionAmount | numeric(18,2) | INTEGER |  | ×100; may be negative |
 | CommissionRuleId | uuid | TEXT | yes | FK → CommissionRules (Restrict) |
 | EmployeeId | uuid | TEXT |  | FK → Employees (Restrict) |
+| EmployeePayId | uuid | TEXT | yes | FK → EmployeePays (Restrict) |
+| Kind | character varying(30) | TEXT |  |  |
+| Note | character varying(200) | TEXT | yes |  |
 | OccurredAtUtc | timestamp with time zone | TEXT |  |  |
+| Pieces | integer | INTEGER |  |  |
 | SaleId | uuid | TEXT | yes | FK → Sales (Restrict) |
 | SaleLineId | uuid | TEXT | yes | FK → SaleLines (Restrict) |
 | SaleReturnId | uuid | TEXT | yes | FK → SaleReturns (Restrict) |
+| SaleReturnLineId | uuid | TEXT | yes | FK → SaleReturnLines (Restrict) |
+| UserId | uuid | TEXT |  | FK → Users (Restrict) |
 
 Indexes:
 
 - `IX_CommissionTransactions_CommissionRuleId` (CommissionRuleId)
 - `IX_CommissionTransactions_EmployeeId_BusinessDate` (EmployeeId, BusinessDate)
+- `IX_CommissionTransactions_EmployeePayId` (EmployeePayId)
 - `IX_CommissionTransactions_SaleId` (SaleId)
-- `IX_CommissionTransactions_SaleLineId` (SaleLineId)
+- `IX_CommissionTransactions_SaleLine_Earned` (SaleLineId) **unique** where `"SaleLineId" IS NOT NULL AND "SaleReturnLineId" IS NULL`
 - `IX_CommissionTransactions_SaleReturnId` (SaleReturnId)
+- `IX_CommissionTransactions_SaleReturnLineId` (SaleReturnLineId) **unique** where `"SaleReturnLineId" IS NOT NULL`
+- `IX_CommissionTransactions_UserId` (UserId)
+
+Checks:
+
+- `CK_CommissionTransactions_Kind`: `"Kind" IN ('Sale', 'Return', 'TargetBonus', 'BonusReversed', 'Correction')`
 
 Triggers: `TR_CommissionTransactions_NoDelete`, `TR_CommissionTransactions_NoUpdate`
+
+### EmployeeLeaves
+
+Entity `EmployeeLeave`
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| EmployeeId | uuid | TEXT |  | FK → Employees (Restrict) |
+| FirstDay | date | TEXT |  |  |
+| IsCancelled | boolean | INTEGER |  |  |
+| Kind | character varying(30) | TEXT |  |  |
+| LastDay | date | TEXT |  |  |
+| Reason | character varying(200) | TEXT | yes |  |
+| CreatedAtUtc | timestamp with time zone | TEXT |  |  |
+| CreatedByUserId | uuid | TEXT | yes |  |
+| UpdatedAtUtc | timestamp with time zone | TEXT | yes |  |
+| UpdatedByUserId | uuid | TEXT | yes |  |
+| Version | bigint | INTEGER |  | concurrency token |
+
+Indexes:
+
+- `IX_EmployeeLeaves_EmployeeId_FirstDay` (EmployeeId, FirstDay)
+
+Checks:
+
+- `CK_EmployeeLeaves_Days`: `"LastDay" >= "FirstDay"`
+- `CK_EmployeeLeaves_Kind`: `"Kind" IN ('Casual', 'Sick', 'Annual', 'Unpaid')`
+
+### EmployeePays
+
+Entity `EmployeePay` · append-only
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| Additions | numeric(18,2) | INTEGER |  | ×100 |
+| Amount | numeric(18,2) | INTEGER |  | ×100 |
+| Attempt | integer | INTEGER |  |  |
+| BasicSalary | numeric(18,2) | INTEGER |  | ×100 |
+| Deductions | numeric(18,2) | INTEGER |  | ×100 |
+| EmployeeId | uuid | TEXT |  | FK → Employees (Restrict) |
+| ExpenseId | uuid | TEXT |  | FK → Expenses (Restrict) |
+| Kind | character varying(30) | TEXT |  |  |
+| Month | date | TEXT |  |  |
+| Note | character varying(200) | TEXT | yes |  |
+| RecordedAtUtc | timestamp with time zone | TEXT |  |  |
+| ReversesPayId | uuid | TEXT | yes | FK → EmployeePays (Restrict) |
+| UserId | uuid | TEXT |  | FK → Users (Restrict) |
+
+Indexes:
+
+- `IX_EmployeePays_EmployeeId_Kind_Month_Attempt` (EmployeeId, Kind, Month, Attempt) **unique** where `"ReversesPayId" IS NULL`
+- `IX_EmployeePays_ExpenseId` (ExpenseId) **unique**
+- `IX_EmployeePays_Month` (Month)
+- `IX_EmployeePays_ReversesPayId` (ReversesPayId) **unique** where `"ReversesPayId" IS NOT NULL`
+- `IX_EmployeePays_UserId` (UserId)
+
+Checks:
+
+- `CK_EmployeePays_Additions_NotNegative`: `"Additions" >= 0`
+- `CK_EmployeePays_Amount_NotNegative`: `"Amount" >= 0`
+- `CK_EmployeePays_BasicSalary_NotNegative`: `"BasicSalary" >= 0`
+- `CK_EmployeePays_Deductions_NotNegative`: `"Deductions" >= 0`
+- `CK_EmployeePays_Kind`: `"Kind" IN ('Salary', 'Commission')`
+
+Triggers: `TR_EmployeePays_NoDelete`, `TR_EmployeePays_NoUpdate`
 
 ### Employees
 
@@ -3400,6 +3496,7 @@ Entity `Employee` · soft-deleted (query filter on `DeletedAtUtc`)
 | BranchId | uuid | TEXT |  | FK → Branches (Restrict) |
 | Cnic | character varying(15) | TEXT | yes |  |
 | Code | character varying(20) | TEXT |  |  |
+| CommissionRuleId | uuid | TEXT | yes | FK → CommissionRules (Restrict) |
 | Designation | character varying(100) | TEXT | yes |  |
 | FullName | character varying(150) | TEXT |  |  |
 | IsActive | boolean | INTEGER |  |  |
@@ -3409,6 +3506,7 @@ Entity `Employee` · soft-deleted (query filter on `DeletedAtUtc`)
 | NormalizedCode | character varying(20) | TEXT |  |  |
 | OrganizationId | uuid | TEXT |  | FK → Organizations (Restrict) |
 | Phone | character varying(30) | TEXT | yes |  |
+| Status | character varying(30) | TEXT |  |  |
 | UserId | uuid | TEXT | yes | FK → Users (Restrict) |
 | CreatedAtUtc | timestamp with time zone | TEXT |  |  |
 | CreatedByUserId | uuid | TEXT | yes |  |
@@ -3422,6 +3520,7 @@ Indexes:
 
 - `IX_Employees_BranchId` (BranchId)
 - `IX_Employees_Cnic` (Cnic)
+- `IX_Employees_CommissionRuleId` (CommissionRuleId)
 - `IX_Employees_DeletedAtUtc` (DeletedAtUtc)
 - `IX_Employees_OrganizationId_NormalizedCode` (OrganizationId, NormalizedCode) **unique**
 - `IX_Employees_UserId` (UserId) **unique** where `"UserId" IS NOT NULL`
@@ -3430,6 +3529,7 @@ Checks:
 
 - `CK_Employees_LeftOn`: `"LeftOn" IS NULL OR "LeftOn" >= "JoinedOn"`
 - `CK_Employees_MonthlySalary_NotNegative`: `"MonthlySalary" >= 0`
+- `CK_Employees_Status`: `"Status" IN ('Permanent', 'Probation', 'Contract', 'PartTime')`
 
 ### SalesTargets
 
@@ -3453,7 +3553,7 @@ Entity `SalesTarget`
 Indexes:
 
 - `IX_SalesTargets_BranchId_PeriodStart` (BranchId, PeriodStart)
-- `IX_SalesTargets_EmployeeId` (EmployeeId)
+- `IX_SalesTargets_EmployeeId_PeriodStart` (EmployeeId, PeriodStart) **unique** where `"EmployeeId" IS NOT NULL`
 
 Checks:
 

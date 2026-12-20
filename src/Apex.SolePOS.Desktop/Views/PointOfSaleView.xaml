@@ -242,6 +242,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <StackPanel>
                             <TextBlock Style="{StaticResource SectionTitleText}" Text="Current bill" />
@@ -261,6 +262,10 @@
                         </StackPanel>
                         <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource CaptionText}" Text="{Binding CustomerDetail}" ToolTip="{Binding CustomerDetail}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                    Margin="0,4,0,0" Visibility="{Binding CustomerDetail, Converter={StaticResource TextToVisibility}}" />
+                        <DockPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,6,0,0" Visibility="{Binding AsksSalesperson, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Style="{StaticResource CaptionText}" Text="Sold by" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding Salespeople}" SelectedItem="{Binding Salesperson}" ToolTip="The salesperson this bill counts for" AutomationProperties.Name="Salesperson" />
+                        </DockPanel>
                     </Grid>
 
                     <Grid Grid.Row="1" Margin="0,8,0,0">

@@ -49,8 +49,8 @@ public sealed class NavigationCatalogTests
     public void Planned_modules_are_shown_but_cannot_be_opened()
     {
         var visible = NavigationCatalog.VisibleTo(NavigationMode.Advanced, _ => false);
-        Assert.Contains(visible, e => e.Key == ModuleKeys.Employees && !e.IsAvailable);
-        Assert.False(NavigationCatalog.CanOpen(ModuleKeys.Employees, _ => true));
+        Assert.Contains(visible, e => e.Key == ModuleKeys.Barcodes && !e.IsAvailable);
+        Assert.False(NavigationCatalog.CanOpen(ModuleKeys.Barcodes, _ => true));
         Assert.False(NavigationCatalog.CanOpen("no-such-module", _ => true));
     }
 

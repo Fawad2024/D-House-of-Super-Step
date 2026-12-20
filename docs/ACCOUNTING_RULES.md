@@ -236,6 +236,27 @@ balanced entry in the transaction that saves it.
   skipping it none, and each due date can be used once (unique index on expense + due date).
 - **Budgets** are plans and never post anything.
 
+### Salaries and commission (implemented in Prompt 16)
+
+Each is one expense (`EXP-…`) with the entries above; `EmployeePays` says for whom and which month it was.
+
+| Event | Debit | Credit |
+|---|---|---|
+| Salary recorded, paid now | 6020 Employee salaries | the money account |
+| Salary recorded, paid later | 6020 | 2050 Expenses payable |
+| Commission approved, paid now or later | 6030 Employee commission | the money account / 2050 |
+| Paid later | 2050 | the money account |
+| Taken back (a reversing `EXP-…` voucher, with a reason) | the money account / 2050 | 6020 / 6030 |
+
+- **Once only.** A salary can be recorded once for an employee and month. An approval takes everything earned up to the end of the
+  month **less everything approved before**, so a sale is never approved twice. Both hold when two people press at the same moment.
+- **Earning posts nothing.** Commission earned with a sale is kept in its own ledger. It becomes a cost when it is approved.
+- **Returns** take back the commission of the returned pieces at the rate it was earned. When it was approved already, the next
+  approval is lower; a minus is carried forward.
+- **Date.** The last day of its month, so the month's profit is right; today when the month still runs, when it is paid at the same
+  time, or when that month is closed.
+- Commission is worked out on sales after all discounts and without sales tax.
+
 ### Chart of accounts (completed in Prompt 13)
 
 The group of an account follows from its number. The shop can rename accounts and add its own, except among stock, sales,
