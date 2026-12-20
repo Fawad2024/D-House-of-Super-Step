@@ -5,6 +5,7 @@ using Apex.SolePOS.Application.Catalog;
 using Apex.SolePOS.Application.Common;
 using Apex.SolePOS.Application.Customers;
 using Apex.SolePOS.Application.Inventory;
+using Apex.SolePOS.Application.Promotions;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Domain.Auditing;
@@ -87,6 +88,8 @@ public sealed class ReturnService(
         return new ReturnDesk(policy, refunds, payments, CommonReasons, warehouse.Name,
             damaged.Id == warehouse.Id ? $"{warehouse.Name} (damaged stock)" : $"{damaged.Name} (damaged stock)", hardware.ReceiptPrinter)
         {
+            Today = Today,
+            Offers = await PromotionPosting.RulesAsync(db, context.Organization.Id, Today, null, cancellationToken),
             CanReturn = session.HasPermission(Permissions.SalesReturn),
             CanExchange = session.HasPermission(Permissions.SalesExchange) && session.HasPermission(Permissions.SalesCreate),
             CanApproveRefunds = session.HasPermission(Permissions.SalesApproveRefund),
@@ -274,7 +277,12 @@ public sealed class ReturnService(
             IdempotencyKey = SaleKeyFor(request.IdempotencyKey),
             CustomerId = request.NewSale.CustomerId ?? plan.Sale.CustomerId,
         };
-        var newTotal = await SaleService.TotalAsync(db, context, newSale, cancellationToken);
+
+        // A piece exchanged for another size or colour of the same article keeps the price that was paid.
+        var returned = new SaleService.ReturnedPieces(plan.Sale.Number!, [.. plan.Lines.SelectMany(l =>
+            ReturnableLine.PiecesOf(l.SaleLine.NetAmount, l.SaleLine.Quantity, l.Before.Amount, l.Before.Quantity, l.Quantity)
+                .Select(paid => (l.Variant.ProductId, l.SaleLine.UnitPrice, paid)))]);
+        var newTotal = await saleService.TotalAsync(db, context, newSale, returned, cancellationToken);
         var credit = Math.Min(plan.Value, newTotal);
         var back = plan.Value - credit;
         if (back == 0 && newSale.Payments.Sum(p => p.Amount) > 0 && newTotal - credit == 0)
@@ -289,7 +297,7 @@ public sealed class ReturnService(
             : null;
         await ShiftService.ShiftForTillAsync(db, (await SaleService.TillAsync(db, context.Branch, cancellationToken)).Counter, cancellationToken);
         var approval = await ApprovalAsync(db, actor, plan, refund, exchange: true, request.Approval, cancellationToken);
-        var prepared = await saleService.PrepareAsync(db, actor, context, newSale, credit, cancellationToken);
+        var prepared = await saleService.PrepareAsync(db, actor, context, newSale, credit, cancellationToken, returned);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var now = Now;
         SaleReturn saleReturn;
@@ -484,7 +492,7 @@ public sealed class ReturnService(
 
     /// <summary>The pieces to return, checked against the sale, with their value, tax and cost.</summary>
     private sealed record PlannedLine(SaleLine SaleLine, VariantInfo Variant, int Quantity, decimal Value, decimal Tax, ReturnCondition Condition, string Reason,
-        Guid WarehouseId);
+        Guid WarehouseId, Returned Before);
 
     private sealed record ReturnPlan(Sale Sale, Customer? SaleCustomer, ReturnPolicy Policy, Warehouse Warehouse, Warehouse DamagedLocation,
         IReadOnlyList<PlannedLine> Lines, int DaysSinceSale, decimal MoneyRefundable, IReadOnlyDictionary<Guid, int> ReturnedBefore)
@@ -561,7 +569,7 @@ public sealed class ReturnService(
             var value = SaleReturnLine.Share(saleLine.NetAmount, saleLine.Quantity, before.Amount, before.Quantity, input.Quantity);
             var tax = Math.Min(SaleReturnLine.Share(saleLine.TaxAmount, saleLine.Quantity, before.Tax, before.Quantity, input.Quantity), value);
             planned.Add(new PlannedLine(saleLine, variant, input.Quantity, value, tax, input.Condition,
-                PurchaseText.Truncate(reason, SaleReturnLine.ReasonMaxLength), input.Condition == ReturnCondition.Resellable ? warehouse.Id : damaged.Id));
+                PurchaseText.Truncate(reason, SaleReturnLine.ReasonMaxLength), input.Condition == ReturnCondition.Resellable ? warehouse.Id : damaged.Id, before));
         }
 
         var days = Today.DayNumber - sale.BusinessDate.DayNumber;

@@ -56,9 +56,14 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
         {
             Row(items, $"{line.ArticleNumber}  {line.Name}", string.Empty, bold: true);
             Row(items, $"{line.Item}   {line.Quantity} × {Money(line.UnitPrice)}", Money(line.Quantity * line.UnitPrice));
-            if (line.Discount > 0)
+            foreach (var offer in line.Offers)
             {
-                Row(items, "   Discount", "-" + Money(line.Discount));
+                Row(items, "   " + offer.Name, "-" + Money(offer.Amount));
+            }
+
+            if (line.Discount - line.Offers.Sum(o => o.Amount) is var own and > 0)
+            {
+                Row(items, "   Discount", "-" + Money(own));
             }
         }
 
@@ -67,9 +72,14 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
 
         var totals = Table([2.2, 1]);
         Row(totals, $"Subtotal ({receipt.Pieces} {(receipt.Pieces == 1 ? "piece" : "pieces")})", Money(receipt.Subtotal));
-        if (receipt.ItemDiscounts > 0)
+        if (receipt.OfferDiscount > 0)
         {
-            Row(totals, "Item discounts", "-" + Money(receipt.ItemDiscounts));
+            Row(totals, "Offers", "-" + Money(receipt.OfferDiscount));
+        }
+
+        if (receipt.ItemDiscounts > receipt.OfferDiscount)
+        {
+            Row(totals, "Item discounts", "-" + Money(receipt.ItemDiscounts - receipt.OfferDiscount));
         }
 
         if (receipt.BillDiscount > receipt.MembershipDiscount)

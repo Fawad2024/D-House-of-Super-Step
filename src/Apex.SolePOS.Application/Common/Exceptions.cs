@@ -40,3 +40,14 @@ public sealed class ManagerApprovalRequiredException : AppValidationException
     /// <summary>The permission the approving manager must have.</summary>
     public string? Permission { get; }
 }
+
+/// <summary>
+/// The offers or their limits changed since the bill was shown: the total would differ from what the customer was told.
+/// The screen reads the offers again and shows the new total. The message is safe to show to the user.
+/// </summary>
+public sealed class BillChangedException : AppValidationException
+{
+    public BillChangedException() { }
+    public BillChangedException(string message) : base(message) { }
+    public BillChangedException(string message, Exception innerException) : base(message, innerException) { }
+}

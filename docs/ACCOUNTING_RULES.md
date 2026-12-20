@@ -116,6 +116,13 @@ use (till, suppliers or both): Cash 1000; Debit card, Credit card, Bank transfer
 - **Discounts** reduce the sale: 4000 receives the total after item and bill discounts. The bill discount is spread
   over the items by value with `Money.Allocate` (`SaleLines.BillDiscountShare`), so each item's net amount and tax are
   exact and add up to the bill.
+- **Offers** (Prompt 15) are sales discounts like the others: no separate account; 4000 receives what the customer pays. Order
+  on every bill: the shop's offers, the cashier's discount on an item, the cashier's discount on the bill, the membership
+  discount. Each offer's part of each line is kept in `SalePromotions` and their sum in `SaleLines.PromotionAmount`.
+  "Buy one get one", bundles and bill offers are spread by value over all their pieces, so a free piece carries its share
+  of the price, the tax and the profit. Percentages are rounded to whole rupees.
+- A **return** gives back the piece's share of the net amount, whatever offers run that day. In an **exchange** for the same
+  article at the same list price the new piece keeps that amount ("Same price as on DH-…"), so nothing is paid or given back.
 - **Tax** is worked out per item inside the price after its discounts: `net × rate ÷ (100 + rate)`, rounded per line
   and stored. The rate comes from the article's tax category (none = no tax).
 - **Change**: only cash can be more than the bill; the change reduces the cash debited, so the entry balances.

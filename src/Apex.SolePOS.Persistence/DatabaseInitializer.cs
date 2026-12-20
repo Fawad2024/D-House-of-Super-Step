@@ -54,6 +54,7 @@ public sealed class DatabaseInitializer(
         {
             // Databases set up before product management get the default categories once.
             await CatalogDefaults.ApplyDefaultCategoriesAsync(db, organizationId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+            await CatalogDefaults.ApplyDefaultCollectionsAsync(db, organizationId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
             await EnsureDefaultWarehousesAsync(db, cancellationToken);
 
             // The accounts stock postings use (reference data, like the roles).

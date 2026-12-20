@@ -22,6 +22,34 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-20 (Prompt 15, promotions and seasonal sales)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **649 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+
+New tests:
+
+- `PromotionEngineTests` (unit, 19 cases): every kind of offer and condition; overlapping offers by priority, then by the bigger
+  saving; offers that combine and offers that do not; a free piece is never discounted twice; 300 random bills where no item
+  goes below zero and the parts add up.
+- `PromotionTests` (integration, 16 cases): the offer on the lines, the receipt and the accounts; a total that changed
+  meanwhile refuses the sale; offers left out, also on held bills; the lowest price; coupons and limits, also with two tills at the same moment; returned
+  pieces of "buy one get one"; returns and exchanges after the offer ended; used offers that stay as they were; collections;
+  roles without permission refused; reports and Excel. The books and the stock agree after each of the money tests.
+
+### Desktop check (Prompt 15)
+
+The real views ran off-screen on a throwaway copy of an older database, upgraded on the way (1280 × 720 light, 1456 × 790 dark):
+an offer for the Eid collection, buy one get one, a coupon offer with codes, a sale with an offer taken off and put back, the
+receipt as PDF, an exchange for the same article, the changed and the locked form, and every report.
+
+Found this way and fixed: the "Done" button of the till's discount panel was cut off on small screens; a clipped amount in Sales
+History; a form that opened half-way down; report columns in an unhelpful order.
+
+Not checked: a real receipt printer and a real PostgreSQL server.
+
 ## Results — 2026-12-19 (Prompt 14, customers, loyalty, gift cards and receipt sharing)
 
 | Step | Result |

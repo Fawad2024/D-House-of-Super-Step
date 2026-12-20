@@ -148,6 +148,7 @@ public sealed partial class SalesHistoryViewModel : PageViewModel
             + $"\nTotal {TillMath.Rs(receipt.Total)} · paid {TillMath.Rs(receipt.Paid)}"
             + (receipt.Change > 0 ? $" · change {TillMath.Rs(receipt.Change)}" : string.Empty)
             + (receipt.OnCredit > 0 ? $" · on account {TillMath.Rs(receipt.OnCredit)}" : string.Empty)
+            + string.Concat(receipt.Offers.Select(o => $"\nOffer {o.Name}: -{TillMath.Rs(o.Amount)}"))
             + (receipt.MembershipDiscount > 0 ? $"\nMember discount {TillMath.Rs(receipt.MembershipDiscount)} ({receipt.MembershipName})" : string.Empty)
             + (receipt.PointsUsed + receipt.PointsEarned > 0 ? $"\nPoints: {receipt.PointsUsed} used, {receipt.PointsEarned} earned" : string.Empty);
         DetailProfit = details.Cost is { } cost ? $"Cost {TillMath.Rs(cost)} · profit {TillMath.Rs(details.Profit ?? 0)}" : string.Empty;

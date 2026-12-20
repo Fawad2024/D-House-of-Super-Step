@@ -1,6 +1,7 @@
 using Apex.SolePOS.Application.Customers;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Domain.Customers;
+using Apex.SolePOS.Domain.Promotions;
 using Apex.SolePOS.Domain.Sales;
 
 namespace Apex.SolePOS.Application.Sales;
@@ -23,6 +24,12 @@ public sealed record TillInfo(
 {
     /// <summary>The loyalty rules, for showing what points are worth.</summary>
     public LoyaltySettings Loyalty { get; init; } = LoyaltySettings.Default;
+
+    /// <summary>The offers running today, without those that need a coupon (their codes are never sent to the till).</summary>
+    public IReadOnlyList<PromotionRule> Offers { get; init; } = [];
+
+    /// <summary>The shop has coupons that can be used today.</summary>
+    public bool HasCoupons { get; init; }
     public bool CanDiscount { get; init; }
     public bool CanApproveDiscounts { get; init; }
     public bool CanHold { get; init; }
@@ -80,6 +87,16 @@ public sealed record TillArticle(
     Guid? ScannedVariantId)
 {
     public bool HasWholesalePrice { get; init; }
+    public Guid CategoryId { get; init; }
+    public Guid? BrandId { get; init; }
+    public IReadOnlyCollection<Guid> CollectionIds { get; init; } = [];
+
+    /// <summary>The item as the offers see it.</summary>
+    public BillItem BillItem(TillVariant variant, int quantity, decimal price)
+    {
+        ArgumentNullException.ThrowIfNull(variant);
+        return new BillItem(new PromotionItem(ProductId, CategoryId, BrandId, CollectionIds, variant.ColourId, variant.SizeId, quantity, price), TaxRatePercent);
+    }
 }
 
 /// <summary>One of several articles matching a search.</summary>
@@ -108,8 +125,15 @@ public sealed record CompleteSaleRequest(
     SalePriceLevel PriceLevel = SalePriceLevel.Retail,
     string? Notes = null)
 {
-    /// <summary>A manager's approval for a discount above the cashier's limit.</summary>
+    /// <summary>A manager's approval for a discount above the cashier's limit, or a price below an article's lowest price.</summary>
     public ManagerApprovalRequest? DiscountApproval { get; init; }
+    public string? CouponCode { get; init; }
+
+    /// <summary>Offers the cashier took off this bill.</summary>
+    public IReadOnlyList<Guid> LeftOutOffers { get; init; } = [];
+
+    /// <summary>The total the customer was told: when the offers changed meanwhile, the sale is refused instead of charging another amount.</summary>
+    public decimal? ExpectedTotal { get; init; }
 }
 
 /// <summary>The completed sale.</summary>
@@ -128,7 +152,11 @@ public sealed record SaleResult(
 public sealed record HeldLine(Guid VariantId, int Quantity, decimal UnitPrice, decimal Discount);
 
 /// <summary>A bill put aside, to be completed later.</summary>
-public sealed record HoldRequest(IReadOnlyList<HeldLine> Lines, decimal BillDiscount, Guid? CustomerId, SalePriceLevel PriceLevel, string? Label);
+public sealed record HoldRequest(IReadOnlyList<HeldLine> Lines, decimal BillDiscount, Guid? CustomerId, SalePriceLevel PriceLevel, string? Label)
+{
+    public string? CouponCode { get; init; }
+    public IReadOnlyList<Guid> LeftOutOffers { get; init; } = [];
+}
 
 public sealed record HeldBillItem(Guid Id, string Label, int Pieces, decimal Total, DateTime HeldAtUtc, string HeldBy, string? Customer);
 
@@ -136,7 +164,11 @@ public sealed record HeldBillItem(Guid Id, string Label, int Pieces, decimal Tot
 public sealed record ResumedLine(TillArticle Article, TillVariant Variant, int Quantity, decimal UnitPrice, decimal Discount);
 
 /// <summary>A held bill brought back to the till. <paramref name="Notes"/> lists items that changed while it waited.</summary>
-public sealed record ResumedBill(IReadOnlyList<ResumedLine> Lines, decimal BillDiscount, TillCustomer? Customer, SalePriceLevel PriceLevel, IReadOnlyList<string> Notes);
+public sealed record ResumedBill(IReadOnlyList<ResumedLine> Lines, decimal BillDiscount, TillCustomer? Customer, SalePriceLevel PriceLevel, IReadOnlyList<string> Notes)
+{
+    public TillCoupon? Coupon { get; init; }
+    public IReadOnlyList<Guid> LeftOutOffers { get; init; } = [];
+}
 
 /// <summary>A registered customer at the till, with what they owe on credit.</summary>
 public sealed record TillCustomer(Guid Id, string Code, string Name, string? Phone, decimal CreditLimit, decimal Balance)
@@ -150,9 +182,8 @@ public sealed record TillCustomer(Guid Id, string Code, string Name, string? Pho
     public int Points { get; init; }
     public MemberBenefit Benefit { get; init; } = MemberBenefit.None;
 
-    /// <summary>The membership discount on a bill, as the service will work it out (none at wholesale prices).</summary>
-    public decimal MembershipDiscount(decimal afterOtherDiscounts, SalePriceLevel level) =>
-        level == SalePriceLevel.Wholesale ? 0m : LoyaltyMath.Discount(afterOtherDiscounts, Benefit.DiscountPercent);
+    /// <summary>On how many bills this customer already used the offers that have a limit for each customer.</summary>
+    public IReadOnlyDictionary<Guid, int> OfferUses { get; init; } = new Dictionary<Guid, int>();
 }
 
 /// <summary>The quick registration at the till; the rest of the details can be added on the Customers page.</summary>
@@ -186,6 +217,10 @@ public sealed record ReceiptData(
 {
     public int Pieces => Lines.Sum(l => l.Quantity);
 
+    /// <summary>What each of the shop's offers took off (together part of <see cref="ItemDiscounts"/>).</summary>
+    public IReadOnlyList<ReceiptOffer> Offers { get; init; } = [];
+    public decimal OfferDiscount => Offers.Sum(o => o.Amount);
+
     /// <summary>The part of <see cref="BillDiscount"/> given for the membership or VIP category.</summary>
     public decimal MembershipDiscount { get; init; }
     public string? MembershipName { get; init; }
@@ -196,7 +231,13 @@ public sealed record ReceiptData(
     public int? PointsBalance { get; init; }
 }
 
-public sealed record ReceiptLine(string ArticleNumber, string Name, string Item, int Quantity, decimal UnitPrice, decimal Discount, decimal Total);
+public sealed record ReceiptLine(string ArticleNumber, string Name, string Item, int Quantity, decimal UnitPrice, decimal Discount, decimal Total)
+{
+    /// <summary>The offers on this item (part of <see cref="Discount"/>).</summary>
+    public IReadOnlyList<ReceiptOffer> Offers { get; init; } = [];
+}
+
+public sealed record ReceiptOffer(string Name, decimal Amount);
 
 public sealed record ReceiptPayment(string Method, decimal Amount, string? Reference);
 

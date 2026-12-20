@@ -110,7 +110,7 @@ public static class NavigationCatalog
         Purchases,
         new(ModuleKeys.Suppliers, "Suppliers", "Supplier details, balances and payments", Permissions.PurchasingView, true),
         new(ModuleKeys.Customers, "Customers", "Details, history, loyalty points and gift cards", Permissions.CustomersView, true),
-        Planned(ModuleKeys.Promotions, "Promotions", "Discount campaigns and coupons"),
+        new(ModuleKeys.Promotions, "Promotions", "Offers, coupons and seasonal collections", Permissions.PromotionsView, true),
         new(ModuleKeys.Accounts, "Accounts", "Profit, cash, banks, ledgers and closing", Permissions.AccountsViewFinancialReports, true)
         {
             AndPermission = Permissions.AccountsViewProfit,

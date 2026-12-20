@@ -33,7 +33,7 @@ Hardware        Reporting      Infrastructure   Persistence          adapters
 | Domain | Entities (`User`, `Role`, `BusinessProfile`, `AuditLogEntry`…), invariants, `Money`, permission codes | — |
 | Application | Services per area (`SetupService`, `AuthenticationService`, `UserManagementService`, `BusinessProfileService`, `SystemSettingsService`, `BackupService`, `AuditLogService`, `DashboardService`), `IUserContext` + `Demand()`, `DisplayTimeZone`, abstractions (`IAppDbContext`, `IPasswordHasher`, `IDatabaseBackup`) | Domain, EF Core (abstractions only) |
 | Infrastructure | `Pbkdf2PasswordHasher`, `AppPaths` (data, logs, backups folders), `LoginPreferencesStore` (remembered username only) | Application |
-| Persistence | `AppDbContext` (91 tables), entity configurations, storage conventions (exact money, enums, versions, soft delete), integrity triggers, SQLite migrations, `DatabaseInitializer`, `SqliteDatabaseBackup` | Application, EF Core SQLite |
+| Persistence | `AppDbContext` (109 tables), entity configurations, storage conventions (exact money, enums, versions, soft delete), integrity triggers, SQLite migrations, `DatabaseInitializer`, `SqliteDatabaseBackup` | Application, EF Core SQLite |
 | Persistence.PostgreSql | PostgreSQL registration and migrations for the same model (network mode) | Persistence, Npgsql EF Core |
 | Hardware | `WindowsPrinterCatalog`, `RawPrinter` (RAW bytes to a Windows printer, cash drawer kick); later receipt printing | — |
 | Reporting | `BrandLogo` (embedded official logo, aspect-preserving sizing). Later: Excel (ClosedXML), barcodes (ZXing.Net) | Application |
@@ -53,6 +53,7 @@ Hardware        Reporting      Infrastructure   Persistence          adapters
 | **PBKDF2-SHA256, 600,000 iterations** | Built into .NET (no dependency); OWASP-recommended; stored format allows raising the work factor later (automatic rehash at sign-in). |
 | **Append-only entities (`IAppendOnly`) + database triggers** | Ledgers and the audit log cannot be altered by application bugs *or* by direct SQL. |
 | **Draft → Posted documents, locked by triggers** | Posted sales, purchases, stock documents and journal entries (and their lines) are final; corrections are new reversing documents. |
+| **One bill calculation (`BillCalculator`) for the till and the posting** | The customer is told the same total that is recorded; the service works it out again and refuses a sale whose total changed. The offer rules (`PromotionEngine`) are pure code without a database, so overlaps are tested directly. |
 | **Money as integer minor units on SQLite** | SQLite has no exact decimal; 64-bit paisa make `SUM` and comparisons exact in SQL. PostgreSQL uses `numeric`. |
 | **One model, a migrations assembly per provider** | The same entities and rules run on SQLite and PostgreSQL; provider differences stay in `StoreConventions` and `IntegritySql`. |
 | **`Version` concurrency token on editable rows** | Two computers editing the same record, or taking the same document number, are detected instead of overwriting each other. |

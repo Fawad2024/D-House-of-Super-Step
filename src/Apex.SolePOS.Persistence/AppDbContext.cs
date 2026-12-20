@@ -9,6 +9,7 @@ using Apex.SolePOS.Domain.Finance;
 using Apex.SolePOS.Domain.Identity;
 using Apex.SolePOS.Domain.Inventory;
 using Apex.SolePOS.Domain.Organizations;
+using Apex.SolePOS.Domain.Promotions;
 using Apex.SolePOS.Domain.Purchasing;
 using Apex.SolePOS.Domain.Sales;
 using Apex.SolePOS.Domain.Settings;
@@ -123,7 +124,10 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<MembershipLevel> MembershipLevels => Set<MembershipLevel>();
     public DbSet<LoyaltyTransaction> LoyaltyTransactions => Set<LoyaltyTransaction>();
     public DbSet<Promotion> Promotions => Set<Promotion>();
+    public DbSet<PromotionTarget> PromotionTargets => Set<PromotionTarget>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
+    public DbSet<CollectionArticle> CollectionArticles => Set<CollectionArticle>();
+    public DbSet<SalePromotion> SalePromotions => Set<SalePromotion>();
     public DbSet<GiftCard> GiftCards => Set<GiftCard>();
     public DbSet<GiftCardTransaction> GiftCardTransactions => Set<GiftCardTransaction>();
 

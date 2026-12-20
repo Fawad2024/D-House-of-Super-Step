@@ -99,39 +99,6 @@ internal sealed class MembershipLevelConfiguration : IEntityTypeConfiguration<Me
     }
 }
 
-internal sealed class PromotionConfiguration : IEntityTypeConfiguration<Promotion>
-{
-    public void Configure(EntityTypeBuilder<Promotion> builder)
-    {
-        builder.ToTable("Promotions");
-        builder.HasKey(p => p.Id);
-        builder.Property(p => p.Name).IsRequired();
-        builder.Property(p => p.DiscountValue).HasFourDecimals();
-        builder.HasOne<Organization>().WithMany().HasForeignKey(p => p.OrganizationId);
-        builder.HasOne<Branch>().WithMany().HasForeignKey(p => p.BranchId);
-        builder.HasIndex(p => new { p.OrganizationId, p.StartsOn, p.EndsOn });
-        builder.Check("CK_Promotions_Dates", "\"EndsOn\" >= \"StartsOn\"");
-        builder.Check("CK_Promotions_Scope", "(\"Scope\" = 'WholeBill') = (\"ScopeTargetId\" IS NULL)");
-    }
-}
-
-internal sealed class CouponConfiguration : IEntityTypeConfiguration<Coupon>
-{
-    public void Configure(EntityTypeBuilder<Coupon> builder)
-    {
-        builder.ToTable("Coupons");
-        builder.HasKey(c => c.Id);
-        builder.Property(c => c.Code).IsRequired();
-        builder.Property(c => c.NormalizedCode).HasMaxLength(Coupon.CodeMaxLength).IsRequired();
-        builder.Property(c => c.DiscountValue).HasFourDecimals();
-        builder.HasIndex(c => new { c.OrganizationId, c.NormalizedCode }).IsUnique();
-        builder.HasOne<Organization>().WithMany().HasForeignKey(c => c.OrganizationId);
-        builder.HasOne<Promotion>().WithMany().HasForeignKey(c => c.PromotionId);
-        builder.Check("CK_Coupons_Uses", "\"TimesUsed\" >= 0 AND (\"MaxUses\" IS NULL OR \"TimesUsed\" <= \"MaxUses\")");
-        builder.Check("CK_Coupons_Dates", "\"EndsOn\" >= \"StartsOn\"");
-    }
-}
-
 internal sealed class GiftCardConfiguration : IEntityTypeConfiguration<GiftCard>
 {
     public void Configure(EntityTypeBuilder<GiftCard> builder)

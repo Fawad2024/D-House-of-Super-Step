@@ -23,7 +23,7 @@ public sealed class SchemaReferenceTests
     [
         ("Organizations", "Organization"), ("Settings", "Organization settings"), ("Identity", "Security"), ("Auditing", "Security: audit"),
         ("Catalog", "Product catalogue"), ("Inventory", "Inventory"), ("Sales", "Sales"), ("Purchasing", "Purchasing"),
-        ("Customers", "Customers"), ("Finance", "Accounting"), ("Employees", "Employees"), ("SystemData", "System"),
+        ("Customers", "Customers"), ("Promotions", "Promotions"), ("Finance", "Accounting"), ("Employees", "Employees"), ("SystemData", "System"),
     ];
 
     [Fact]

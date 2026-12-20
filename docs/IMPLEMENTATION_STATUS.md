@@ -422,6 +422,35 @@ providers), `CustomersAndLoyaltyTriggers` (SQLite).
 - Discounts for members apply to the retail price list, not to wholesale bills.
 - The PDF is a picture of the printed paper, so its text cannot be searched or copied.
 
+## Prompt 15 — Promotions and seasonal sales ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| All 14 kinds of offer: percentage, fixed amount, articles, category, brand, size clearance, colour clearance, buy one get one, buy two, bundle, minimum bill, membership, coupon, wholesale | ✅ | `PromotionType`, `PromotionEngine`, `PromotionRules` |
+| Seven seasonal collections to start, own names, articles in several collections | ✅ | `DefaultCollections`, `CollectionArticle`, Promotions → Collections |
+| Conditions: first and last day, articles, categories, brands, collections, colours, sizes, fewest pieces, least amount, members or customer category, limit of bills in all and per customer, priority, combining rules | ✅ | `PromotionTerms`, `PromotionRule.IsOpenFor` |
+| Eligible offers found by themselves while billing | ✅ | `BillCalculator` (the same calculation at the till and when the sale is posted) |
+| The discount is clear to the cashier: under each item, in the totals by name, and a list of today's offers with why one does not count; an offer can be taken off a bill | ✅ | `PointOfSaleViewModel`, Discount (F4) |
+| No sale below the lowest price without a manager, also through an offer or the membership discount; an offer may be approved once by someone with "Approve large discounts" | ✅ | `SaleService.DiscountApprovalAsync`, `PromotionTerms.BelowMinimumApproved` |
+| Discounts spread over the sale lines exactly, for accounts, tax and returns | ✅ | `SaleLines.PromotionAmount`, `SalePromotions` (append-only), `Money.Allocate` |
+| Returns and exchanges: a piece is worth what was paid for it; another size of the same article keeps the price paid | ✅ | `ReturnService`, `BillCalculator.Kept` |
+| History of each offer, and reports: how well offers worked, bills, articles, coupon codes, collections; Excel | ✅ | `PromotionService`, `PromotionReportService` |
+| Tests of overlapping offers and returned items | ✅ | `PromotionEngineTests`, `PromotionTests` |
+
+New permissions: `promotions.view` (Manager, Accountant, Auditor) and `promotions.manage` (Manager). Migrations:
+`Promotions` (both providers), `PromotionsTriggers` (SQLite).
+
+### Known limitations / follow-ups from Prompt 15
+
+- No offer exists until the shop adds one. The seven collections are there without articles.
+- An offer runs for whole days (Pakistan time), not for hours of a day.
+- Returning one piece of "buy one get one" or of a bundle gives back that piece's share of what was paid; the offer is not
+  taken off the pieces the customer keeps.
+- A return does not give a used coupon or a place in a limit back.
+- The lowest price is checked on each line of the bill, as the average of its pieces.
+- Members do not get their level's discount on pieces in an offer, unless the offer allows it.
+- An offer that was used keeps what it gives and covers; copy it to change that.
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -435,6 +464,7 @@ providers), `CustomersAndLoyaltyTriggers` (SQLite).
 | 7. Point of sale | Fast keyboard-first sale screen, optional barcode scanner, discounts, multiple tenders (cash, card, bank, wallet), hold/recall, idempotent posting, receipt printing (Windows printer, optional ESC/POS), cash sessions / day close | ✅ Prompt 09 (cash sessions / day close in Prompt 11) |
 | 8. Returns & exchanges | Returns against receipts, size/colour exchanges, refunds, reversal postings | ✅ Prompt 10 |
 | 9. Customers | Customer records, credit sales, receivables ledger, payments | ✅ Prompt 14 (credit sales in Prompt 09, payments and ageing in Prompt 13) |
+| 9a. Promotions | Offers, coupons, seasonal collections, reports | ✅ Prompt 15 |
 | 10. Expenses & accounting | Chart of accounts, double-entry journal, vouchers, expenses, cash and bank books, reconciliation, closing, statements, profit | ✅ Prompts 11–13 |
 | 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; LiveCharts2 dashboards; PDF and Excel (ClosedXML) export | ⬜ |
 | 12. Data maintenance | In-app restore, backup reminders, data import from Excel (daily automatic backups were done in phase 3; product import/export in Prompt 06) | ⬜ |

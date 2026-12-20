@@ -84,7 +84,7 @@
                                     controls:Ui.Glyph="{x:Static controls:Icons.Chat}" Command="{Binding ShareCommand}" />
                         </WrapPanel>
                     </StackPanel>
-                    <ListBox ItemsSource="{Binding Lines}" HorizontalContentAlignment="Stretch" BorderThickness="0" AutomationProperties.Name="Items">
+                    <ListBox ItemsSource="{Binding Lines}" HorizontalContentAlignment="Stretch" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Items">
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:ReceiptLineRow}">
                                 <Grid Margin="0,2">

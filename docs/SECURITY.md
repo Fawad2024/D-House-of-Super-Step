@@ -92,7 +92,7 @@
 
 ## Authorization
 
-- Role-based permissions (`Permissions.cs`): 68 permissions in seven categories. Built-in roles Owner,
+- Role-based permissions (`Permissions.cs`): 70 permissions in seven categories. Built-in roles Owner,
   Administrator, Manager, Cashier, Inventory Manager, Purchase Officer, Accountant and Auditor (`SystemRoles.cs`),
   plus custom roles. A user may hold several roles (`UserRoles`); the permissions are the union. The `Permissions`
   table lists every code with its category and name and is synchronised from the code at each start.
@@ -200,6 +200,11 @@
 - **Customers and loyalty**: the Customers page needs "View customers" (`customers.view`: Manager, Accountant, Auditor);
   changing customers and preparing reminders needs "Manage customers" (`customers.manage`: Manager, Accountant); rules,
   levels, corrections and expiry of points need "Manage loyalty programme" (`customers.loyalty`: Owner and Administrator).
+- **Promotions** (Prompt 15): the page and its reports need `promotions.view` (Manager, Accountant, Auditor); adding or changing
+  offers, coupons and collections needs `promotions.manage` (Manager). Letting an offer sell below the lowest price also
+  needs "Approve large discounts". The profit in the reports needs the permission to see profit. The till works the offers out
+  again when the sale is posted: what the screen sends is never trusted, and a different total refuses the sale. Offers left
+  out by the cashier, coupons and sales below the lowest price are written in the audit log. Made coupon codes are random.
   Credit limits and opening balances keep their own permissions. Cashiers register customers and use points at the till but
   do not open profiles.
 - **Messages to customers**: a receipt is shared only when the customer asked for it, and a reminder is prepared only for a

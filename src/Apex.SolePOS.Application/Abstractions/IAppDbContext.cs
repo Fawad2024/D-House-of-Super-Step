@@ -6,6 +6,7 @@ using Apex.SolePOS.Domain.Finance;
 using Apex.SolePOS.Domain.Identity;
 using Apex.SolePOS.Domain.Inventory;
 using Apex.SolePOS.Domain.Organizations;
+using Apex.SolePOS.Domain.Promotions;
 using Apex.SolePOS.Domain.Purchasing;
 using Apex.SolePOS.Domain.Sales;
 using Apex.SolePOS.Domain.Settings;
@@ -108,7 +109,10 @@ public interface IAppDbContext : IAsyncDisposable, IDisposable
     DbSet<MembershipLevel> MembershipLevels { get; }
     DbSet<LoyaltyTransaction> LoyaltyTransactions { get; }
     DbSet<Promotion> Promotions { get; }
+    DbSet<PromotionTarget> PromotionTargets { get; }
     DbSet<Coupon> Coupons { get; }
+    DbSet<CollectionArticle> CollectionArticles { get; }
+    DbSet<SalePromotion> SalePromotions { get; }
     DbSet<GiftCard> GiftCards { get; }
     DbSet<GiftCardTransaction> GiftCardTransactions { get; }
 

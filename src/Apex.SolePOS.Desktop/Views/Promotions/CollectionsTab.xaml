@@ -1,0 +1,91 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.CollectionsTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:views="clr-namespace:Apex.SolePOS.Desktop.Views"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:CollectionsViewModel}">
+    <DockPanel Margin="0,10,0,0">
+        <controls:MessageBanners DockPanel.Dock="Top" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="440" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="1.4*" />
+            </Grid.ColumnDefinitions>
+
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Add" Margin="8,0,0,0" controls:Ui.Glyph="{x:Static controls:Icons.Add}" Command="{Binding AddCommand}" AutomationProperties.Name="Add the collection" />
+                    <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" controls:Ui.Placeholder="Name of a new collection" AutomationProperties.Name="Name of a new collection">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Return" Command="{Binding AddCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                </DockPanel>
+                <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" RowHeight="NaN" MinRowHeight="38" VerticalAlignment="Top" AutomationProperties.Name="Collections">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Collection" SortMemberPath="Item.Name" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,3">
+                                        <TextBlock Text="{Binding Item.Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Style="{StaticResource CaptionText}" Text="{Binding StateText}" TextTrimming="CharacterEllipsis" Visibility="{Binding StateText, Converter={StaticResource TextToVisibility}}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Articles" Binding="{Binding Item.Articles}" Width="80" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+
+            <controls:EmptyState Grid.Column="2" Glyph="{x:Static controls:Icons.Tag}" Heading="Choose a collection"
+                                 Message="See its articles and put more in. An offer can then cover the whole collection at once."
+                                 Visibility="{Binding HasSelected, Converter={StaticResource InverseBoolToVisibility}}" />
+            <DockPanel Grid.Column="2" Visibility="{Binding HasSelected, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitleText}" Text="{Binding Heading}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <StackPanel DockPanel.Dock="Top" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+                    <WrapPanel>
+                        <TextBox Text="{Binding NameText, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" Width="230" Margin="0,0,8,8" AutomationProperties.Name="Name of the collection" />
+                        <Button Style="{StaticResource SecondaryButton}" Content="Save name" Margin="0,0,8,8" Command="{Binding RenameCommand}" />
+                        <Button Style="{StaticResource SubtleButton}" Content="{Binding SwitchText}" Margin="0,0,0,8" Command="{Binding SwitchCommand}" />
+                    </WrapPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Put in" Margin="8,0,0,0" Command="{Binding AddArticlesCommand}" AutomationProperties.Name="Put the articles in" />
+                        <TextBox Text="{Binding ArticleNumbers, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Placeholder="Article numbers, for example 1056, 1057" AutomationProperties.Name="Article numbers to put in">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Return" Command="{Binding AddArticlesCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                    </DockPanel>
+                </StackPanel>
+                <Grid>
+                    <DataGrid ItemsSource="{Binding Articles}" VerticalAlignment="Top" AutomationProperties.Name="Articles of the collection">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Article" Binding="{Binding Item.ArticleNumber}" Width="75" />
+                            <DataGridTextColumn Header="Name" Binding="{Binding Item.Name}" Width="*" MinWidth="100" />
+                            <DataGridTextColumn Header="Category" Binding="{Binding Item.Category}" Width="105" />
+                            <DataGridTextColumn Header="Price" Binding="{Binding PriceText}" SortMemberPath="Item.Price" Width="85" />
+                            <DataGridTemplateColumn Width="140">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Button Style="{StaticResource LinkButton}" Content="Take out" HorizontalAlignment="Left" Visibility="{Binding CanRemove, Converter={StaticResource BoolToVisibility}}"
+                                                    Command="{Binding DataContext.RemoveArticleCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                            <TextBlock Style="{StaticResource CaptionText}" Text="{Binding FromText}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Style="{StaticResource SubtleText}" Text="No articles yet." Margin="0,48,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"
+                               Visibility="{Binding Articles.Count, Converter={StaticResource ZeroToVisibility}}" />
+                </Grid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

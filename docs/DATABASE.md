@@ -220,6 +220,18 @@ the same database transaction. The number comes from `DocumentSequences` inside 
   each, the last day of earned points, and the sale or return. Points are used oldest first.
 - `Sales`: the membership discount and its name as printed. Points used are a `SalePayments` row of kind `LoyaltyPoints`.
 
+## Promotions model
+
+- `Promotions`: name, kind, discount, days, conditions, limits, priority and combining rules, and, when it has a
+  limit, the bills that used it (`TimesUsed`, counted in the sale's transaction; the `Version` token stops two tills from
+  passing the limit together).
+- `PromotionTargets`: what an offer covers (article, category, brand, collection, colour or size).
+- `Coupons`: unique codes of an offer, with their own limit.
+- `SalePromotions` (locked with the sale): for every sale line the offer, its name on that day, the coupon, the pieces and the
+  amount. `SaleLines.PromotionAmount` and `Sales.PromotionDiscount` are their sums.
+- `CollectionArticles`: articles put into a collection on the Promotions page, beside the one collection in an article's details
+  (`Products.CollectionId`).
+
 ## Reading data
 
 - Soft-deleted master data (brands, products, suppliers, customers…) is hidden by a query filter. Posted documents
@@ -283,6 +295,8 @@ dotnet dotnet-ef migrations add <Name> -p src/Apex.SolePOS.Persistence.PostgreSq
 | `AccountingTriggers` | recreates the triggers of the ledgers that SQLite rebuilt, and adds those of the new tables and the closed-month rule |
 | `CustomersAndLoyalty` | the customer, sale and loyalty columns above and `MembershipLevels`; the way of paying "Loyalty points" and accounts 2320 and 6065 are added at start-up |
 | `CustomersAndLoyaltyTriggers` | recreates the triggers of the tables SQLite rebuilt |
+| `Promotions` | the tables above; the unused offer columns of earlier versions are replaced. The seven collections are added once at start-up |
+| `PromotionsTriggers` | recreates the triggers of the sales tables that SQLite rebuilt, and adds those of `SalePromotions` |
 
 PostgreSQL starts at `InitialCreate`, which creates the same schema and triggers.
 

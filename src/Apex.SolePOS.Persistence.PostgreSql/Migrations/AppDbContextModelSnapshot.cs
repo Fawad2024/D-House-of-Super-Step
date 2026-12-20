@@ -1064,94 +1064,6 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Apex.SolePOS.Domain.Customers.Coupon", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("DeletedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("DeletedByUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("DiscountType")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
-                    b.Property<decimal>("DiscountValue")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("numeric(18,4)");
-
-                    b.Property<DateOnly>("EndsOn")
-                        .HasColumnType("date");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<int?>("MaxUses")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("NormalizedCode")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
-                    b.Property<Guid>("OrganizationId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("PromotionId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateOnly>("StartsOn")
-                        .HasColumnType("date");
-
-                    b.Property<int>("TimesUsed")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("UpdatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<long>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("bigint");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DeletedAtUtc");
-
-                    b.HasIndex("PromotionId");
-
-                    b.HasIndex("OrganizationId", "NormalizedCode")
-                        .IsUnique();
-
-                    b.ToTable("Coupons", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_Coupons_Dates", "\"EndsOn\" >= \"StartsOn\"");
-
-                            t.HasCheckConstraint("CK_Coupons_DiscountType", "\"DiscountType\" IN ('Percentage', 'FixedAmount')");
-
-                            t.HasCheckConstraint("CK_Coupons_DiscountValue_NotNegative", "\"DiscountValue\" >= 0");
-
-                            t.HasCheckConstraint("CK_Coupons_Uses", "\"TimesUsed\" >= 0 AND (\"MaxUses\" IS NULL OR \"TimesUsed\" <= \"MaxUses\")");
-                        });
-                });
-
             modelBuilder.Entity("Apex.SolePOS.Domain.Customers.Customer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1645,96 +1557,6 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                             t.HasCheckConstraint("CK_MembershipLevels_PointsMultiplier_NotNegative", "\"PointsMultiplier\" >= 0");
 
                             t.HasCheckConstraint("CK_MembershipLevels_Rules", "\"MinimumPoints\" >= 0");
-                        });
-                });
-
-            modelBuilder.Entity("Apex.SolePOS.Domain.Customers.Promotion", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid?>("BranchId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("CreatedByUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("DeletedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("DeletedByUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("DiscountType")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
-                    b.Property<decimal>("DiscountValue")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("numeric(18,4)");
-
-                    b.Property<DateOnly>("EndsOn")
-                        .HasColumnType("date");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<decimal>("MinimumBillAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<Guid>("OrganizationId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Scope")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
-                    b.Property<Guid?>("ScopeTargetId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateOnly>("StartsOn")
-                        .HasColumnType("date");
-
-                    b.Property<DateTime?>("UpdatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid?>("UpdatedByUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<long>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("bigint");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BranchId");
-
-                    b.HasIndex("DeletedAtUtc");
-
-                    b.HasIndex("OrganizationId", "StartsOn", "EndsOn");
-
-                    b.ToTable("Promotions", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_Promotions_Dates", "\"EndsOn\" >= \"StartsOn\"");
-
-                            t.HasCheckConstraint("CK_Promotions_DiscountType", "\"DiscountType\" IN ('Percentage', 'FixedAmount')");
-
-                            t.HasCheckConstraint("CK_Promotions_DiscountValue_NotNegative", "\"DiscountValue\" >= 0");
-
-                            t.HasCheckConstraint("CK_Promotions_MinimumBillAmount_NotNegative", "\"MinimumBillAmount\" >= 0");
-
-                            t.HasCheckConstraint("CK_Promotions_Scope", "(\"Scope\" = 'WholeBill') = (\"ScopeTargetId\" IS NULL)");
                         });
                 });
 
@@ -5098,6 +4920,257 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.ToTable("Terminals", (string)null);
                 });
 
+            modelBuilder.Entity("Apex.SolePOS.Domain.Promotions.CollectionArticle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("CollectionId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("CollectionArticles", (string)null);
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Promotions.Coupon", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("MaxUses")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("NormalizedCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PromotionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TimesUsed")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeletedAtUtc");
+
+                    b.HasIndex("PromotionId");
+
+                    b.HasIndex("OrganizationId", "NormalizedCode")
+                        .IsUnique();
+
+                    b.ToTable("Coupons", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Coupons_Uses", "\"TimesUsed\" >= 0 AND (\"MaxUses\" IS NULL OR \"TimesUsed\" <= \"MaxUses\")");
+                        });
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Promotions.Promotion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("BelowMinimumApproved")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("BuyQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Combines")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CustomerCategory")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DeletedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DiscountType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateOnly>("EndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("GetQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("MaxUses")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MaxUsesPerCustomer")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("MembersOnly")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("MinimumAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("MinimumQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Prices")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("TimesUsed")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("WithMembership")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeletedAtUtc");
+
+                    b.HasIndex("OrganizationId", "StartsOn", "EndsOn");
+
+                    b.ToTable("Promotions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Promotions_CustomerCategory", "\"CustomerCategory\" IN ('Regular', 'Vip', 'Wholesale', 'Staff')");
+
+                            t.HasCheckConstraint("CK_Promotions_Dates", "\"EndsOn\" >= \"StartsOn\"");
+
+                            t.HasCheckConstraint("CK_Promotions_DiscountType", "\"DiscountType\" IN ('Percentage', 'FixedAmount')");
+
+                            t.HasCheckConstraint("CK_Promotions_DiscountValue_NotNegative", "\"DiscountValue\" >= 0");
+
+                            t.HasCheckConstraint("CK_Promotions_MinimumAmount_NotNegative", "\"MinimumAmount\" >= 0");
+
+                            t.HasCheckConstraint("CK_Promotions_Prices", "\"Prices\" IN ('Retail', 'Wholesale', 'Both')");
+
+                            t.HasCheckConstraint("CK_Promotions_Quantities", "\"BuyQuantity\" >= 1 AND \"GetQuantity\" >= 1 AND \"MinimumQuantity\" >= 1 AND \"Priority\" BETWEEN 1 AND 99");
+
+                            t.HasCheckConstraint("CK_Promotions_Type", "\"Type\" IN ('Percentage', 'FixedAmount', 'Article', 'Category', 'Brand', 'SizeClearance', 'ColourClearance', 'BuyOneGetOne', 'BuyTwo', 'Bundle', 'MinimumBill', 'Membership', 'Coupon', 'Wholesale')");
+
+                            t.HasCheckConstraint("CK_Promotions_Uses", "\"TimesUsed\" >= 0 AND (\"MaxUses\" IS NULL OR \"TimesUsed\" <= \"MaxUses\") AND (\"MaxUsesPerCustomer\" IS NULL OR \"MaxUsesPerCustomer\" >= 1)");
+                        });
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Promotions.PromotionTarget", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("PromotionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PromotionId", "Kind", "TargetId")
+                        .IsUnique();
+
+                    b.ToTable("PromotionTargets", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PromotionTargets_Kind", "\"Kind\" IN ('Article', 'Category', 'Brand', 'Collection', 'Colour', 'Size')");
+                        });
+                });
+
             modelBuilder.Entity("Apex.SolePOS.Domain.Purchasing.GoodsReceipt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6633,9 +6706,6 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.Property<Guid?>("CounterId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("CouponId")
-                        .HasColumnType("uuid");
-
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -6686,8 +6756,9 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
-                    b.Property<Guid?>("PromotionId")
-                        .HasColumnType("uuid");
+                    b.Property<decimal>("PromotionDiscount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<decimal>("RoundingAdjustment")
                         .HasPrecision(18, 2)
@@ -6729,8 +6800,6 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                     b.HasIndex("CounterId");
 
-                    b.HasIndex("CouponId");
-
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("DiscountApprovalId");
@@ -6741,8 +6810,6 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.HasIndex("Number");
 
                     b.HasIndex("PostedByUserId");
-
-                    b.HasIndex("PromotionId");
 
                     b.HasIndex("SalespersonEmployeeId");
 
@@ -6781,6 +6848,10 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                             t.HasCheckConstraint("CK_Sales_PriceLevel", "\"PriceLevel\" IN ('Retail', 'Wholesale')");
 
+                            t.HasCheckConstraint("CK_Sales_PromotionDiscount", "\"PromotionDiscount\" <= \"LineDiscountTotal\"");
+
+                            t.HasCheckConstraint("CK_Sales_PromotionDiscount_NotNegative", "\"PromotionDiscount\" >= 0");
+
                             t.HasCheckConstraint("CK_Sales_Status", "\"Status\" IN ('Draft', 'Posted', 'Cancelled')");
 
                             t.HasCheckConstraint("CK_Sales_Subtotal_NotNegative", "\"Subtotal\" >= 0");
@@ -6815,6 +6886,10 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                     b.Property<Guid>("ProductVariantId")
                         .HasColumnType("uuid");
+
+                    b.Property<decimal>("PromotionAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("integer");
@@ -6866,6 +6941,10 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                             t.HasCheckConstraint("CK_SaleLines_NetAmount", "\"NetAmount\" = \"GrossAmount\" - \"DiscountAmount\" - \"BillDiscountShare\"");
 
                             t.HasCheckConstraint("CK_SaleLines_NetAmount_NotNegative", "\"NetAmount\" >= 0");
+
+                            t.HasCheckConstraint("CK_SaleLines_PromotionAmount", "\"PromotionAmount\" <= \"DiscountAmount\"");
+
+                            t.HasCheckConstraint("CK_SaleLines_PromotionAmount_NotNegative", "\"PromotionAmount\" >= 0");
 
                             t.HasCheckConstraint("CK_SaleLines_Quantity", "\"Quantity\" > 0");
 
@@ -6933,6 +7012,67 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                             t.HasCheckConstraint("CK_SalePayments_Kind", "\"Kind\" IN ('Cash', 'Card', 'BankTransfer', 'MobileWallet', 'GiftCard', 'StoreCredit', 'CustomerAccount', 'ExchangeCredit', 'LoyaltyPoints')");
 
                             t.HasCheckConstraint("CK_SalePayments_LineNumber", "\"LineNumber\" >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Sales.SalePromotion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("CouponId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Pieces")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("PromotionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SaleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SaleLineId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CouponId");
+
+                    b.HasIndex("PromotionId");
+
+                    b.HasIndex("SaleLineId");
+
+                    b.HasIndex("SaleId", "LineNumber")
+                        .IsUnique();
+
+                    b.ToTable("SalePromotions", null, t =>
+                        {
+                            t.HasTrigger("TR_SalePromotions_ParentLocked_NoDelete");
+
+                            t.HasTrigger("TR_SalePromotions_ParentLocked_NoInsert");
+
+                            t.HasTrigger("TR_SalePromotions_ParentLocked_NoUpdate");
+
+                            t.HasCheckConstraint("CK_SalePromotions_Amount", "\"Amount\" > 0 AND \"Pieces\" > 0");
+
+                            t.HasCheckConstraint("CK_SalePromotions_Amount_NotNegative", "\"Amount\" >= 0");
+
+                            t.HasCheckConstraint("CK_SalePromotions_Coupon", "\"CouponId\" IS NULL OR \"PromotionId\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_SalePromotions_LineNumber", "\"LineNumber\" >= 1");
                         });
                 });
 
@@ -7826,20 +7966,6 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Apex.SolePOS.Domain.Customers.Coupon", b =>
-                {
-                    b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
-                        .WithMany()
-                        .HasForeignKey("OrganizationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Apex.SolePOS.Domain.Customers.Promotion", null)
-                        .WithMany()
-                        .HasForeignKey("PromotionId")
-                        .OnDelete(DeleteBehavior.Restrict);
-                });
-
             modelBuilder.Entity("Apex.SolePOS.Domain.Customers.Customer", b =>
                 {
                     b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
@@ -7949,20 +8075,6 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
             modelBuilder.Entity("Apex.SolePOS.Domain.Customers.MembershipLevel", b =>
                 {
-                    b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
-                        .WithMany()
-                        .HasForeignKey("OrganizationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Apex.SolePOS.Domain.Customers.Promotion", b =>
-                {
-                    b.HasOne("Apex.SolePOS.Domain.Organizations.Branch", null)
-                        .WithMany()
-                        .HasForeignKey("BranchId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId")
@@ -8852,6 +8964,54 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Apex.SolePOS.Domain.Promotions.CollectionArticle", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Catalog.Collection", null)
+                        .WithMany()
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Apex.SolePOS.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Promotions.Coupon", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Apex.SolePOS.Domain.Promotions.Promotion", null)
+                        .WithMany()
+                        .HasForeignKey("PromotionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Promotions.Promotion", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Promotions.PromotionTarget", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Promotions.Promotion", null)
+                        .WithMany("Targets")
+                        .HasForeignKey("PromotionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Apex.SolePOS.Domain.Purchasing.GoodsReceipt", b =>
                 {
                     b.HasOne("Apex.SolePOS.Domain.Organizations.Branch", null)
@@ -9303,11 +9463,6 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         .HasForeignKey("CounterId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Apex.SolePOS.Domain.Customers.Coupon", null)
-                        .WithMany()
-                        .HasForeignKey("CouponId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Apex.SolePOS.Domain.Customers.Customer", null)
                         .WithMany()
                         .HasForeignKey("CustomerId")
@@ -9321,11 +9476,6 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.HasOne("Apex.SolePOS.Domain.Identity.User", null)
                         .WithMany()
                         .HasForeignKey("PostedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Apex.SolePOS.Domain.Customers.Promotion", null)
-                        .WithMany()
-                        .HasForeignKey("PromotionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Apex.SolePOS.Domain.Employees.Employee", null)
@@ -9371,6 +9521,31 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         .WithMany("Payments")
                         .HasForeignKey("SaleId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Sales.SalePromotion", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Promotions.Coupon", null)
+                        .WithMany()
+                        .HasForeignKey("CouponId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Apex.SolePOS.Domain.Promotions.Promotion", null)
+                        .WithMany()
+                        .HasForeignKey("PromotionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Apex.SolePOS.Domain.Sales.Sale", null)
+                        .WithMany("Promotions")
+                        .HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Apex.SolePOS.Domain.Sales.SaleLine", null)
+                        .WithMany()
+                        .HasForeignKey("SaleLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -9561,6 +9736,11 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.Navigation("Lines");
                 });
 
+            modelBuilder.Entity("Apex.SolePOS.Domain.Promotions.Promotion", b =>
+                {
+                    b.Navigation("Targets");
+                });
+
             modelBuilder.Entity("Apex.SolePOS.Domain.Purchasing.GoodsReceipt", b =>
                 {
                     b.Navigation("Lines");
@@ -9591,6 +9771,8 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.Navigation("Lines");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("Promotions");
                 });
 
             modelBuilder.Entity("Apex.SolePOS.Domain.Sales.SaleReturn", b =>

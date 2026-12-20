@@ -48,6 +48,8 @@ public static class Permissions
     public const string SalesShift = "sales.shift";
     public const string SalesApproveCash = "sales.approve_cash";
     public const string SalesCashReports = "sales.cash_reports";
+    public const string PromotionsView = "promotions.view";
+    public const string PromotionsManage = "promotions.manage";
 
     // Customers
     public const string CustomersView = "customers.view";
@@ -137,6 +139,10 @@ public static class Permissions
         new(SalesCashReports, PermissionCategories.Sales, "View cash reports",
             "See every shift, the daily cash collection, payment methods, cashier performance and cash differences."),
 
+        new(PromotionsView, PermissionCategories.Sales, "View promotions",
+            "See the shop's offers, coupons and collections, and what the offers sold."),
+        new(PromotionsManage, PermissionCategories.Sales, "Manage promotions",
+            "Add, change and switch off offers and coupons, and choose the articles of a collection."),
         new(CustomersView, PermissionCategories.Customers, "View customers",
             "Open the Customers page: details, purchases, returns, favourite articles, loyalty points and reports."),
         new(CustomersManage, PermissionCategories.Customers, "Manage customers",

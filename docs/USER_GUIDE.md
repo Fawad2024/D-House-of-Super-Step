@@ -326,7 +326,7 @@ Open **New Sale** (simple menu) or **Point of Sale** (advanced menu). The cursor
 |---|---|
 | F2 | Go to the article box |
 | F3 | Choose or register the customer (walk-in customer by default) |
-| F4 | Discount on the selected item or on the whole bill — type an amount (500) or a percentage (10%) |
+| F4 | Today's offers, a coupon code, and your own discount on the selected item or the whole bill — type an amount (500) or a percentage (10%) |
 | F5 | Hold the bill (give it a name, e.g. "Lady in red"); its pieces are kept aside |
 | F6 | Held bills: resume one (Enter) or throw it away |
 | F7 | Price check: prices and stock of every size and colour, without selling |
@@ -347,6 +347,10 @@ Open **New Sale** (simple menu) or **Point of Sale** (advanced menu). The cursor
 - **Discounts**: up to the shop's limit (Settings → Till, 10% by default) for staff who may give discounts. Larger
   discounts, or any discount by a cashier without that permission, need a manager: when you complete the sale a panel
   asks for the manager's username and password.
+- **Offers** of the shop are taken off by themselves. The bill shows the offer under each item and its total above the
+  amount to pay. **F4** lists today's offers; **Take off** leaves one out of this bill, for example when the customer does
+  not want it. Type a **coupon code** there too; the till says what the bill still needs for it.
+- An item that would go below its **lowest price** needs a manager, also when an offer causes it.
 - **Cancel bill** removes everything from the screen (nothing is sold). A cashier needs a manager for this too.
 - **Sales history** shows your sales of today (managers see every sale and can search by invoice or customer, and
   pick dates) and lets you print a receipt again.
@@ -371,7 +375,8 @@ need a manager or the owner.
    walk-in sale find the customer by phone or name). Money back is never more than was paid in money for the sale.
    **— or — Exchange**: type or scan the new article, choose the size and colour (pieces left are shown; double-click
    or **Add**), and add as many items as needed. The screen shows the difference:
-   - *Equal value*: nothing to pay (e.g. 1056 Black size 38 → 1056 Black size 39).
+   - *Equal value*: nothing to pay (e.g. 1056 Black size 38 → 1056 Black size 39). Another size or colour of the same
+     article keeps the price the customer paid, even when the offer is over. Other articles get today's offers.
    - *Customer pays*: choose how, and type the cash received to see the change.
    - *Pay back*: choose how the difference goes back.
 4. **Complete return** / **Complete exchange**. If the sale is older than the shop's period, or the refund is above
@@ -500,6 +505,41 @@ or want their receipts sent.
 2. Tick **The customer wants the receipt sent to them**. Without it nothing can be sent.
 3. **Open WhatsApp** opens the chat with the message typed. Attach the PDF there if it is wanted, and press Send.
 4. **Send e-mail** sends the PDF by e-mail when a mail account is set up (Settings → E-mail for receipts).
+
+## 5l. Promotions
+
+Open **Promotions** in the advanced menu. A manager or the owner sets up the offers; the till does the rest.
+
+**A new offer**
+
+1. **New offer.** Type the **name** (it is printed on the receipt) and choose the **kind**: percentage, rupees off, articles,
+   a category, a brand, size or colour clearance, buy one get one, buy two, a bundle, a bill amount, members, a coupon code,
+   or wholesale. A line below explains the kind, and another shows what the customer gets.
+2. Type the discount and choose the **first and last day**.
+3. **What is on offer**: choose articles, categories, brands, collections, colours or sizes. Choose nothing for every article.
+   With two kinds (Sandals and Black) an item must fit both.
+4. **Conditions**, if any: the fewest pieces, the least amount, only members or one kind of customer, and on how many bills.
+5. **Save offer.** It starts by itself on its first day and ends after its last day.
+
+**When two offers fit the same item** the lower **priority** number wins; with the same number, the one that saves the
+customer more. They are added up only when both are ticked **Can be added on top of other offers**. A cashier's own discount
+comes after the offers, and the members' discount last. Members do not get their own discount on pieces in an offer unless it is
+ticked.
+
+**Lowest price.** Choosing an offer lists the articles it would sell below their lowest price. The till then asks for a
+manager each time, unless someone who may approve large discounts ticked **May sell below the lowest price**.
+
+**After an offer was used** you can change its name, last day, limits and priority, or switch it off. To change what it
+gives, press **Copy** and switch the old one off. Every change is listed under **History**.
+
+**Coupon codes.** Save an offer of the kind *Coupon code*, then add a code (EID20), or let the program make many that each
+work once. **Reports → Coupon codes → Save to Excel** gives the list for printing.
+
+**Collections.** Eid, Summer, Winter, Bridal, New Arrivals, Clearance Sale and Back to School are there. Add your own names, and
+put articles in by their numbers (1056, 1057). One article can be in several.
+
+**Reports.** *How well offers worked* shows the bills, pieces, discount, sales, returns and (for people who may see it) the
+profit of each offer, beside the average bill without an offer. There are also the bills, articles, codes and collections.
 
 ## 5b. Categories and Brands
 

@@ -158,6 +158,7 @@ public sealed class SetupService(
         await CatalogDefaults.ApplyDefaultCategoriesAsync(db, organization.Id, now, cancellationToken);
         await Inventory.SystemAccountSeeder.EnsureAsync(db, organization.Id, cancellationToken);
         await CatalogDefaults.ApplyDefaultExpenseCategoriesAsync(db, organization.Id, now, cancellationToken);
+        await CatalogDefaults.ApplyDefaultCollectionsAsync(db, organization.Id, now, cancellationToken);
         var existingLogo = await db.BusinessLogos.SingleOrDefaultAsync(l => l.Id == organization.Id, cancellationToken);
         if (existingLogo is not null)
         {

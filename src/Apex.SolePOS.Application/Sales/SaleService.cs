@@ -4,6 +4,7 @@ using Apex.SolePOS.Application.Catalog;
 using Apex.SolePOS.Application.Common;
 using Apex.SolePOS.Application.Customers;
 using Apex.SolePOS.Application.Inventory;
+using Apex.SolePOS.Application.Promotions;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Domain.Auditing;
@@ -14,6 +15,7 @@ using Apex.SolePOS.Domain.Finance;
 using Apex.SolePOS.Domain.Identity;
 using Apex.SolePOS.Domain.Inventory;
 using Apex.SolePOS.Domain.Organizations;
+using Apex.SolePOS.Domain.Promotions;
 using Apex.SolePOS.Domain.Sales;
 using Apex.SolePOS.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -79,6 +81,8 @@ public sealed class SaleService(
         return new TillInfo(counter?.Name, warehouse.Id, warehouse.Name, methods, settings, hardware.ReceiptPrinter, hardware.CashDrawer)
         {
             Loyalty = loyalty,
+            Offers = await PromotionPosting.RulesAsync(db, context.Organization.Id, Today, null, cancellationToken),
+            HasCoupons = await HasCouponsAsync(db, context.Organization.Id, cancellationToken),
             ShiftNumber = shift?.Number,
             ShiftCashier = shift?.Cashier,
             ShiftRequired = cash.ShiftRequired && counter is not null,
@@ -92,6 +96,45 @@ public sealed class SaleService(
             CanReprint = session.HasPermission(Permissions.SalesReprint),
             CanSetCreditLimit = session.HasPermission(Permissions.SalesCreditLimit),
         };
+    }
+
+    /// <summary>The offers running now, for the till to read again after a sale (limits may have been reached).</summary>
+    public async Task<IReadOnlyList<PromotionRule>> GetOffersAsync(CancellationToken cancellationToken = default)
+    {
+        userContext.Demand(Permissions.SalesCreate);
+        await using var db = dbFactory.CreateDbContext();
+        var context = await BranchContext.GetAsync(db, tracking: false, cancellationToken);
+        return await PromotionPosting.RulesAsync(db, context.Organization.Id, Today, null, cancellationToken);
+    }
+
+    /// <summary>A customer on the bill read again: what they owe, their points, discount and offers may have changed. Null when switched off meanwhile.</summary>
+    public async Task<TillCustomer?> GetCustomerAsync(Guid customerId, CancellationToken cancellationToken = default)
+    {
+        userContext.Demand(Permissions.SalesCreate);
+        await using var db = dbFactory.CreateDbContext();
+        return await TillCustomerAsync(db, customerId, cancellationToken);
+    }
+
+    /// <summary>Checks a coupon code and returns the offer it opens. The coupon is counted as used when the sale is completed.</summary>
+    public async Task<TillCoupon> CheckCouponAsync(string? code, CancellationToken cancellationToken = default)
+    {
+        userContext.Demand(Permissions.SalesCreate);
+        await using var db = dbFactory.CreateDbContext();
+        var context = await BranchContext.GetAsync(db, tracking: false, cancellationToken);
+        return await CouponAsync(db, context.Organization.Id, code ?? string.Empty, cancellationToken);
+    }
+
+    private async Task<TillCoupon> CouponAsync(IAppDbContext db, Guid organizationId, string code, CancellationToken cancellationToken)
+    {
+        var (coupon, promotion) = await PromotionPosting.CouponAsync(db, organizationId, code, Today, cancellationToken);
+        return new TillCoupon(coupon.Id, coupon.Code, promotion.ToRule());
+    }
+
+    private async Task<bool> HasCouponsAsync(IAppDbContext db, Guid organizationId, CancellationToken cancellationToken)
+    {
+        var today = Today;
+        return await db.Promotions.AnyAsync(p => p.OrganizationId == organizationId && p.IsActive && p.Type == PromotionType.Coupon && p.StartsOn <= today && p.EndsOn >= today,
+            cancellationToken);
     }
 
     // ------------------------------------------------------------------ articles
@@ -202,7 +245,7 @@ public sealed class SaleService(
     /// <summary>A sale checked and priced, ready to be posted.</summary>
     internal sealed record PreparedSale(CompleteSaleRequest Request, Counter? Counter, Warehouse Warehouse, IReadOnlyList<PricedLine> Priced, Customer? Customer,
         IReadOnlyDictionary<Guid, PaymentMethod> Methods, IReadOnlyList<SalePaymentInput> Payments, decimal BillDiscount, string? Notes, ManagerApproval? Approval,
-        MemberBenefit Benefit);
+        MemberBenefit Benefit, IReadOnlyList<string> Remarks);
 
     /// <summary>A posted sale (saved, not yet committed).</summary>
     internal sealed record PostedSale(Sale Sale, string Number, int Pieces, decimal OnCredit)
@@ -216,20 +259,13 @@ public sealed class SaleService(
     /// approval is saved here.
     /// </summary>
     internal async Task<PreparedSale> PrepareAsync(IAppDbContext db, Actor actor, BranchContext context, CompleteSaleRequest request, decimal exchangeCredit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, ReturnedPieces? returned = null)
     {
-        var lines = CheckLines(request.Lines);
+        CheckLines(request.Lines);
         var payments = CheckPayments(request.Payments);
-        var billDiscount = Amount(request.BillDiscount, "The bill discount");
-        if (!Enum.IsDefined(request.PriceLevel))
-        {
-            throw new AppValidationException("Choose retail or wholesale prices.");
-        }
-
         var (counter, warehouse) = await TillAsync(db, context.Branch, cancellationToken);
         await ShiftService.ShiftForTillAsync(db, counter, cancellationToken);
-        var priced = await PriceLinesAsync(db, lines, request.PriceLevel, cancellationToken);
-        var customer = request.CustomerId is { } customerId ? await ActiveCustomerAsync(db, context.Organization.Id, customerId, cancellationToken) : null;
+        var (priced, customer, benefit, billDiscount, remarks) = await PriceAsync(db, context, request, returned, cancellationToken);
         var methods = await PaymentMethodsAsync(db, context.Organization.Id, payments, cancellationToken);
         if (exchangeCredit > 0)
         {
@@ -240,8 +276,6 @@ public sealed class SaleService(
             payments.Insert(0, new SalePaymentInput(exchange.Id, exchangeCredit, null, null));
         }
 
-        var benefit = await BenefitAsync(db, customer, request.PriceLevel, cancellationToken);
-
         // The sale is built first (not saved) so the rules below see the exact totals the domain works out.
         var notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
         var sale = Guard.Domain(() =>
@@ -250,19 +284,14 @@ public sealed class SaleService(
             created.SetPriceLevel(request.PriceLevel);
             created.SetCustomer(customer?.Id);
             created.SetNotes(notes);
-            foreach (var line in priced)
-            {
-                created.AddLine(line.Variant.Id, line.Quantity, line.UnitPrice, line.Discount, line.TaxRatePercent, unitCost: 0);
-            }
-
-            if (billDiscount > created.Subtotal - created.LineDiscountTotal)
-            {
-                throw new DomainException("The discount cannot be more than the bill.");
-            }
-
-            created.SetBillDiscount(billDiscount, benefit.DiscountPercent, benefit.DiscountName);
+            BillCalculator.Fill(created, [.. priced.Select(p => p.ToBillLine(0m))], billDiscount, benefit);
             return created;
         });
+        if (request.ExpectedTotal is { } expected && expected != sale.GrandTotal)
+        {
+            throw new BillChangedException($"The bill is now {Rs(sale.GrandTotal)}, not {Rs(expected)}: the offers or the customer's discount changed meanwhile. "
+                + "Nothing was saved. Tell the customer the new total and complete the sale again.");
+        }
 
         if (exchangeCredit > sale.GrandTotal)
         {
@@ -270,7 +299,13 @@ public sealed class SaleService(
         }
 
         var settings = await SystemSettingsService.ReadSalesAsync(db, cancellationToken);
-        var approval = await DiscountApprovalAsync(db, actor, sale, priced, settings, request.DiscountApproval, cancellationToken);
+        var belowMinimum = BelowMinimum(sale, priced);
+        var approval = await DiscountApprovalAsync(db, actor, sale, belowMinimum, settings, request.DiscountApproval, cancellationToken);
+        if (belowMinimum is not null)
+        {
+            remarks = [.. remarks, $"{belowMinimum.Variant.Describe()} sold below its lowest price of {Rs(belowMinimum.MinimumPrice!.Value)}"];
+        }
+
         CheckPaymentTotals(sale, payments, methods);
         if (PointsPayment(payments, methods) is { } byPoints)
         {
@@ -301,38 +336,68 @@ public sealed class SaleService(
             }
         }
 
-        return new PreparedSale(request, counter, warehouse, priced, customer, methods, payments, billDiscount, notes, approval, benefit);
+        return new PreparedSale(request, counter, warehouse, priced, customer, methods, payments, billDiscount, notes, approval, benefit, remarks);
     }
 
-    /// <summary>The total of a bill at today's prices after its discounts (for an exchange, before its payments are known).</summary>
-    internal static async Task<decimal> TotalAsync(IAppDbContext db, BranchContext context, CompleteSaleRequest request, CancellationToken cancellationToken)
+    /// <summary>The total of a bill at today's prices after its offers and discounts (for an exchange, before its payments are known).</summary>
+    internal async Task<decimal> TotalAsync(IAppDbContext db, BranchContext context, CompleteSaleRequest request, ReturnedPieces? returned, CancellationToken cancellationToken)
     {
-        var lines = CheckLines(request.Lines);
+        CheckLines(request.Lines);
+        var (priced, _, benefit, billDiscount, _) = await PriceAsync(db, context, request, returned, cancellationToken);
+        return DraftTotal(context, priced, billDiscount, benefit);
+    }
+
+    private static decimal DraftTotal(BranchContext context, List<PricedLine> priced, decimal billDiscount, MemberBenefit benefit) => Guard.Domain(() =>
+    {
+        var draft = new Sale(context.Branch.Id, Guid.CreateVersion7(), null, null, Guid.CreateVersion7(), Guid.CreateVersion7(), DateOnly.MinValue);
+        BillCalculator.Fill(draft, [.. priced.Select(p => p.ToBillLine(0m))], billDiscount, benefit);
+        return draft.GrandTotal;
+    });
+
+    /// <summary>The pieces that came back in an exchange, with the sale they are from and what was paid for each.</summary>
+    internal sealed record ReturnedPieces(string SaleNumber, IReadOnlyList<(Guid ProductId, decimal UnitPrice, decimal Paid)> Pieces);
+
+    /// <summary>The items with today's prices and the offers they get, and the customer's membership discount.</summary>
+    private async Task<(List<PricedLine> Lines, Customer? Customer, MemberBenefit Benefit, decimal BillDiscount, IReadOnlyList<string> Remarks)> PriceAsync(IAppDbContext db,
+        BranchContext context, CompleteSaleRequest request, ReturnedPieces? returned, CancellationToken cancellationToken, bool checkPrices = true)
+    {
         var billDiscount = Amount(request.BillDiscount, "The bill discount");
         if (!Enum.IsDefined(request.PriceLevel))
         {
             throw new AppValidationException("Choose retail or wholesale prices.");
         }
 
-        var priced = await PriceLinesAsync(db, lines, request.PriceLevel, cancellationToken);
-        var customer = request.CustomerId is { } customerId ? await ActiveCustomerAsync(db, context.Organization.Id, customerId, cancellationToken) : null;
-        var benefit = await BenefitAsync(db, customer, request.PriceLevel, cancellationToken);
-        return Guard.Domain(() =>
+        var organizationId = context.Organization.Id;
+        var priced = await PriceLinesAsync(db, request.Lines, request.PriceLevel, checkPrices, cancellationToken);
+        var customer = request.CustomerId is { } customerId ? await ActiveCustomerAsync(db, organizationId, customerId, cancellationToken) : null;
+        var coupon = string.IsNullOrWhiteSpace(request.CouponCode) ? null : await CouponAsync(db, organizationId, request.CouponCode, cancellationToken);
+        var rules = await PromotionPosting.RulesAsync(db, organizationId, Today, coupon?.Offer.Id, cancellationToken);
+        var leftOut = request.LeftOutOffers ?? [];
+        if (rules.Count > 0 || returned is not null)
         {
-            var draft = new Sale(context.Branch.Id, Guid.CreateVersion7(), null, null, Guid.CreateVersion7(), Guid.CreateVersion7(), DateOnly.MinValue);
-            foreach (var line in priced)
+            var uses = customer is null ? null : (await PromotionPosting.UsesAsync(db, [customer.Id], cancellationToken)).GetValueOrDefault(customer.Id);
+            var offers = new BillOffers(rules, new PromotionContext(Today, request.PriceLevel)
             {
-                draft.AddLine(line.Variant.Id, line.Quantity, line.UnitPrice, line.Discount, line.TaxRatePercent, unitCost: 0);
-            }
-
-            if (billDiscount > draft.Subtotal - draft.LineDiscountTotal)
+                HasCustomer = customer is not null,
+                IsMember = customer?.IsMember == true,
+                Category = customer?.Category,
+                UsesByCustomer = uses ?? new Dictionary<Guid, int>(),
+                CouponPromotionId = coupon?.Offer.Id,
+                LeftOut = leftOut,
+            }, coupon?.Id);
+            var known = await PromotionPosting.ItemsAsync(db, [.. priced.Select(p => p.Variant.Id)], cancellationToken);
+            var items = priced.Select(p => known[p.Variant.Id] with { Quantity = p.Quantity, UnitPrice = p.UnitPrice }).ToList();
+            var kept = returned is null ? null : BillCalculator.Kept(returned.SaleNumber, returned.Pieces, items);
+            var outcomes = BillCalculator.Offers([.. items.Select((item, i) => new BillItem(item, priced[i].TaxRatePercent) { Kept = kept?[i] })], offers);
+            priced = [.. priced.Select((p, i) => p with { Offers = outcomes[i], Kept = kept?[i] })];
+            if (priced.Find(p => p.Discount > 0 && p.Discount + p.Offers.Amount > Money.Round(p.Quantity * p.UnitPrice)) is { } wrong)
             {
-                throw new DomainException("The discount cannot be more than the bill.");
+                throw new AppValidationException($"The discount on {wrong.Variant.Describe()} cannot be more than its price after the offers.");
             }
+        }
 
-            draft.SetBillDiscount(billDiscount, benefit.DiscountPercent, benefit.DiscountName);
-            return draft.GrandTotal;
-        });
+        var benefit = BillCalculator.Benefit(await LoyaltyPosting.BenefitAsync(db, customer, cancellationToken), request.PriceLevel);
+        return (priced, customer, benefit, billDiscount, [.. rules.Where(r => leftOut.Contains(r.Id)).Select(r => $"offer \"{r.Name}\" left out by the cashier")]);
     }
 
     /// <summary>
@@ -343,7 +408,7 @@ public sealed class SaleService(
     internal async Task<PostedSale> PostAsync(IAppDbContext db, Actor actor, BranchContext context, PreparedSale prepared, DateTime now, string? exchangeNumber,
         CancellationToken cancellationToken)
     {
-        var (request, counter, warehouse, priced, customer, methods, payments, billDiscount, notes, approval, benefit) = prepared;
+        var (request, counter, warehouse, priced, customer, methods, payments, billDiscount, notes, approval, benefit, remarks) = prepared;
         var giftCards = await GiftCardsAsync(db, context.Organization.Id, payments, methods, Today, cancellationToken);
         var costs = await AverageCostsAsync(db, warehouse.Id, priced.Select(p => p.Variant).ToList(), cancellationToken);
 
@@ -355,12 +420,7 @@ public sealed class SaleService(
             final.SetPriceLevel(request.PriceLevel);
             final.SetCustomer(customer?.Id);
             final.SetNotes(notes);
-            foreach (var line in priced)
-            {
-                final.AddLine(line.Variant.Id, line.Quantity, line.UnitPrice, line.Discount, line.TaxRatePercent, costs[line.Variant.Id]);
-            }
-
-            final.SetBillDiscount(billDiscount, benefit.DiscountPercent, benefit.DiscountName);
+            BillCalculator.Fill(final, [.. priced.Select(p => p.ToBillLine(costs[p.Variant.Id]))], billDiscount, benefit);
             final.SetDiscountApproval(approval?.Id);
             foreach (var payment in payments)
             {
@@ -371,6 +431,7 @@ public sealed class SaleService(
 
             return final;
         });
+        await PromotionPosting.UseAsync(db, sale, cancellationToken);
         db.Sales.Add(sale);
         await db.SaveChangesAsync(cancellationToken);
         var number = await DocumentNumbers.NextAsync(db, context.Branch, DocumentType.Sale, cancellationToken);
@@ -398,6 +459,8 @@ public sealed class SaleService(
             $"{number}: {Pieces(pieces)} for {Rs(sale.GrandTotal)}"
             + (exchangeNumber is null ? string.Empty : $" in exchange {exchangeNumber}")
             + (sale.TotalDiscount > 0 ? $", discount {Rs(sale.TotalDiscount)}" + (approval is null ? string.Empty : $" approved by {approval.ApprovedByName}") : string.Empty)
+            + string.Concat(Offers(sale.Promotions).Select(o => $", offer \"{o.Name}\" {Rs(o.Amount)}"))
+            + string.Concat(remarks.Select(r => $", {r}"))
             + (sale.Payments.Count == 0 ? string.Empty : $", paid by {string.Join(" + ", sale.Payments.Select(p => $"{methods[p.PaymentMethodId!.Value].Name} {Rs(p.Amount)}"))}")
             + (sale.ChangeGiven > 0 ? $", change {Rs(sale.ChangeGiven)}" : string.Empty)
             + (customer is null ? string.Empty : $", customer {customer.Code} {customer.Name}")
@@ -407,12 +470,9 @@ public sealed class SaleService(
         return new PostedSale(sale, number, pieces, onCredit);
     }
 
-    /// <summary>The membership or VIP discount of a retail bill. Wholesale prices are already reduced: no discount, but a member still earns points.</summary>
-    private static async Task<MemberBenefit> BenefitAsync(IAppDbContext db, Customer? customer, SalePriceLevel level, CancellationToken cancellationToken)
-    {
-        var benefit = await LoyaltyPosting.BenefitAsync(db, customer, cancellationToken);
-        return level == SalePriceLevel.Wholesale ? benefit with { DiscountPercent = 0m, DiscountName = null } : benefit;
-    }
+    /// <summary>What each offer took off the whole bill.</summary>
+    private static List<ReceiptOffer> Offers(IEnumerable<SalePromotion> promotions) =>
+        [.. promotions.OrderBy(p => p.LineNumber).GroupBy(p => (p.PromotionId, p.Name)).Select(g => new ReceiptOffer(g.Key.Name, g.Sum(p => p.Amount)))];
 
     private static SalePaymentInput? PointsPayment(IReadOnlyList<SalePaymentInput> payments, IReadOnlyDictionary<Guid, PaymentMethod> methods)
     {
@@ -480,15 +540,20 @@ public sealed class SaleService(
         var actor = await AccessControl.DemandCurrentAsync(db, userContext, Permissions.SalesHold, cancellationToken);
         var context = await BranchContext.GetAsync(db, tracking: false, cancellationToken);
         var (counter, warehouse) = await TillAsync(db, context.Branch, cancellationToken);
-        var customer = request.CustomerId is { } customerId ? await ActiveCustomerAsync(db, context.Organization.Id, customerId, cancellationToken) : null;
-        var total = Math.Max(lines.Sum(l => Money.Round(l.Quantity * l.UnitPrice) - l.Discount) - billDiscount, 0);
-        total -= LoyaltyMath.Discount(total, (await BenefitAsync(db, customer, request.PriceLevel, cancellationToken)).DiscountPercent);
+        var bill = new CompleteSaleRequest(Guid.Empty, lines, [], billDiscount, request.CustomerId, request.PriceLevel)
+        {
+            CouponCode = request.CouponCode,
+            LeftOutOffers = request.LeftOutOffers,
+        };
+        var (priced, customer, benefit, _, _) = await PriceAsync(db, context, bill, null, cancellationToken, checkPrices: false);
+        var total = DraftTotal(context, priced, billDiscount, benefit);
         var now = Now;
         var label = string.IsNullOrWhiteSpace(request.Label)
             ? customer?.Name ?? $"Bill of {displayTimeZone.ToLocal(now).ToString("hh:mm tt", CultureInfo.InvariantCulture)}"
             : request.Label.Trim();
         var cart = System.Text.Json.JsonSerializer.Serialize(new HeldCart(
-            [.. lines.Select(l => new HeldLine(l.VariantId, l.Quantity, l.UnitPrice, l.Discount))], billDiscount, request.PriceLevel));
+            [.. lines.Select(l => new HeldLine(l.VariantId, l.Quantity, l.UnitPrice, l.Discount))], billDiscount, request.PriceLevel,
+            string.IsNullOrWhiteSpace(request.CouponCode) ? null : request.CouponCode.Trim(), request.LeftOutOffers));
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var held = Guard.Domain(() =>
         {
@@ -585,7 +650,20 @@ public sealed class SaleService(
         }
 
         var customer = held.CustomerId is { } customerId ? await TillCustomerAsync(db, customerId, cancellationToken) : null;
-        return new ResumedBill(lines, cart.BillDiscount, customer, cart.PriceLevel, notes);
+        TillCoupon? coupon = null;
+        if (cart.CouponCode is { } code)
+        {
+            try
+            {
+                coupon = await CouponAsync(db, context.Organization.Id, code, cancellationToken);
+            }
+            catch (AppValidationException ex)
+            {
+                notes.Add(ex.Message);
+            }
+        }
+
+        return new ResumedBill(lines, cart.BillDiscount, customer, cart.PriceLevel, notes) { Coupon = coupon, LeftOutOffers = cart.LeftOutOffers ?? [] };
     }
 
     /// <summary>Throws away a held bill (its reserved pieces are released). Needs "Cancel draft sale" or a manager's approval.</summary>
@@ -854,6 +932,8 @@ public sealed class SaleService(
                 p.Name,
                 p.IsActive,
                 p.WholesalePrice,
+                p.CategoryId,
+                p.BrandId,
                 Brand = db.Brands.Where(b => b.Id == p.BrandId).Select(b => b.Name).FirstOrDefault(),
                 TaxRate = db.TaxCategories.Where(t => t.Id == p.TaxCategoryId && t.IsActive).Select(t => (decimal?)t.RatePercent).FirstOrDefault(),
             })
@@ -873,13 +953,22 @@ public sealed class SaleService(
         return new TillArticle(product.Id, product.ArticleNumber, product.Name, product.Brand, product.TaxRate ?? 0, thumbnail, rows, scannedVariantId)
         {
             HasWholesalePrice = product.WholesalePrice is not null,
+            CategoryId = product.CategoryId,
+            BrandId = product.BrandId,
+            CollectionIds = (await PromotionPosting.CollectionsAsync(db, [productId], cancellationToken)).GetValueOrDefault(productId) ?? [],
         };
     }
 
-    internal sealed record PricedLine(VariantInfo Variant, int Quantity, decimal UnitPrice, decimal Discount, decimal TaxRatePercent, decimal? MinimumPrice);
+    internal sealed record PricedLine(VariantInfo Variant, int Quantity, decimal UnitPrice, decimal Discount, decimal TaxRatePercent, decimal? MinimumPrice)
+    {
+        public LineOutcome Offers { get; init; } = LineOutcome.None;
+        public KeptPrice? Kept { get; init; }
 
-    /// <summary>The items with today's price list; a price that changed since the item was put on the bill is refused.</summary>
-    private static async Task<List<PricedLine>> PriceLinesAsync(IAppDbContext db, IReadOnlyList<SaleLineInput> lines, SalePriceLevel level,
+        public BillCalculator.BillLine ToBillLine(decimal cost) => new(Variant.Id, Quantity, UnitPrice, Discount, TaxRatePercent, Offers, cost);
+    }
+
+    /// <summary>The items with today's price list; a price that changed since the item was put on the bill is refused (unless the bill is only put aside).</summary>
+    private static async Task<List<PricedLine>> PriceLinesAsync(IAppDbContext db, IReadOnlyList<SaleLineInput> lines, SalePriceLevel level, bool check,
         CancellationToken cancellationToken)
     {
         var variants = await InventoryPoster.VariantInfoAsync(db, [.. lines.Select(l => l.VariantId)], cancellationToken);
@@ -902,14 +991,18 @@ public sealed class SaleService(
         foreach (var line in lines)
         {
             var variant = variants[line.VariantId];
-            if (!variant.IsActive || !variant.ProductIsActive)
+            if (check && (!variant.IsActive || !variant.ProductIsActive))
             {
                 throw new AppValidationException($"{variant.Describe()} is switched off and cannot be sold. Remove it from the bill.");
             }
 
             var product = products[variant.ProductId];
             var price = level == SalePriceLevel.Wholesale ? product.WholesalePrice ?? variant.SalePrice : variant.SalePrice;
-            if (price != line.UnitPrice)
+            if (!check)
+            {
+                price = line.UnitPrice;
+            }
+            else if (price != line.UnitPrice)
             {
                 throw new AppValidationException($"The price of {variant.Describe()} is now {Rs(price)}. Remove it from the bill and add it again.");
             }
@@ -938,35 +1031,47 @@ public sealed class SaleService(
     // ------------------------------------------------------------------ helpers: discounts, payments, journal
 
     /// <summary>
-    /// A discount needs a manager when the cashier may not give discounts, when it is above the shop's limit, or when
-    /// an item would sell below its minimum price; a person with "Approve large discounts" needs nobody. The approval
-    /// is checked and stored before the sale (a refused password is recorded even though the sale is not).
+    /// The first item sold below its lowest price through any discount: an offer, the cashier's or the membership discount.
+    /// Not counted are pieces that keep the price of an earlier sale in an exchange, and offers a manager allowed to go
+    /// below it (as long as the cashier gives no discount on top). A plain list price is never questioned.
     /// </summary>
-    private async Task<ManagerApproval?> DiscountApprovalAsync(IAppDbContext db, Actor actor, Sale sale, IReadOnlyList<PricedLine> priced, SalesSettings settings,
+    private static PricedLine? BelowMinimum(Sale sale, IReadOnlyList<PricedLine> priced) =>
+        sale.Lines.Zip(priced).FirstOrDefault(p => p.Second is { MinimumPrice: { } minimum } line
+            && p.First.NetAmount < p.First.GrossAmount
+            && p.First.NetAmount - (line.Kept?.Value ?? 0m) < Money.Round(minimum * (line.Quantity - (line.Kept?.Pieces ?? 0)))
+            && !(line.Offers.BelowMinimumApproved && sale.GivenDiscount == 0)).Second;
+
+    /// <summary>
+    /// A discount needs a manager when the cashier may not give discounts, when it is above the shop's limit, or when
+    /// an item would sell below its lowest price (also through an offer); a person with "Approve large discounts" needs
+    /// nobody. The approval is checked and stored before the sale (a refused password is recorded even though the sale is not).
+    /// </summary>
+    private async Task<ManagerApproval?> DiscountApprovalAsync(IAppDbContext db, Actor actor, Sale sale, PricedLine? belowMinimum, SalesSettings settings,
         ManagerApprovalRequest? approval, CancellationToken cancellationToken)
     {
-        // A membership discount is the shop's own rule and needs nobody's approval.
+        // Offers and the membership discount are the shop's own rules and need nobody's approval, except below the lowest price.
         var discount = sale.GivenDiscount;
-        var belowMinimum = sale.Lines.Zip(priced).FirstOrDefault(p => p.Second.MinimumPrice is { } minimum && p.First.NetAmount < Money.Round(minimum * p.First.Quantity));
-        if (discount == 0 || actor.Permissions.Contains(Permissions.SalesDiscountOverride))
+        if ((discount == 0 && belowMinimum is null) || actor.Permissions.Contains(Permissions.SalesDiscountOverride))
         {
             return null;
         }
 
         var percent = sale.Subtotal == 0 ? 0 : discount * 100 / sale.Subtotal;
         string? reason = null;
-        if (!actor.Permissions.Contains(Permissions.SalesDiscount))
+        if (discount > 0 && !actor.Permissions.Contains(Permissions.SalesDiscount))
         {
-            reason = "You may not give discounts on your own.";
+            reason = $"You may not give discounts on your own. Ask a manager to approve the discount of {Rs(discount)}.";
         }
         else if (percent > settings.MaxDiscountPercent)
         {
             reason = $"The discount is {percent.ToString("0.#", CultureInfo.InvariantCulture)}% of the bill; above "
-                     + $"{settings.MaxDiscountPercent.ToString("0.##", CultureInfo.InvariantCulture)}% a manager must approve it.";
+                     + $"{settings.MaxDiscountPercent.ToString("0.##", CultureInfo.InvariantCulture)}% a manager must approve it. "
+                     + $"Ask a manager to approve the discount of {Rs(discount)}.";
         }
-        else if (belowMinimum.First is not null)
+        else if (belowMinimum is not null)
         {
-            reason = $"{belowMinimum.Second.Variant.Describe()} would sell below its lowest price ({Rs(belowMinimum.Second.MinimumPrice!.Value)} each).";
+            reason = $"{belowMinimum.Variant.Describe()} would sell below its lowest price ({Rs(belowMinimum.MinimumPrice!.Value)} each). "
+                     + (discount > 0 ? $"Ask a manager to approve the discount of {Rs(discount)}." : "Ask a manager to approve this price, or take the offer off the bill.");
         }
 
         if (reason is null)
@@ -976,11 +1081,12 @@ public sealed class SaleService(
 
         if (approval is null)
         {
-            throw new ManagerApprovalRequiredException($"{reason} Ask a manager to approve the discount of {Rs(discount)}.", Permissions.SalesDiscountOverride);
+            throw new ManagerApprovalRequiredException(reason, Permissions.SalesDiscountOverride);
         }
 
+
         var outcome = await ManagerApprovals.VerifyAsync(db, passwordHasher, Now,
-            approval with { Permission = Permissions.SalesDiscountOverride, Action = "Sale discount", EntityType = nameof(Sale) },
+            approval with { Permission = Permissions.SalesDiscountOverride, Action = belowMinimum is null ? "Sale discount" : "Sale below the lowest price", EntityType = nameof(Sale) },
             actor.User.Id, $"{actor.User.DisplayName} ({actor.User.Username})", cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return outcome.Approval ?? throw new AppValidationException(outcome.Error!);
@@ -1181,12 +1287,14 @@ public sealed class SaleService(
         var points = await LoyaltyPosting.UsableAsync(db, customers, today, cancellationToken);
         var levels = await LoyaltyPosting.LevelsAsync(db, customers[0].OrganizationId, cancellationToken);
         var settings = await LoyaltyPosting.ReadAsync(db, cancellationToken);
+        var uses = await PromotionPosting.UsesAsync(db, [.. customers.Select(c => c.Id)], cancellationToken);
         return [.. customers.Select(c => new TillCustomer(c.Id, c.Code, c.Name, c.Phone, c.CreditLimit, balances.GetValueOrDefault(c.Id))
         {
             MembershipNumber = c.MembershipNumber,
             Category = c.Category,
             Points = points[c.Id],
             Benefit = LoyaltyPosting.Benefit(c, levels, settings),
+            OfferUses = uses.GetValueOrDefault(c.Id) ?? new Dictionary<Guid, int>(),
         })];
     }
 
@@ -1235,11 +1343,15 @@ public sealed class SaleService(
         var customer = sale.CustomerId is { } customerId
             ? await db.Customers.AsNoTracking().IgnoreQueryFilters().Where(c => c.Id == customerId).Select(c => new { c.Name, c.Phone }).FirstOrDefaultAsync(cancellationToken)
             : null;
+        var promotions = await db.SalePromotions.AsNoTracking().Where(p => p.SaleId == sale.Id).ToListAsync(cancellationToken);
         var lines = sale.Lines.OrderBy(l => l.LineNumber).Select(l =>
         {
             var variant = variants.GetValueOrDefault(l.ProductVariantId);
             return new ReceiptLine(variant?.ArticleNumber ?? string.Empty, variant?.ProductName ?? string.Empty, variant?.Label ?? string.Empty, l.Quantity,
-                l.UnitPrice, l.DiscountAmount, l.GrossAmount - l.DiscountAmount);
+                l.UnitPrice, l.DiscountAmount, l.GrossAmount - l.DiscountAmount)
+            {
+                Offers = [.. promotions.Where(p => p.SaleLineId == l.Id).OrderBy(p => p.LineNumber).Select(p => new ReceiptOffer(p.Name, p.Amount))],
+            };
         }).ToList();
         var payments = sale.Payments.OrderBy(p => p.LineNumber)
             .Select(p => new ReceiptPayment(p.PaymentMethodId is { } id ? methods.GetValueOrDefault(id, p.Kind.ToString()) : p.Kind.ToString(), p.Amount, p.Reference))
@@ -1249,6 +1361,7 @@ public sealed class SaleService(
             lines, sale.Subtotal, sale.LineDiscountTotal, sale.BillDiscount, sale.TaxTotal, sale.GrandTotal, payments, sale.AmountPaid, sale.ChangeGiven,
             sale.Payments.Where(p => p.Kind == PaymentKind.CustomerAccount).Sum(p => p.Amount), sale.Notes, isReprint)
         {
+            Offers = Offers(promotions),
             MembershipDiscount = sale.MembershipDiscount,
             MembershipName = sale.MembershipName,
             PointsUsed = -points.Where(p => p.Type == LoyaltyTransactionType.Redeemed).Sum(p => p.Points),
@@ -1352,7 +1465,8 @@ public sealed class SaleService(
     private static string Pieces(int count) => count == 1 ? "1 piece" : $"{count:N0} pieces";
 
     /// <summary>The cart of a held bill as stored.</summary>
-    private sealed record HeldCart(IReadOnlyList<HeldLine> Lines, decimal BillDiscount, SalePriceLevel PriceLevel)
+    private sealed record HeldCart(IReadOnlyList<HeldLine> Lines, decimal BillDiscount, SalePriceLevel PriceLevel, string? CouponCode = null,
+        IReadOnlyList<Guid>? LeftOutOffers = null)
     {
         public static HeldCart Read(string json) =>
             System.Text.Json.JsonSerializer.Deserialize<HeldCart>(json) ?? new HeldCart([], 0, SalePriceLevel.Retail);

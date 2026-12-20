@@ -3,12 +3,15 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Windows.Media;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Customers;
+using Apex.SolePOS.Application.Promotions;
 using Apex.SolePOS.Application.Sales;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Desktop.Services;
 using Apex.SolePOS.Domain.Common;
 using Apex.SolePOS.Domain.Identity;
+using Apex.SolePOS.Domain.Promotions;
 using Apex.SolePOS.Domain.Sales;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -84,12 +87,39 @@ public sealed partial class CartLine : ObservableObject
     private string _discountText = string.Empty;
 
     public decimal Gross => Money.Round(Quantity * UnitPrice);
-    public decimal Discount => TillMath.Discount(DiscountText, Gross, out _) ?? 0m;
-    public string? DiscountError => TillMath.Discount(DiscountText, Gross, out var error) is null ? error : null;
-    public decimal LineTotal => Gross - Discount;
+
+    /// <summary>What the shop's offers take off this item (worked out for the whole bill).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Discount), nameof(LineTotal), nameof(DiscountError), nameof(LineTotalText), nameof(DiscountShown))]
+    private decimal _offerAmount;
+
+    /// <summary>"Eid Sale -Rs 900"; null without an offer.</summary>
+    [ObservableProperty] private string? _offersText;
+
+    /// <summary>The cashier's own discount, after the offers.</summary>
+    public decimal Discount => TillMath.Discount(DiscountText, Math.Max(Gross - OfferAmount, 0m), out _) ?? 0m;
+    public string? DiscountError => TillMath.Discount(DiscountText, Math.Max(Gross - OfferAmount, 0m), out var error) is null ? error : null;
+    public decimal LineTotal => Gross - OfferAmount - Discount;
     public string UnitPriceText => TillMath.Rs(UnitPrice);
     public string LineTotalText => TillMath.Rs(LineTotal);
-    public string DiscountShown => Discount > 0 ? "-" + TillMath.Rs(Discount) : string.Empty;
+    public string DiscountShown => Discount + OfferAmount > 0 ? "-" + TillMath.Rs(Discount + OfferAmount) : string.Empty;
+
+    internal void ShowOffers(LineOutcome outcome)
+    {
+        OfferAmount = outcome.Amount;
+        OffersText = outcome.Promotions.Count == 0 ? null : string.Join(" · ", outcome.Promotions.Select(p => $"{p.Name} -{TillMath.Rs(p.Amount)}"));
+    }
+}
+
+/// <summary>An offer of today in the offers panel: used on this bill, taken off it, or waiting for its conditions.</summary>
+public sealed record OfferRow(PromotionRule Rule, decimal Amount, int Pieces, bool LeftOut)
+{
+    public string Name => Rule.Name;
+    public string Detail => string.Join(" · ", new[] { PromotionText.Gives(Rule.Terms), PromotionText.Needs(Rule.Terms) }.Where(t => t.Length > 0));
+    public string StateText => LeftOut ? "Taken off this bill" : Amount > 0 ? "-" + TillMath.Rs(Amount) : "Not on this bill";
+    public bool IsUsed => Amount > 0;
+    public bool CanChange => LeftOut || Amount > 0;
+    public string ActionText => LeftOut ? "Use it again" : "Take off";
 }
 
 /// <summary>One part of a split payment.</summary>
@@ -146,12 +176,16 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private readonly ShellNavigator _navigator;
+    private readonly TimeProvider _time;
+    private readonly HashSet<Guid> _leftOut = [];
+    private IReadOnlyList<PromotionRule> _offers = [];
+    private bool _calculating;
     private readonly HashSet<Guid> _printed = [];
     private Guid _billKey = Guid.CreateVersion7();
     private Guid? _discardHeldId;
 
     public PointOfSaleViewModel(SaleService sales, BusinessProfileService business, SaleReceipts receipts, ShareReceiptViewModel share, DialogService dialogs,
-        DisplayTimeZone timeZone, ShellNavigator navigator, CurrentSession session)
+        DisplayTimeZone timeZone, TimeProvider timeProvider, ShellNavigator navigator, CurrentSession session)
     {
         ArgumentNullException.ThrowIfNull(share);
         Share = share;
@@ -168,6 +202,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         _dialogs = dialogs;
         _timeZone = timeZone;
         _navigator = navigator;
+        _time = timeProvider;
         CanSeeHistory = session.HasPermission(Permissions.SalesCreate);
         CanOpenReturns = session.HasPermission(Permissions.SalesReturn) || session.HasPermission(Permissions.SalesExchange);
         Cart.CollectionChanged += (_, _) =>
@@ -293,6 +328,10 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
     [ObservableProperty] private string _subtotalText = TillMath.Rs(0);
     [ObservableProperty] private string _discountTotalText = string.Empty;
+    [ObservableProperty] private string _offerTotalText = string.Empty;
+
+    /// <summary>"Offers (Eid Sale, Buy 1 get 1)".</summary>
+    [ObservableProperty] private string _offerNamesText = string.Empty;
     [ObservableProperty] private string _memberDiscountText = string.Empty;
     [ObservableProperty] private string _taxText = string.Empty;
     [ObservableProperty] private string _totalText = TillMath.Rs(0);
@@ -310,6 +349,102 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
     [ObservableProperty]
     private CompletedSaleInfo? _lastSale;
+
+    // ------------------------------------------------------------------ offers and coupons
+
+    /// <summary>The offers of today: those on this bill first.</summary>
+    public ObservableCollection<OfferRow> OfferRows { get; } = [];
+
+    public bool HasOffers => OfferRows.Count > 0;
+
+    [ObservableProperty] private string _couponText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCoupon), nameof(AsksCoupon), nameof(CouponShown))]
+    private TillCoupon? _coupon;
+
+    public bool HasCoupon => Coupon is not null;
+    public bool AsksCoupon => Coupon is null && Till?.HasCoupons == true;
+    public string CouponShown => Coupon is { } coupon ? $"Coupon {coupon.Code}" : string.Empty;
+
+    /// <summary>Why the coupon gives nothing yet.</summary>
+    [ObservableProperty] private string? _couponNote;
+
+    partial void OnCouponChanged(TillCoupon? value) => Recalculate();
+
+    /// <summary>Takes an offer off this bill, or puts it back. Leaving one out is written in the audit log with the sale.</summary>
+    [RelayCommand]
+    private void SwitchOffer(OfferRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        if (!_leftOut.Remove(row.Rule.Id))
+        {
+            _leftOut.Add(row.Rule.Id);
+        }
+
+        Recalculate();
+    }
+
+    [RelayCommand]
+    private async Task UseCouponAsync()
+    {
+        TillCoupon? coupon = null;
+        if (await RunAsync(async () => coupon = await _sales.CheckCouponAsync(CouponText)))
+        {
+            CouponText = string.Empty;
+            _leftOut.Remove(coupon!.Offer.Id);
+            Coupon = coupon;
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveCoupon() => Coupon = null;
+
+    /// <summary>Reads the offers (and the customer) again, keeping the bill: they changed, or a limit was reached.</summary>
+    private async Task ReadOffersAgainAsync()
+    {
+        var (error, status) = (ErrorMessage, StatusMessage);
+        await RunAsync(async () =>
+        {
+            _offers = await _sales.GetOffersAsync();
+            if (Customer is { } customer && await _sales.GetCustomerAsync(customer.Id) is { } fresh)
+            {
+                Customer = fresh;
+            }
+        }, status);
+        ErrorMessage = error ?? ErrorMessage;
+        Recalculate();
+    }
+
+    private DateOnly Today => DateOnly.FromDateTime(_timeZone.ToLocal(_time.GetUtcNow().UtcDateTime));
+
+    private void ShowOffers(IReadOnlyList<LineOutcome> outcomes)
+    {
+        var used = outcomes.SelectMany(o => o.Promotions).Where(p => p.PromotionId is not null).GroupBy(p => p.PromotionId!.Value)
+            .ToDictionary(g => g.Key, g => (Pieces: g.Sum(p => p.Pieces), Amount: g.Sum(p => p.Amount)));
+        IEnumerable<PromotionRule> rules = Coupon is { } coupon ? [.. _offers, coupon.Offer] : _offers;
+        var rows = rules.Select(r => new OfferRow(r, used.GetValueOrDefault(r.Id).Amount, used.GetValueOrDefault(r.Id).Pieces, _leftOut.Contains(r.Id)))
+            .OrderBy(r => r.IsUsed ? 0 : r.LeftOut ? 1 : 2).ToList();
+        if (!rows.SequenceEqual(OfferRows))
+        {
+            OfferRows.Clear();
+            foreach (var row in rows)
+            {
+                OfferRows.Add(row);
+            }
+
+            OnPropertyChanged(nameof(HasOffers));
+        }
+
+        OfferNamesText = used.Count == 0 ? string.Empty : $"Offers ({string.Join(", ", rows.Where(r => r.IsUsed).Select(r => r.Name))})";
+        CouponNote = Coupon is { } c && Cart.Count > 0 && !used.ContainsKey(c.Offer.Id)
+            ? $"The coupon {c.Code} takes nothing off this bill: {PromotionText.Needs(c.Offer.Terms) switch { { Length: > 0 } needs => needs, _ => "its items are not on the bill, or already have an offer" }}."
+            : null;
+    }
 
     // ------------------------------------------------------------------ payment
 
@@ -390,6 +525,8 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         if (await RunAsync(async () => info = await _sales.GetTillAsync(), StatusMessage))
         {
             Till = info;
+            _offers = info!.Offers;
+            OnPropertyChanged(nameof(AsksCoupon));
             var selected = SelectedMethod?.Id;
             PaymentMethods.Clear();
             PartMethods.Clear();
@@ -666,19 +803,43 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
     private void Recalculate()
     {
-        var subtotal = Cart.Sum(l => l.Gross);
-        var items = ItemsTotal;
-        var billDiscount = TillMath.Discount(BillDiscountText, items, out var error);
-        BillDiscountError = error;
-        var typed = billDiscount ?? 0m;
-        var member = Customer?.MembershipDiscount(items - typed, PriceLevel) ?? 0m;
-        var bill = typed + member;
-        Total = items - bill;
+        if (_calculating)
+        {
+            return;
+        }
 
-        // Tax inside the price, after each item's share of the bill discount (the receipt has the exact figures).
-        var tax = items == 0 ? 0 : Cart.Where(l => l.Article.TaxRatePercent > 0)
-            .Sum(l => Money.Round((l.LineTotal - (bill * l.LineTotal / items)) * l.Article.TaxRatePercent / (100 + l.Article.TaxRatePercent)));
-        var discounts = Cart.Sum(l => l.Discount) + typed;
+        _calculating = true;
+        try
+        {
+            ShowTotals(WorkOut());
+        }
+        finally
+        {
+            _calculating = false;
+        }
+    }
+
+    /// <summary>The bill with its offers, with the same calculation the service posts the sale with.</summary>
+    private BillTotals WorkOut()
+    {
+        var items = Cart.Select(l => l.Article.BillItem(l.Variant, l.Quantity, l.UnitPrice)).ToList();
+        var outcomes = BillCalculator.Offers(items, BillOffers.For(Today, PriceLevel, _offers, Customer, Coupon, _leftOut));
+        for (var i = 0; i < items.Count; i++)
+        {
+            Cart[i].ShowOffers(outcomes[i]);
+        }
+
+        ShowOffers(outcomes);
+        var billDiscount = TillMath.Discount(BillDiscountText, ItemsTotal, out var error);
+        BillDiscountError = error;
+        return BillCalculator.Total(items, outcomes, [.. Cart.Select(l => l.Discount)], billDiscount ?? 0m, BillCalculator.Benefit(Customer?.Benefit, PriceLevel));
+    }
+
+    private void ShowTotals(BillTotals bill)
+    {
+        var (subtotal, offers, discounts, member, tax, total) = bill;
+        Total = total;
+        OfferTotalText = offers > 0 ? "-" + TillMath.Rs(offers) : string.Empty;
         SubtotalText = TillMath.Rs(subtotal);
         DiscountTotalText = discounts > 0 ? "-" + TillMath.Rs(discounts) : string.Empty;
         MemberDiscountText = member > 0 ? "-" + TillMath.Rs(member) : string.Empty;
@@ -989,9 +1150,13 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
             payments, BillDiscount, Customer?.Id, PriceLevel)
         {
             DiscountApproval = approval,
+            CouponCode = Coupon?.Code,
+            LeftOutOffers = [.. _leftOut],
+            ExpectedTotal = Total,
         };
         SaleResult? result = null;
         ManagerApprovalRequiredException? approvalNeeded = null;
+        var changed = false;
         await RunAsync(async () =>
         {
             try
@@ -1002,7 +1167,17 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
             {
                 approvalNeeded = ex;
             }
+            catch (BillChangedException)
+            {
+                changed = true;
+                throw;
+            }
         });
+        if (changed)
+        {
+            await ReadOffersAgainAsync();
+            return;
+        }
 
         if (approvalNeeded is not null)
         {
@@ -1024,6 +1199,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
             ? $"Sale {result.Number} was already completed. It was not recorded again."
             : $"Sale {result.Number} completed." + (result.Change > 0 ? $" Give change: {TillMath.Rs(result.Change)}." : string.Empty);
         OpenDrawer(paidCash);
+        await ReadOffersAgainAsync();
         if (!result.AlreadyRecorded && Till?.Settings.ReceiptPrinting == ReceiptPrinting.Always)
         {
             await PrintReceiptAsync(result.SaleId, result.Number);
@@ -1197,7 +1373,11 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     private async Task HoldAsync()
     {
         var request = new HoldRequest([.. Cart.Select(l => new HeldLine(l.Variant.VariantId, l.Quantity, l.UnitPrice, l.Discount))], BillDiscount, Customer?.Id,
-            PriceLevel, HoldLabel);
+            PriceLevel, HoldLabel)
+        {
+            CouponCode = Coupon?.Code,
+            LeftOutOffers = [.. _leftOut],
+        };
         if (await RunAsync(() => _sales.HoldAsync(request), "The bill is on hold. Press F6 to bring it back."))
         {
             ClosePanel();
@@ -1250,6 +1430,8 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         ClosePanel();
         ClearBill();
         IsWholesale = bill!.PriceLevel == SalePriceLevel.Wholesale;
+        _leftOut.UnionWith(bill.LeftOutOffers);
+        Coupon = bill.Coupon;
         foreach (var line in bill.Lines)
         {
             var cartLine = new CartLine(line.Article, line.Variant, line.Quantity, line.UnitPrice)
@@ -1487,6 +1669,9 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         }
 
         Cart.Clear();
+        _leftOut.Clear();
+        Coupon = null;
+        CouponText = string.Empty;
         PaymentParts.Clear();
         OnPropertyChanged(nameof(IsSplit));
         BillDiscountText = string.Empty;

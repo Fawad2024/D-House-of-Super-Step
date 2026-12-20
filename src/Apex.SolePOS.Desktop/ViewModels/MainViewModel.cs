@@ -46,6 +46,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
         [ModuleKeys.Returns] = typeof(ReturnsViewModel),
         [ModuleKeys.Cash] = typeof(CashViewModel),
         [ModuleKeys.Customers] = typeof(CustomersViewModel),
+        [ModuleKeys.Promotions] = typeof(PromotionsViewModel),
         [ModuleKeys.Expenses] = typeof(ExpensesViewModel),
         [ModuleKeys.Accounts] = typeof(AccountsViewModel),
         [ModuleKeys.Users] = typeof(UsersViewModel),

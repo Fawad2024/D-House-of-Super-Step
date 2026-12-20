@@ -5,6 +5,7 @@ using Apex.SolePOS.Domain.Finance;
 using Apex.SolePOS.Domain.Identity;
 using Apex.SolePOS.Domain.Inventory;
 using Apex.SolePOS.Domain.Organizations;
+using Apex.SolePOS.Domain.Promotions;
 using Apex.SolePOS.Domain.Sales;
 using Apex.SolePOS.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
@@ -29,13 +30,13 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
         builder.HasOne<User>().WithMany().HasForeignKey(s => s.CashierUserId);
         builder.HasOne<Customer>().WithMany().HasForeignKey(s => s.CustomerId);
         builder.HasOne<Employee>().WithMany().HasForeignKey(s => s.SalespersonEmployeeId);
-        builder.HasOne<Promotion>().WithMany().HasForeignKey(s => s.PromotionId);
-        builder.HasOne<Coupon>().WithMany().HasForeignKey(s => s.CouponId);
         builder.HasOne<ManagerApproval>().WithMany().HasForeignKey(s => s.DiscountApprovalId);
         builder.HasIndex(s => new { s.CashierUserId, s.BusinessDate });
         builder.Check("CK_Sales_MembershipDiscount", "\"MembershipDiscount\" <= \"BillDiscount\" AND (\"MembershipDiscount\" > 0) = (\"MembershipName\" IS NOT NULL)");
         builder.HasLines(s => s.Lines, l => l.SaleId);
+        builder.Check("CK_Sales_PromotionDiscount", "\"PromotionDiscount\" <= \"LineDiscountTotal\"");
         builder.HasLines(s => s.Payments, p => p.SaleId);
+        builder.HasLines(s => s.Promotions, p => p.SaleId);
     }
 }
 
@@ -50,6 +51,7 @@ internal sealed class SaleLineConfiguration : IEntityTypeConfiguration<SaleLine>
         builder.HasIndex(l => l.ProductVariantId);
         builder.Check("CK_SaleLines_Quantity", "\"Quantity\" > 0");
         builder.Check("CK_SaleLines_Discount", "\"DiscountAmount\" <= \"GrossAmount\"");
+        builder.Check("CK_SaleLines_PromotionAmount", "\"PromotionAmount\" <= \"DiscountAmount\"");
         builder.Check("CK_SaleLines_NetAmount", "\"NetAmount\" = \"GrossAmount\" - \"DiscountAmount\" - \"BillDiscountShare\"");
     }
 }
@@ -62,6 +64,22 @@ internal sealed class SalePaymentConfiguration : IEntityTypeConfiguration<SalePa
         builder.HasOne<PaymentMethod>().WithMany().HasForeignKey(p => p.PaymentMethodId);
         builder.HasOne<GiftCard>().WithMany().HasForeignKey(p => p.GiftCardId);
         builder.Check("CK_SalePayments_Amount", "\"Amount\" > 0");
+    }
+}
+
+internal sealed class SalePromotionConfiguration : IEntityTypeConfiguration<SalePromotion>
+{
+    public void Configure(EntityTypeBuilder<SalePromotion> builder)
+    {
+        builder.ConfigureLine("SalePromotions", p => new { p.SaleId, p.LineNumber });
+        builder.Property(p => p.Name).HasMaxLength(Promotion.NameMaxLength).IsRequired();
+        builder.HasOne<SaleLine>().WithMany().HasForeignKey(p => p.SaleLineId);
+        builder.HasOne<Promotion>().WithMany().HasForeignKey(p => p.PromotionId);
+        builder.HasOne<Coupon>().WithMany().HasForeignKey(p => p.CouponId);
+        builder.HasIndex(p => p.PromotionId);
+        builder.HasIndex(p => p.SaleLineId);
+        builder.Check("CK_SalePromotions_Amount", "\"Amount\" > 0 AND \"Pieces\" > 0");
+        builder.Check("CK_SalePromotions_Coupon", "\"CouponId\" IS NULL OR \"PromotionId\" IS NOT NULL");
     }
 }
 

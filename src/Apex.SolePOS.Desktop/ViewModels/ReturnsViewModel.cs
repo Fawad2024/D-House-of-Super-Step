@@ -595,10 +595,9 @@ public sealed partial class ReturnsViewModel : PageViewModel
             pointsBack > 0 ? $"{pointsBack:#,##0} points ({TillMath.Rs(pointsValue)}) go back to the customer" + (MoneyBack > 0 ? $", and {TillMath.Rs(MoneyBack)} is paid back." : ". Nothing else is paid back.") : null,
             pointsTaken > 0 ? $"{pointsTaken:#,##0} points earned with these items are taken back." : null,
         }.OfType<string>()) is { Length: > 0 } told ? told : null;
-        var items = Replacements.Sum(r => r.Total);
-        var member = Sale?.Customer?.MembershipDiscount(items, SalePriceLevel.Retail) ?? 0m;
-        var newTotal = items - member;
-        NewItemsText = TillMath.Rs(newTotal) + (member > 0 ? $" (after {Sale!.Customer!.Benefit.DiscountName} member discount)" : string.Empty);
+        var (newTotal, reductions) = NewItems();
+        _newTotal = newTotal;
+        NewItemsText = TillMath.Rs(newTotal) + (reductions.Length > 0 ? $" ({reductions})" : string.Empty);
         Difference = newTotal - ReturnedValue;
         // How the difference is paid is asked only once the new items are chosen.
         CustomerPays = IsExchange && Replacements.Count > 0 && Difference > 0;
@@ -615,6 +614,30 @@ public sealed partial class ReturnsViewModel : PageViewModel
             };
         OnPropertyChanged(nameof(HasUnsavedChanges));
     }
+
+    /// <summary>
+    /// The new items with the calculation the service uses: another size or colour of a returned article keeps the price
+    /// that was paid; other items get today's offers and the customer's membership discount.
+    /// </summary>
+    private (decimal Total, string Reductions) NewItems()
+    {
+        var items = Replacements.Select(r => r.Article.BillItem(r.Variant, r.Quantity, r.Variant.RetailPrice)).ToList();
+        if (items.Count == 0 || Sale is not { } sale || Desk is not { } desk)
+        {
+            return (items.Sum(i => i.Gross), string.Empty);
+        }
+
+        var back = Lines.Where(l => l.Quantity > 0).SelectMany(l => l.Line.PiecesOf(l.Quantity).Select(paid => (l.Line.ProductId, l.Line.UnitPrice, paid)));
+        var kept = BillCalculator.Kept(sale.Number, back, items.Select(i => i.Item));
+        items = [.. items.Select((item, i) => item with { Kept = kept[i] })];
+        var benefit = BillCalculator.Benefit(sale.Customer?.Benefit, SalePriceLevel.Retail);
+        var offers = BillCalculator.Offers(items, BillOffers.For(desk.Today, SalePriceLevel.Retail, desk.Offers, sale.Customer));
+        var bill = BillCalculator.Total(items, offers, new decimal[items.Count], 0m, benefit);
+        return (bill.Total, string.Join(", ", offers.SelectMany(o => o.Promotions).GroupBy(p => p.Name).Select(g => $"{g.Key} -{TillMath.Rs(g.Sum(p => p.Amount))}")
+            .Append(bill.Membership > 0 ? $"{benefit.DiscountName} member discount -{TillMath.Rs(bill.Membership)}" : string.Empty).Where(s => s.Length > 0)));
+    }
+
+    private decimal _newTotal;
 
     // ------------------------------------------------------------------ completing
 
@@ -683,7 +706,7 @@ public sealed partial class ReturnsViewModel : PageViewModel
             }
 
             var newSale = new CompleteSaleRequest(Guid.Empty, [.. Replacements.Select(r => new SaleLineInput(r.Variant.VariantId, r.Quantity, r.Variant.RetailPrice))],
-                payments, CustomerId: sale.Customer?.Id);
+                payments, CustomerId: sale.Customer?.Id) { DiscountApproval = approval, ExpectedTotal = _newTotal };
             var request = new ExchangeRequest(_key, sale.SaleId, lines, newSale, Difference < 0 ? RefundMethod?.Id : null,
                 Difference < 0 && !string.IsNullOrWhiteSpace(RefundReference) ? RefundReference.Trim() : null, notes) { Approval = approval };
             post = async () => result = await _returns.ExchangeAsync(request);
@@ -717,6 +740,13 @@ public sealed partial class ReturnsViewModel : PageViewModel
             catch (ManagerApprovalRequiredException ex)
             {
                 approvalNeeded = ex;
+            }
+            catch (BillChangedException)
+            {
+                // Read today's offers again, so the new total is on the screen together with the message.
+                Desk = await _returns.GetDeskAsync();
+                Recalculate();
+                throw;
             }
         });
 

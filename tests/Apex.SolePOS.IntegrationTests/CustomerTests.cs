@@ -479,7 +479,7 @@ public sealed class CustomerTests
         await BuyAsync(till, member.Id, 2); // 90 earned
 
         var gold = Assert.Single(await till.Sales.SearchCustomersAsync("ayesha"));
-        Assert.Equal(("Gold", 10m, "Gold 10%", 450m), (gold.Benefit.Level, gold.Benefit.DiscountPercent, gold.Benefit.DiscountName, gold.MembershipDiscount(Retail, SalePriceLevel.Retail)));
+        Assert.Equal(("Gold", 10m, "Gold 10%", 450m), (gold.Benefit.Level, gold.Benefit.DiscountPercent, gold.Benefit.DiscountName, LoyaltyMath.Discount(Retail, gold.Benefit.DiscountPercent)));
         Assert.Equal(1, (await loyalty.GetLevelsAsync()).Single(l => l.Name == "Gold").Members);
 
         // A cashier gives Rs 100 off; 10% comes off the rest by itself and needs no manager.

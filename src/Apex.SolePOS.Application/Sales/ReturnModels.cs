@@ -1,5 +1,6 @@
 using Apex.SolePOS.Application.Customers;
 using Apex.SolePOS.Application.Services;
+using Apex.SolePOS.Domain.Promotions;
 using Apex.SolePOS.Domain.Sales;
 
 namespace Apex.SolePOS.Application.Sales;
@@ -17,6 +18,9 @@ public sealed record ReturnDesk(
     string DamagedLocationName,
     string? ReceiptPrinter)
 {
+    /// <summary>The offers running today, for the new items of an exchange.</summary>
+    public IReadOnlyList<PromotionRule> Offers { get; init; } = [];
+    public DateOnly Today { get; init; }
     public bool CanReturn { get; init; }
     public bool CanExchange { get; init; }
     public bool CanApproveRefunds { get; init; }
@@ -45,6 +49,20 @@ public sealed record ReturnableLine(Guid SaleLineId, Guid VariantId, Guid Produc
 
     /// <summary>The value of <paramref name="quantity"/> more pieces.</summary>
     public decimal ValueOf(int quantity) => quantity <= 0 ? 0 : SaleReturnLine.Share(NetAmount, Sold, ReturnedAmount, Returned, quantity);
+
+    /// <summary>What was paid for each of <paramref name="quantity"/> more pieces (together <see cref="ValueOf"/>).</summary>
+    public IEnumerable<decimal> PiecesOf(int quantity) => PiecesOf(NetAmount, Sold, ReturnedAmount, Returned, quantity);
+
+    internal static IEnumerable<decimal> PiecesOf(decimal netAmount, int sold, decimal returnedAmount, int returned, int quantity)
+    {
+        var before = 0m;
+        for (var i = 1; i <= quantity; i++)
+        {
+            var until = SaleReturnLine.Share(netAmount, sold, returnedAmount, returned, i);
+            yield return until - before;
+            before = until;
+        }
+    }
 }
 
 /// <summary>An earlier return or exchange of the same sale.</summary>

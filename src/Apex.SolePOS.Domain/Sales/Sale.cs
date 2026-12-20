@@ -1,4 +1,5 @@
 using Apex.SolePOS.Domain.Common;
+using Apex.SolePOS.Domain.Promotions;
 
 namespace Apex.SolePOS.Domain.Sales;
 
@@ -40,6 +41,7 @@ public sealed class Sale : PostableDocument
 
     private readonly List<SaleLine> _lines = [];
     private readonly List<SalePayment> _payments = [];
+    private readonly List<SalePromotion> _promotions = [];
 
     private Sale()
     {
@@ -66,8 +68,6 @@ public sealed class Sale : PostableDocument
 
     /// <summary>The shop's business date (Pakistan time).</summary>
     public DateOnly BusinessDate { get; private set; }
-    public Guid? PromotionId { get; private set; }
-    public Guid? CouponId { get; private set; }
     public SalePriceLevel PriceLevel { get; private set; }
 
     /// <summary>The manager approval of a discount above the cashier's limit (null when none was needed).</summary>
@@ -75,6 +75,9 @@ public sealed class Sale : PostableDocument
 
     public decimal Subtotal { get; private set; }
     public decimal LineDiscountTotal { get; private set; }
+
+    /// <summary>The part of <see cref="LineDiscountTotal"/> given by the shop's offers (nobody approves it, see <see cref="Promotions"/>).</summary>
+    public decimal PromotionDiscount { get; private set; }
 
     /// <summary>Discount on the whole bill, spread over the lines in proportion to their value (<see cref="SaleLine.BillDiscountShare"/>).</summary>
     public decimal BillDiscount { get; private set; }
@@ -94,6 +97,9 @@ public sealed class Sale : PostableDocument
 
     public IReadOnlyList<SaleLine> Lines => _lines;
     public IReadOnlyList<SalePayment> Payments => _payments;
+
+    /// <summary>What each offer took off each item.</summary>
+    public IReadOnlyList<SalePromotion> Promotions => _promotions;
 
     public void SetCustomer(Guid? customerId)
     {
@@ -122,21 +128,22 @@ public sealed class Sale : PostableDocument
     /// <summary>All discounts of the bill: on the items and on the whole bill.</summary>
     public decimal TotalDiscount => LineDiscountTotal + BillDiscount;
 
-    /// <summary>The discounts given by the cashier (without the membership discount): these may need a manager.</summary>
-    public decimal GivenDiscount => TotalDiscount - MembershipDiscount;
+    /// <summary>The discounts given by the cashier (without offers and the membership discount): these may need a manager.</summary>
+    public decimal GivenDiscount => TotalDiscount - MembershipDiscount - PromotionDiscount;
 
-    public void ApplyPromotion(Guid? promotionId, Guid? couponId)
+    /// <param name="lineDiscount">The cashier's discount on the item.</param>
+    /// <param name="offers">The shop's offers on the item; taken off before the cashier's discount.</param>
+    public SaleLine AddLine(Guid productVariantId, int quantity, decimal unitPrice, decimal lineDiscount, decimal taxRatePercent, decimal unitCost, LineOutcome? offers = null)
     {
         EnsureDraft();
-        PromotionId = Check.OptionalId(promotionId);
-        CouponId = Check.OptionalId(couponId);
-    }
-
-    public SaleLine AddLine(Guid productVariantId, int quantity, decimal unitPrice, decimal lineDiscount, decimal taxRatePercent, decimal unitCost)
-    {
-        EnsureDraft();
-        var line = new SaleLine(Id, _lines.Count + 1, productVariantId, quantity, unitPrice, lineDiscount, taxRatePercent, unitCost);
+        offers ??= LineOutcome.None;
+        var line = new SaleLine(Id, _lines.Count + 1, productVariantId, quantity, unitPrice, Check.Amount(lineDiscount, "Discount"), taxRatePercent, unitCost, offers);
         _lines.Add(line);
+        foreach (var offer in offers.Promotions)
+        {
+            _promotions.Add(new SalePromotion(Id, _promotions.Count + 1, line.Id, offer));
+        }
+
         Recalculate();
         return line;
     }
@@ -164,7 +171,8 @@ public sealed class Sale : PostableDocument
     public void SetBillDiscount(decimal discount, decimal membershipPercent, string? membershipName)
     {
         SetBillDiscount(discount, 0m);
-        var membership = Customers.LoyaltyMath.Discount(_lines.Sum(l => l.GrossAmount - l.DiscountAmount) - discount, Check.Percent(membershipPercent, "The membership discount"));
+        var counts = AllForMembers ? _lines.Sum(l => l.GrossAmount - l.DiscountAmount) - discount : MembershipWeights(discount).Sum();
+        var membership = Customers.LoyaltyMath.Discount(counts, Check.Percent(membershipPercent, "The membership discount"));
         if (membership > 0)
         {
             BillDiscount += membership;
@@ -183,12 +191,36 @@ public sealed class Sale : PostableDocument
         return payment;
     }
 
+    private bool AllForMembers => _lines.TrueForAll(l => l.MembershipShare == 1m);
+
+    /// <summary>What each line counts for the membership discount, after <paramref name="discount"/> on the bill: pieces in an offer may be left out.</summary>
+    private List<decimal> MembershipWeights(decimal discount)
+    {
+        var weights = _lines.Select(l => l.GrossAmount - l.DiscountAmount).ToList();
+        var shares = Spread(discount, weights);
+        return [.. _lines.Select((l, i) => Money.Round((weights[i] - shares[i]) * l.MembershipShare))];
+    }
+
+    private static decimal[] Spread(decimal amount, List<decimal> weights) =>
+        amount > 0 && weights.Sum() > 0 ? Money.Allocate(amount, weights) : new decimal[weights.Count];
+
     private void Recalculate()
     {
         // The bill discount is spread over the lines (rounded to the paisa, the parts add up exactly), so the tax and
         // the sales value of each line are after every discount.
         var weights = _lines.Select(l => l.GrossAmount - l.DiscountAmount).ToList();
-        var shares = BillDiscount > 0 && weights.Sum() > 0 ? Money.Allocate(BillDiscount, weights) : new decimal[_lines.Count];
+        decimal[] shares;
+        if (MembershipDiscount == 0 || AllForMembers)
+        {
+            shares = Spread(BillDiscount, weights);
+        }
+        else
+        {
+            // Pieces whose offer excludes the membership discount get no part of it.
+            var given = BillDiscount - MembershipDiscount;
+            shares = [.. Spread(given, weights).Zip(Spread(MembershipDiscount, MembershipWeights(given)), (a, b) => a + b)];
+        }
+
         for (var i = 0; i < _lines.Count; i++)
         {
             _lines[i].ShareBillDiscount(shares[i]);
@@ -196,6 +228,7 @@ public sealed class Sale : PostableDocument
 
         Subtotal = _lines.Sum(l => l.GrossAmount);
         LineDiscountTotal = _lines.Sum(l => l.DiscountAmount);
+        PromotionDiscount = _lines.Sum(l => l.PromotionAmount);
         TaxTotal = _lines.Sum(l => l.TaxAmount);
         GrandTotal = _lines.Sum(l => l.NetAmount) + RoundingAdjustment;
         AmountPaid = _payments.Sum(p => p.Amount);
@@ -229,7 +262,8 @@ public sealed class SaleLine : DocumentLine
     {
     }
 
-    internal SaleLine(Guid saleId, int lineNumber, Guid productVariantId, int quantity, decimal unitPrice, decimal discountAmount, decimal taxRatePercent, decimal unitCost)
+    internal SaleLine(Guid saleId, int lineNumber, Guid productVariantId, int quantity, decimal unitPrice, decimal cashierDiscount, decimal taxRatePercent, decimal unitCost,
+        LineOutcome offers)
     {
         SaleId = saleId;
         LineNumber = lineNumber;
@@ -237,7 +271,9 @@ public sealed class SaleLine : DocumentLine
         Quantity = Check.PositiveQuantity(quantity, "Quantity");
         UnitPrice = Check.Amount(unitPrice, "Price");
         GrossAmount = Money.Round(Quantity * UnitPrice);
-        DiscountAmount = Check.Amount(discountAmount, "Discount");
+        PromotionAmount = Check.Amount(offers.Amount, "Offer");
+        DiscountAmount = PromotionAmount + cashierDiscount;
+        MembershipShare = offers.MembershipShare;
         if (DiscountAmount > GrossAmount)
         {
             throw new DomainException("A discount cannot be more than the price.");
@@ -253,7 +289,15 @@ public sealed class SaleLine : DocumentLine
     public int Quantity { get; private set; }
     public decimal UnitPrice { get; private set; }
     public decimal GrossAmount { get; private set; }
+
+    /// <summary>The discounts on this item: the shop's offers and the cashier's.</summary>
     public decimal DiscountAmount { get; private set; }
+
+    /// <summary>The part of <see cref="DiscountAmount"/> given by the shop's offers.</summary>
+    public decimal PromotionAmount { get; private set; }
+
+    /// <summary>How much of the line may get the membership discount; only while the bill is worked out, not stored.</summary>
+    internal decimal MembershipShare { get; private set; } = 1m;
 
     /// <summary>This line's part of the discount on the whole bill.</summary>
     public decimal BillDiscountShare { get; private set; }
@@ -277,6 +321,40 @@ public sealed class SaleLine : DocumentLine
         // Prices include tax: the tax part of the net amount.
         TaxAmount = Money.Round(NetAmount * TaxRatePercent / (100 + TaxRatePercent));
     }
+}
+
+/// <summary>
+/// What one offer took off one item of a sale, with the name it had then. The history and the effectiveness of offers are
+/// read from these rows; they are locked with the sale.
+/// </summary>
+public sealed class SalePromotion : DocumentLine
+{
+    private SalePromotion()
+    {
+        Name = string.Empty;
+    }
+
+    internal SalePromotion(Guid saleId, int lineNumber, Guid saleLineId, LinePromotion offer)
+    {
+        SaleId = saleId;
+        LineNumber = lineNumber;
+        SaleLineId = saleLineId;
+        PromotionId = Check.OptionalId(offer.PromotionId);
+        CouponId = Check.OptionalId(offer.CouponId);
+        Name = Check.Required(offer.Name, Promotion.NameMaxLength, "Offer name");
+        Pieces = Check.PositiveQuantity(offer.Pieces, "Pieces");
+        Amount = Check.PositiveAmount(offer.Amount, "Offer");
+    }
+
+    public Guid SaleId { get; private set; }
+    public Guid SaleLineId { get; private set; }
+
+    /// <summary>Null when an exchange kept the price that was paid (no offer of its own).</summary>
+    public Guid? PromotionId { get; private set; }
+    public Guid? CouponId { get; private set; }
+    public string Name { get; private set; }
+    public int Pieces { get; private set; }
+    public decimal Amount { get; private set; }
 }
 
 /// <summary>A payment of a sale (cash, card, wallet, gift card…). Part of the sale: locked once the sale is posted.</summary>

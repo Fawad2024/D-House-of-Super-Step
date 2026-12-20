@@ -143,6 +143,12 @@ public static class AuditActions
     public const string MessagePrepared = "customers.message_prepared";
     public const string EmailSent = "customers.email_sent";
     public const string EmailFailed = "customers.email_failed";
+    public const string PromotionCreated = "promotions.created";
+    public const string PromotionChanged = "promotions.changed";
+    public const string PromotionSwitched = "promotions.switched";
+    public const string CouponAdded = "promotions.coupon_added";
+    public const string CouponSwitched = "promotions.coupon_switched";
+    public const string CollectionChanged = "promotions.collection_changed";
     public const string SaleReturned = "sales.return_posted";
     public const string ExchangeCompleted = "sales.exchange_completed";
     public const string ReturnReceiptPrinted = "sales.return_receipt_printed";
@@ -289,6 +295,12 @@ public static class AuditActions
         [CustomerCreated] = "Customer added",
         [CustomerUpdated] = "Customer changed",
         [LoyaltyRulesChanged] = "Loyalty rules changed",
+        [PromotionCreated] = "Offer added",
+        [PromotionChanged] = "Offer changed",
+        [PromotionSwitched] = "Offer switched on or off",
+        [CouponAdded] = "Coupon codes added",
+        [CouponSwitched] = "Coupon switched on or off",
+        [CollectionChanged] = "Collection changed",
         [MembershipLevelSaved] = "Membership level saved",
         [PointsAdjusted] = "Loyalty points corrected",
         [PointsExpired] = "Loyalty points expired",

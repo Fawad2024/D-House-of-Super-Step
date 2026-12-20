@@ -88,6 +88,7 @@ public static class AppSettingKeys
 
     /// <summary>"true" once the default expense categories were added (so removed ones are not added again).</summary>
     public const string DefaultExpenseCategoriesApplied = "expenses.default_categories_applied";
+    public const string DefaultCollectionsApplied = "catalog.default_collections_applied";
 
     /// <summary>"true" while members earn points and may pay with them.</summary>
     public const string LoyaltyPointsEnabled = "loyalty.points_enabled";

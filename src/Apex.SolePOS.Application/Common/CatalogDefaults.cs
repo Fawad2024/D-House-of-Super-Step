@@ -2,6 +2,7 @@ using Apex.SolePOS.Application.Abstractions;
 using Apex.SolePOS.Domain.Catalog;
 using Apex.SolePOS.Domain.Common;
 using Apex.SolePOS.Domain.Finance;
+using Apex.SolePOS.Domain.Promotions;
 using Apex.SolePOS.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
 
@@ -68,5 +69,21 @@ public static class CatalogDefaults
         }
 
         db.AppSettings.Add(new AppSetting(AppSettingKeys.DefaultExpenseCategoriesApplied, "true", nowUtc));
+    }
+
+    /// <summary>Adds the seasonal collections (Eid, summer, winter, bridal…) once. The caller saves the changes.</summary>
+    public static async Task ApplyDefaultCollectionsAsync(IAppDbContext db, Guid organizationId, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        if (await db.AppSettings.AnyAsync(s => s.Key == AppSettingKeys.DefaultCollectionsApplied, cancellationToken)
+            || db.AppSettings.Local.Any(s => s.Key == AppSettingKeys.DefaultCollectionsApplied))
+        {
+            return;
+        }
+
+        var existing = (await db.Collections.IgnoreQueryFilters().Where(c => c.OrganizationId == organizationId)
+            .Select(c => c.NormalizedName).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
+        db.Collections.AddRange(DefaultCollections.Names.Where(n => existing.Add(Check.NormalizeKey(n))).Select(n => new Collection(organizationId, n)));
+        db.AppSettings.Add(new AppSetting(AppSettingKeys.DefaultCollectionsApplied, "true", nowUtc));
     }
 }

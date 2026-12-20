@@ -17,7 +17,7 @@ and internet connection are all optional.
 
 ## Status
 
-This repository is at **Prompt 14: customers and loyalty**. What works today:
+This repository is at **Prompt 15: promotions and seasonal sales**. What works today:
 
 - Eight-step first-run setup wizard: installation mode, business and tax details, owner account, opening cash and
   bank balance, devices (printers, cash drawer, scanner), automatic daily backups
@@ -37,6 +37,7 @@ This repository is at **Prompt 14: customers and loyalty**. What works today:
   colour, category and brand; vouchers, customer payments, gift cards, bank reconciliation, month and year closing
 - Customers: profiles, history, statements, credit, reminders; loyalty points, membership levels, VIP discount and gift cards;
   receipts as PDF, through WhatsApp (opened by a person) or by e-mail
+- Promotions: 14 kinds of offer found by the till by itself, coupon codes, seasonal collections, lowest-price protection, reports
 - Categories and brands (16 footwear categories to start), managed by the owner
 - Business settings (name, branch, address, shop contact, tax registration, exchange policy, receipt footer, logo)
 - Database backup on demand and automatically every day (consistent online copy, verified, old copies removed)
@@ -48,7 +49,7 @@ This repository is at **Prompt 14: customers and loyalty**. What works today:
   and backup status
 - Installed Windows printers: choose, print a test page, open the cash drawer
 
-The promotions, employee and report pages, in-app restore, licensing and the network mode come in later phases. The accounting assumptions
+The employee and report pages, in-app restore, licensing and the network mode come in later phases. The accounting assumptions
 wait for review by the customer's accountant ([docs/ACCOUNTING_RULES.md](docs/ACCOUNTING_RULES.md), section 9).
 See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the full roadmap.
 

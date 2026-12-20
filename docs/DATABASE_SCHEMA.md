@@ -3,7 +3,7 @@
 Generated from the EF Core model by `SchemaReferenceTests` (do not edit by hand; see `DATABASE.md` for the rules
 behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change to regenerate this file.
 
-106 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
+109 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
 `×100` for rupee amounts (paisa), `×10000` for unit costs, rates and percentages with four decimals.
 
 ## Contents
@@ -14,9 +14,10 @@ behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change t
 - **Security: audit**: [AuditLogs](#auditlogs)
 - **Product catalogue**: [Brands](#brands), [Categories](#categories), [Collections](#collections), [Colours](#colours), [Materials](#materials), [PriceHistories](#pricehistories), [ProductBarcodes](#productbarcodes), [ProductImages](#productimages), [ProductVariants](#productvariants), [Products](#products), [Seasons](#seasons), [SizeGroups](#sizegroups), [Sizes](#sizes), [SubCategories](#subcategories), [TaxCategories](#taxcategories)
 - **Inventory**: [InventoryBalances](#inventorybalances), [InventoryReservations](#inventoryreservations), [InventoryTransactions](#inventorytransactions), [StockAdjustmentLines](#stockadjustmentlines), [StockAdjustments](#stockadjustments), [StockCountLines](#stockcountlines), [StockCounts](#stockcounts), [StockTransferLines](#stocktransferlines), [StockTransfers](#stocktransfers), [Warehouses](#warehouses)
-- **Sales**: [CashCountLines](#cashcountlines), [CashCounts](#cashcounts), [CashMovements](#cashmovements), [CashierShifts](#cashiershifts), [Exchanges](#exchanges), [HeldSales](#heldsales), [SaleLines](#salelines), [SalePayments](#salepayments), [SaleReturnLines](#salereturnlines), [SaleReturns](#salereturns), [Sales](#sales)
+- **Sales**: [CashCountLines](#cashcountlines), [CashCounts](#cashcounts), [CashMovements](#cashmovements), [CashierShifts](#cashiershifts), [Exchanges](#exchanges), [HeldSales](#heldsales), [SaleLines](#salelines), [SalePayments](#salepayments), [SalePromotions](#salepromotions), [SaleReturnLines](#salereturnlines), [SaleReturns](#salereturns), [Sales](#sales)
 - **Purchasing**: [GoodsReceiptLines](#goodsreceiptlines), [GoodsReceipts](#goodsreceipts), [PurchaseInvoiceLines](#purchaseinvoicelines), [PurchaseInvoiceReceipts](#purchaseinvoicereceipts), [PurchaseInvoices](#purchaseinvoices), [PurchaseOrderClosures](#purchaseorderclosures), [PurchaseOrderLines](#purchaseorderlines), [PurchaseOrders](#purchaseorders), [PurchaseReturnLines](#purchasereturnlines), [PurchaseReturns](#purchasereturns), [SupplierLedgerEntries](#supplierledgerentries), [SupplierPayments](#supplierpayments), [SupplierProductReferences](#supplierproductreferences), [Suppliers](#suppliers)
-- **Customers**: [Coupons](#coupons), [CustomerPayments](#customerpayments), [Customers](#customers), [GiftCardTransactions](#giftcardtransactions), [GiftCards](#giftcards), [LoyaltyTransactions](#loyaltytransactions), [MembershipLevels](#membershiplevels), [Promotions](#promotions)
+- **Customers**: [CustomerPayments](#customerpayments), [Customers](#customers), [GiftCardTransactions](#giftcardtransactions), [GiftCards](#giftcards), [LoyaltyTransactions](#loyaltytransactions), [MembershipLevels](#membershiplevels)
+- **Promotions**: [CollectionArticles](#collectionarticles), [Coupons](#coupons), [PromotionTargets](#promotiontargets), [Promotions](#promotions)
 - **Accounting**: [AccountVouchers](#accountvouchers), [AccountingPeriods](#accountingperiods), [Accounts](#accounts), [BankAccounts](#bankaccounts), [BankReconciliationLines](#bankreconciliationlines), [BankReconciliations](#bankreconciliations), [CustomerAccountEntries](#customeraccountentries), [ExpenseAttachments](#expenseattachments), [ExpenseBudgets](#expensebudgets), [ExpenseCategories](#expensecategories), [ExpensePayments](#expensepayments), [Expenses](#expenses), [FiscalYears](#fiscalyears), [JournalEntries](#journalentries), [JournalEntryLines](#journalentrylines), [OpeningBalances](#openingbalances), [OwnerTransactions](#ownertransactions), [PaymentMethods](#paymentmethods), [RecurringExpenses](#recurringexpenses)
 - **Employees**: [Attendances](#attendances), [CommissionRules](#commissionrules), [CommissionTransactions](#commissiontransactions), [Employees](#employees), [SalesTargets](#salestargets)
 - **System**: [BackupHistories](#backuphistories), [IntegrationQueue](#integrationqueue), [Licenses](#licenses), [Notifications](#notifications), [PrintHistories](#printhistories), [PrintTemplates](#printtemplates)
@@ -1528,6 +1529,7 @@ Entity `SaleLine`
 | LineNumber | integer | INTEGER |  |  |
 | NetAmount | numeric(18,2) | INTEGER |  | ×100 |
 | ProductVariantId | uuid | TEXT |  | FK → ProductVariants (Restrict) |
+| PromotionAmount | numeric(18,2) | INTEGER |  | ×100 |
 | Quantity | integer | INTEGER |  |  |
 | SaleId | uuid | TEXT |  | FK → Sales (Cascade) |
 | TaxAmount | numeric(18,2) | INTEGER |  | ×100 |
@@ -1549,6 +1551,8 @@ Checks:
 - `CK_SaleLines_LineNumber`: `"LineNumber" >= 1`
 - `CK_SaleLines_NetAmount`: `"NetAmount" = "GrossAmount" - "DiscountAmount" - "BillDiscountShare"`
 - `CK_SaleLines_NetAmount_NotNegative`: `"NetAmount" >= 0`
+- `CK_SaleLines_PromotionAmount`: `"PromotionAmount" <= "DiscountAmount"`
+- `CK_SaleLines_PromotionAmount_NotNegative`: `"PromotionAmount" >= 0`
 - `CK_SaleLines_Quantity`: `"Quantity" > 0`
 - `CK_SaleLines_TaxAmount_NotNegative`: `"TaxAmount" >= 0`
 - `CK_SaleLines_TaxRatePercent_NotNegative`: `"TaxRatePercent" >= 0`
@@ -1586,6 +1590,38 @@ Checks:
 - `CK_SalePayments_LineNumber`: `"LineNumber" >= 1`
 
 Triggers: `TR_SalePayments_ParentLocked_NoDelete`, `TR_SalePayments_ParentLocked_NoInsert`, `TR_SalePayments_ParentLocked_NoUpdate`
+
+### SalePromotions
+
+Entity `SalePromotion`
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| Amount | numeric(18,2) | INTEGER |  | ×100 |
+| CouponId | uuid | TEXT | yes | FK → Coupons (Restrict) |
+| LineNumber | integer | INTEGER |  |  |
+| Name | character varying(100) | TEXT |  |  |
+| Pieces | integer | INTEGER |  |  |
+| PromotionId | uuid | TEXT | yes | FK → Promotions (Restrict) |
+| SaleId | uuid | TEXT |  | FK → Sales (Cascade) |
+| SaleLineId | uuid | TEXT |  | FK → SaleLines (Restrict) |
+
+Indexes:
+
+- `IX_SalePromotions_CouponId` (CouponId)
+- `IX_SalePromotions_PromotionId` (PromotionId)
+- `IX_SalePromotions_SaleId_LineNumber` (SaleId, LineNumber) **unique**
+- `IX_SalePromotions_SaleLineId` (SaleLineId)
+
+Checks:
+
+- `CK_SalePromotions_Amount`: `"Amount" > 0 AND "Pieces" > 0`
+- `CK_SalePromotions_Amount_NotNegative`: `"Amount" >= 0`
+- `CK_SalePromotions_Coupon`: `"CouponId" IS NULL OR "PromotionId" IS NOT NULL`
+- `CK_SalePromotions_LineNumber`: `"LineNumber" >= 1`
+
+Triggers: `TR_SalePromotions_ParentLocked_NoDelete`, `TR_SalePromotions_ParentLocked_NoInsert`, `TR_SalePromotions_ParentLocked_NoUpdate`
 
 ### SaleReturnLines
 
@@ -1710,7 +1746,6 @@ Entity `Sale`
 | CashierUserId | uuid | TEXT |  | FK → Users (Restrict) |
 | ChangeGiven | numeric(18,2) | INTEGER |  | ×100 |
 | CounterId | uuid | TEXT | yes | FK → Counters (Restrict) |
-| CouponId | uuid | TEXT | yes | FK → Coupons (Restrict) |
 | CustomerId | uuid | TEXT | yes | FK → Customers (Restrict) |
 | DiscountApprovalId | uuid | TEXT | yes | FK → ManagerApprovals (Restrict) |
 | GrandTotal | numeric(18,2) | INTEGER |  | ×100 |
@@ -1723,7 +1758,7 @@ Entity `Sale`
 | PostedAtUtc | timestamp with time zone | TEXT | yes |  |
 | PostedByUserId | uuid | TEXT | yes | FK → Users (Restrict) |
 | PriceLevel | character varying(30) | TEXT |  |  |
-| PromotionId | uuid | TEXT | yes | FK → Promotions (Restrict) |
+| PromotionDiscount | numeric(18,2) | INTEGER |  | ×100 |
 | RoundingAdjustment | numeric(18,2) | INTEGER |  | ×100; may be negative |
 | SalespersonEmployeeId | uuid | TEXT | yes | FK → Employees (Restrict) |
 | Status | character varying(30) | TEXT |  |  |
@@ -1744,13 +1779,11 @@ Indexes:
 - `IX_Sales_CashierShiftId` (CashierShiftId)
 - `IX_Sales_CashierUserId_BusinessDate` (CashierUserId, BusinessDate)
 - `IX_Sales_CounterId` (CounterId)
-- `IX_Sales_CouponId` (CouponId)
 - `IX_Sales_CustomerId` (CustomerId)
 - `IX_Sales_DiscountApprovalId` (DiscountApprovalId)
 - `IX_Sales_IdempotencyKey` (IdempotencyKey) **unique**
 - `IX_Sales_Number` (Number)
 - `IX_Sales_PostedByUserId` (PostedByUserId)
-- `IX_Sales_PromotionId` (PromotionId)
 - `IX_Sales_SalespersonEmployeeId` (SalespersonEmployeeId)
 - `IX_Sales_WarehouseId` (WarehouseId)
 
@@ -1765,6 +1798,8 @@ Checks:
 - `CK_Sales_MembershipDiscount_NotNegative`: `"MembershipDiscount" >= 0`
 - `CK_Sales_PostedHasNumber`: `"Status" = 'Draft' OR ("Number" IS NOT NULL AND "PostedAtUtc" IS NOT NULL) OR "Status" = 'Cancelled'`
 - `CK_Sales_PriceLevel`: `"PriceLevel" IN ('Retail', 'Wholesale')`
+- `CK_Sales_PromotionDiscount`: `"PromotionDiscount" <= "LineDiscountTotal"`
+- `CK_Sales_PromotionDiscount_NotNegative`: `"PromotionDiscount" >= 0`
 - `CK_Sales_Status`: `"Status" IN ('Draft', 'Posted', 'Cancelled')`
 - `CK_Sales_Subtotal_NotNegative`: `"Subtotal" >= 0`
 - `CK_Sales_TaxTotal_NotNegative`: `"TaxTotal" >= 0`
@@ -2274,45 +2309,6 @@ Checks:
 
 ## Customers
 
-### Coupons
-
-Entity `Coupon` · soft-deleted (query filter on `DeletedAtUtc`)
-
-| Column | PostgreSQL | SQLite | Null | Notes |
-|---|---|---|---|---|
-| Id | uuid | TEXT |  | PK |
-| Code | character varying(30) | TEXT |  |  |
-| DiscountType | character varying(30) | TEXT |  |  |
-| DiscountValue | numeric(18,4) | INTEGER |  | ×10000 |
-| EndsOn | date | TEXT |  |  |
-| IsActive | boolean | INTEGER |  |  |
-| MaxUses | integer | INTEGER | yes |  |
-| NormalizedCode | character varying(30) | TEXT |  |  |
-| OrganizationId | uuid | TEXT |  | FK → Organizations (Restrict) |
-| PromotionId | uuid | TEXT | yes | FK → Promotions (Restrict) |
-| StartsOn | date | TEXT |  |  |
-| TimesUsed | integer | INTEGER |  |  |
-| CreatedAtUtc | timestamp with time zone | TEXT |  |  |
-| CreatedByUserId | uuid | TEXT | yes |  |
-| DeletedAtUtc | timestamp with time zone | TEXT | yes |  |
-| DeletedByUserId | uuid | TEXT | yes |  |
-| UpdatedAtUtc | timestamp with time zone | TEXT | yes |  |
-| UpdatedByUserId | uuid | TEXT | yes |  |
-| Version | bigint | INTEGER |  | concurrency token |
-
-Indexes:
-
-- `IX_Coupons_DeletedAtUtc` (DeletedAtUtc)
-- `IX_Coupons_OrganizationId_NormalizedCode` (OrganizationId, NormalizedCode) **unique**
-- `IX_Coupons_PromotionId` (PromotionId)
-
-Checks:
-
-- `CK_Coupons_Dates`: `"EndsOn" >= "StartsOn"`
-- `CK_Coupons_DiscountType`: `"DiscountType" IN ('Percentage', 'FixedAmount')`
-- `CK_Coupons_DiscountValue_NotNegative`: `"DiscountValue" >= 0`
-- `CK_Coupons_Uses`: `"TimesUsed" >= 0 AND ("MaxUses" IS NULL OR "TimesUsed" <= "MaxUses")`
-
 ### CustomerPayments
 
 Entity `CustomerPayment`
@@ -2537,24 +2533,37 @@ Checks:
 - `CK_MembershipLevels_PointsMultiplier_NotNegative`: `"PointsMultiplier" >= 0`
 - `CK_MembershipLevels_Rules`: `"MinimumPoints" >= 0`
 
-### Promotions
+## Promotions
 
-Entity `Promotion` · soft-deleted (query filter on `DeletedAtUtc`)
+### CollectionArticles
+
+Entity `CollectionArticle`
 
 | Column | PostgreSQL | SQLite | Null | Notes |
 |---|---|---|---|---|
 | Id | uuid | TEXT |  | PK |
-| BranchId | uuid | TEXT | yes | FK → Branches (Restrict) |
-| DiscountType | character varying(30) | TEXT |  |  |
-| DiscountValue | numeric(18,4) | INTEGER |  | ×10000 |
-| EndsOn | date | TEXT |  |  |
+| CollectionId | uuid | TEXT |  | FK → Collections (Restrict) |
+| ProductId | uuid | TEXT |  | FK → Products (Restrict) |
+
+Indexes:
+
+- `IX_CollectionArticles_CollectionId_ProductId` (CollectionId, ProductId) **unique**
+- `IX_CollectionArticles_ProductId` (ProductId)
+
+### Coupons
+
+Entity `Coupon` · soft-deleted (query filter on `DeletedAtUtc`)
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| Code | character varying(30) | TEXT |  |  |
 | IsActive | boolean | INTEGER |  |  |
-| MinimumBillAmount | numeric(18,2) | INTEGER |  | ×100 |
-| Name | character varying(100) | TEXT |  |  |
+| MaxUses | integer | INTEGER | yes |  |
+| NormalizedCode | character varying(30) | TEXT |  |  |
 | OrganizationId | uuid | TEXT |  | FK → Organizations (Restrict) |
-| Scope | character varying(30) | TEXT |  |  |
-| ScopeTargetId | uuid | TEXT | yes |  |
-| StartsOn | date | TEXT |  |  |
+| PromotionId | uuid | TEXT |  | FK → Promotions (Restrict) |
+| TimesUsed | integer | INTEGER |  |  |
 | CreatedAtUtc | timestamp with time zone | TEXT |  |  |
 | CreatedByUserId | uuid | TEXT | yes |  |
 | DeletedAtUtc | timestamp with time zone | TEXT | yes |  |
@@ -2565,17 +2574,87 @@ Entity `Promotion` · soft-deleted (query filter on `DeletedAtUtc`)
 
 Indexes:
 
-- `IX_Promotions_BranchId` (BranchId)
+- `IX_Coupons_DeletedAtUtc` (DeletedAtUtc)
+- `IX_Coupons_OrganizationId_NormalizedCode` (OrganizationId, NormalizedCode) **unique**
+- `IX_Coupons_PromotionId` (PromotionId)
+
+Checks:
+
+- `CK_Coupons_Uses`: `"TimesUsed" >= 0 AND ("MaxUses" IS NULL OR "TimesUsed" <= "MaxUses")`
+
+### PromotionTargets
+
+Entity `PromotionTarget`
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| Kind | character varying(30) | TEXT |  |  |
+| PromotionId | uuid | TEXT |  | FK → Promotions (Cascade) |
+| TargetId | uuid | TEXT |  |  |
+
+Indexes:
+
+- `IX_PromotionTargets_PromotionId_Kind_TargetId` (PromotionId, Kind, TargetId) **unique**
+
+Checks:
+
+- `CK_PromotionTargets_Kind`: `"Kind" IN ('Article', 'Category', 'Brand', 'Collection', 'Colour', 'Size')`
+
+### Promotions
+
+Entity `Promotion` · soft-deleted (query filter on `DeletedAtUtc`)
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| BelowMinimumApproved | boolean | INTEGER |  |  |
+| BuyQuantity | integer | INTEGER |  |  |
+| Combines | boolean | INTEGER |  |  |
+| CustomerCategory | character varying(30) | TEXT | yes |  |
+| DiscountType | character varying(30) | TEXT |  |  |
+| DiscountValue | numeric(18,4) | INTEGER |  | ×10000 |
+| EndsOn | date | TEXT |  |  |
+| GetQuantity | integer | INTEGER |  |  |
+| IsActive | boolean | INTEGER |  |  |
+| MaxUses | integer | INTEGER | yes |  |
+| MaxUsesPerCustomer | integer | INTEGER | yes |  |
+| MembersOnly | boolean | INTEGER |  |  |
+| MinimumAmount | numeric(18,2) | INTEGER |  | ×100 |
+| MinimumQuantity | integer | INTEGER |  |  |
+| Name | character varying(100) | TEXT |  |  |
+| Notes | character varying(500) | TEXT | yes |  |
+| OrganizationId | uuid | TEXT |  | FK → Organizations (Restrict) |
+| Prices | character varying(30) | TEXT |  |  |
+| Priority | integer | INTEGER |  |  |
+| StartsOn | date | TEXT |  |  |
+| TimesUsed | integer | INTEGER |  |  |
+| Type | character varying(30) | TEXT |  |  |
+| WithMembership | boolean | INTEGER |  |  |
+| CreatedAtUtc | timestamp with time zone | TEXT |  |  |
+| CreatedByUserId | uuid | TEXT | yes |  |
+| DeletedAtUtc | timestamp with time zone | TEXT | yes |  |
+| DeletedByUserId | uuid | TEXT | yes |  |
+| UpdatedAtUtc | timestamp with time zone | TEXT | yes |  |
+| UpdatedByUserId | uuid | TEXT | yes |  |
+| Version | bigint | INTEGER |  | concurrency token |
+
+Indexes:
+
 - `IX_Promotions_DeletedAtUtc` (DeletedAtUtc)
 - `IX_Promotions_OrganizationId_StartsOn_EndsOn` (OrganizationId, StartsOn, EndsOn)
 
 Checks:
 
+- `CK_Promotions_CustomerCategory`: `"CustomerCategory" IN ('Regular', 'Vip', 'Wholesale', 'Staff')`
 - `CK_Promotions_Dates`: `"EndsOn" >= "StartsOn"`
 - `CK_Promotions_DiscountType`: `"DiscountType" IN ('Percentage', 'FixedAmount')`
 - `CK_Promotions_DiscountValue_NotNegative`: `"DiscountValue" >= 0`
-- `CK_Promotions_MinimumBillAmount_NotNegative`: `"MinimumBillAmount" >= 0`
-- `CK_Promotions_Scope`: `("Scope" = 'WholeBill') = ("ScopeTargetId" IS NULL)`
+- `CK_Promotions_MinimumAmount_NotNegative`: `"MinimumAmount" >= 0`
+- `CK_Promotions_Prices`: `"Prices" IN ('Retail', 'Wholesale', 'Both')`
+- `CK_Promotions_Quantities`: `"BuyQuantity" >= 1 AND "GetQuantity" >= 1 AND "MinimumQuantity" >= 1 AND "Priority" BETWEEN 1 AND 99`
+- `CK_Promotions_Type`: `"Type" IN ('Percentage', 'FixedAmount', 'Article', 'Category', 'Brand', 'SizeClearance', 'ColourClearance', 'BuyOneGetOne', 'BuyTwo', 'Bundle', 'MinimumBill', 'Membership', 'Coupon', 'Wholesale')`
+- `CK_Promotions_Uses`: `"TimesUsed" >= 0 AND ("MaxUses" IS NULL OR "TimesUsed" <= "MaxUses") AND ("MaxUsesPerCustomer" IS NULL OR "MaxUsesPerCustomer" >= 1)`
 
 ## Accounting
 
