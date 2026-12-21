@@ -64,6 +64,20 @@ public static class AppSettingKeys
     public const string ReceiptCopies = "receipt.copies";
     public const string ReceiptCode = "receipt.code";
 
+    /// <summary>How shoe box labels look (<c>LabelSettings</c>): size, roll or A4 sheet, margins, printer dots, code.</summary>
+    public const string LabelWidth = "label.width_mm";
+    public const string LabelHeight = "label.height_mm";
+    public const string LabelStock = "label.stock";
+    public const string LabelMargin = "label.margin_mm";
+    public const string LabelGap = "label.gap_mm";
+    public const string LabelSheetMargin = "label.sheet_margin_mm";
+    public const string LabelDpi = "label.dpi";
+    public const string LabelCode = "label.code";
+    public const string LabelSkuAsBarcode = "label.sku_as_barcode";
+    public const string LabelShowLogo = "label.show_logo";
+    public const string LabelShowName = "label.show_name";
+    public const string LabelSheetPrinter = "label.sheet_printer";
+
     /// <summary>The ordinary (A4/A5) printer for invoices and vouchers; empty = ask each time.</summary>
     public const string DocumentPrinter = "hardware.document_printer";
 
@@ -131,6 +145,13 @@ public static class AppSettingKeys
     public const string LabelPrinter = "hardware.label_printer";
     public const string BarcodeScanner = "hardware.barcode_scanner";
     public const string CashDrawer = "hardware.cash_drawer";
+
+    /// <summary>Which ESC/POS command opens the drawer (<c>CashDrawerCommand</c>).</summary>
+    public const string DrawerCommand = "hardware.drawer_command";
+
+    /// <summary>The customer display on a second screen: on or off, and which screen (Windows display name).</summary>
+    public const string CustomerDisplay = "hardware.customer_display";
+    public const string CustomerDisplayScreen = "hardware.customer_display_screen";
 
     public const string BackupFolder = "backup.folder";
     public const string BackupSchedule = "backup.schedule";

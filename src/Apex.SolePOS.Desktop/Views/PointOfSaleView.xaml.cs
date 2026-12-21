@@ -1,7 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Diagnostics;
+using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
+using Apex.SolePOS.Application.Hardware;
 using Apex.SolePOS.Desktop.ViewModels;
 
 namespace Apex.SolePOS.Desktop.Views;
@@ -13,11 +16,14 @@ namespace Apex.SolePOS.Desktop.Views;
 /// </summary>
 public partial class PointOfSaleView : UserControl
 {
+    private readonly ScanDetector _scanner = new();
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
     private PointOfSaleViewModel? _model;
 
     public PointOfSaleView()
     {
         InitializeComponent();
+        PreviewTextInput += OnPreviewTextInput;
         DataContextChanged += OnDataContextChanged;
         Loaded += (_, _) => FocusTarget("article");
     }
@@ -88,10 +94,47 @@ public partial class PointOfSaleView : UserControl
         }
     }
 
+    /// <summary>
+    /// With the barcode scanner switched on, characters typed while the focus is not in a text box are collected; a
+    /// fast burst ending with Enter is a scan and is looked up as an article (see <see cref="ScanDetector"/>).
+    /// Typing into a text box is never touched, and with the scanner off nothing here runs.
+    /// </summary>
+    private void OnPreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (_model is not { ScannerOn: true } || IsTextInput(e.OriginalSource) || string.IsNullOrEmpty(e.Text))
+        {
+            return;
+        }
+
+        foreach (var c in e.Text)
+        {
+            if (!char.IsControl(c))
+            {
+                _scanner.Push(c, _clock.Elapsed);
+            }
+        }
+
+        e.Handled = true;
+    }
+
+    private static bool IsTextInput(object source) =>
+        source is TextBoxBase or PasswordBox || (source is DependencyObject d && FindParent<TextBoxBase>(d) is not null);
+
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (_model is null)
         {
+            return;
+        }
+
+        if (e.Key == Key.Return && _model.ScannerOn && !IsTextInput(e.OriginalSource) && _scanner.Length > 0)
+        {
+            if (_scanner.Enter(_clock.Elapsed) is { } scan)
+            {
+                e.Handled = true;
+                _model.Scanned(scan.Code);
+            }
+
             return;
         }
 

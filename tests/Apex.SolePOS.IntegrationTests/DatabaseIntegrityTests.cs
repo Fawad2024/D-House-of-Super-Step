@@ -252,9 +252,10 @@ public sealed class DatabaseIntegrityTests
             await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
         }
 
-        // Directly in the database.
+        // Directly in the database (one connection held open: the TEMP table below exists only on it).
         await using (var db = host.CreateDbContext())
         {
+            await db.Database.OpenConnectionAsync();
             const string postedFilter = "\"StockAdjustmentId\" IN (SELECT \"Id\" FROM \"StockAdjustments\" WHERE \"Status\" = 'Posted')";
             await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"StockAdjustments\" SET \"Notes\" = 'edited' WHERE \"Status\" = 'Posted';"));
             await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"StockAdjustments\" SET \"Status\" = 'Draft' WHERE \"Status\" = 'Posted';"));

@@ -28,6 +28,8 @@
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <!-- Tests only: reads the printed barcodes and QR codes back, as a scanner would. -->
+    <PackageVersion Include="ZXing.Net" Version="0.16.11" />
     <!-- Hosts the API in memory for its integration tests (same patch level as EF Core). -->
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
   </ItemGroup>

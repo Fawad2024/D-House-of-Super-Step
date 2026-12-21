@@ -267,34 +267,89 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
                         <TextBlock Text="Devices on this computer" Style="{StaticResource SectionTitleText}" />
-                        <TextBlock Text="All optional. Install the printer's Windows driver first." Style="{StaticResource SubtleText}" Margin="0,0,0,12" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Text="All optional and off until you switch them on. Selling works with none of them: if a device is missing or fails, the sale is still saved. Install the printer's Windows driver first." />
                         <StackPanel IsEnabled="{Binding CanEdit}">
-                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Receipt printer">
-                                <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedReceiptPrinter}" DisplayMemberPath="Text"
+                            <!-- Receipt printer, automatic printing, cash drawer -->
+                            <CheckBox IsChecked="{Binding UseReceiptPrinter}" Margin="0,0,0,6" FontWeight="SemiBold">
+                                <TextBlock TextWrapping="Wrap" Text="Receipt printer" />
+                            </CheckBox>
+                            <StackPanel Margin="26,0,0,10" Visibility="{Binding UseReceiptPrinter, Converter={StaticResource BoolToVisibility}}">
+                                <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedReceiptPrinter}" DisplayMemberPath="Text" Margin="0,0,0,8"
                                           AutomationProperties.Name="Receipt printer" />
-                            </HeaderedContentControl>
-                            <CheckBox IsChecked="{Binding CashDrawer}" IsEnabled="{Binding HasReceiptPrinter}" Margin="0,0,0,12">
-                                <TextBlock TextWrapping="Wrap" Text="Cash drawer connected to the receipt printer" />
+                                <CheckBox IsChecked="{Binding AutoPrintReceipts}" Margin="0,0,0,6">
+                                    <TextBlock TextWrapping="Wrap" Text="Print the receipt automatically after each sale" />
+                                </CheckBox>
+                                <CheckBox IsChecked="{Binding CashDrawer}" Margin="0,0,0,6">
+                                    <TextBlock TextWrapping="Wrap" Text="Cash drawer connected to the receipt printer (opens for cash payments)" />
+                                </CheckBox>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="How the drawer is opened"
+                                                        Visibility="{Binding CashDrawer, Converter={StaticResource BoolToVisibility}}">
+                                    <ComboBox ItemsSource="{Binding DrawerCommands}" SelectedItem="{Binding SelectedDrawerCommand}" DisplayMemberPath="Text"
+                                              AutomationProperties.Name="Drawer opening command" />
+                                </HeaderedContentControl>
+                                <WrapPanel>
+                                    <Button Content="Test receipt printing" Style="{StaticResource SubtleButton}" Margin="0,0,8,6" Command="{Binding PrintReceiptTestCommand}" />
+                                    <Button Content="ESC/POS test" Style="{StaticResource SubtleButton}" Margin="0,0,8,6" Command="{Binding PrintEscPosTestCommand}"
+                                            ToolTip="Optional: prints a few lines with ESC/POS commands and cuts the paper" />
+                                    <Button Content="Test cash drawer" Style="{StaticResource SubtleButton}" Margin="0,0,8,6" Command="{Binding OpenDrawerTestCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <!-- Label printer -->
+                            <CheckBox IsChecked="{Binding UseLabelPrinter}" Margin="0,0,0,6" FontWeight="SemiBold">
+                                <TextBlock TextWrapping="Wrap" Text="Label printer" />
                             </CheckBox>
-                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Label printer">
-                                <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedLabelPrinter}" DisplayMemberPath="Text"
+                            <StackPanel Margin="26,0,0,10" Visibility="{Binding UseLabelPrinter, Converter={StaticResource BoolToVisibility}}">
+                                <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedLabelPrinter}" DisplayMemberPath="Text" Margin="0,0,0,8"
                                           AutomationProperties.Name="Label printer" />
-                            </HeaderedContentControl>
-                            <CheckBox IsChecked="{Binding BarcodeScanner}" Margin="0,0,0,10">
-                                <TextBlock TextWrapping="Wrap" Text="Barcode scanner connected" />
+                                <WrapPanel>
+                                    <Button Content="Test label printing" Style="{StaticResource SubtleButton}" Margin="0,0,8,6" Command="{Binding PrintLabelTestCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <!-- Barcode scanner -->
+                            <CheckBox IsChecked="{Binding BarcodeScanner}" Margin="0,0,0,6" FontWeight="SemiBold">
+                                <TextBlock TextWrapping="Wrap" Text="USB barcode scanner" />
                             </CheckBox>
-                            <TextBox Text="{Binding ScannerTestText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,4" AutomationProperties.Name="Scanner test box"
-                                     controls:Ui.Placeholder="Click here and scan a barcode to test"
-                                     Visibility="{Binding BarcodeScanner, Converter={StaticResource BoolToVisibility}}" />
-                            <TextBlock Text="{Binding ScannerTestResult}" Foreground="{DynamicResource Status.SuccessText}" TextWrapping="Wrap" Margin="0,0,0,10"
-                                       Visibility="{Binding ScannerTestResult, Converter={StaticResource TextToVisibility}}" />
-                            <WrapPanel Margin="0,4,0,0">
-                                <Button Content="Test receipt printer" Style="{StaticResource SubtleButton}" Margin="0,0,8,8" Command="{Binding PrintReceiptTestCommand}" />
-                                <Button Content="Open drawer" Style="{StaticResource SubtleButton}" Margin="0,0,8,8" Command="{Binding OpenDrawerTestCommand}" />
-                                <Button Content="Test label printer" Style="{StaticResource SubtleButton}" Margin="0,0,8,8" Command="{Binding PrintLabelTestCommand}" />
+                            <StackPanel Margin="26,0,0,10" Visibility="{Binding BarcodeScanner, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Text="On the till a scan adds the item even when the cursor is not in the article box." />
+                                <TextBox x:Name="ScannerTestBox" Text="{Binding ScannerTestText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,4"
+                                         AutomationProperties.Name="Scanner test box" controls:Ui.Placeholder="Test barcode scanning: click here and scan a barcode"
+                                         PreviewTextInput="OnScannerTestText" PreviewKeyDown="OnScannerTestKey" />
+                                <TextBlock Text="{Binding ScannerTestResult}" TextWrapping="Wrap" Margin="0,0,0,4"
+                                           Visibility="{Binding ScannerTestResult, Converter={StaticResource TextToVisibility}}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource Status.WarningText}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ScannerTestPassed}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Status.SuccessText}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+
+                            <!-- Customer display -->
+                            <CheckBox IsChecked="{Binding CustomerDisplayOn}" Margin="0,0,0,6" FontWeight="SemiBold">
+                                <TextBlock TextWrapping="Wrap" Text="Customer display on a second screen" />
+                            </CheckBox>
+                            <StackPanel Margin="26,0,0,10" Visibility="{Binding CustomerDisplayOn, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Text="Shows the logo, each item with its size, colour and price, the running total, the final amount and a thank-you." />
+                                <ComboBox ItemsSource="{Binding DisplayScreens}" SelectedItem="{Binding SelectedDisplayScreen}" DisplayMemberPath="Text" Margin="0,0,0,8"
+                                          AutomationProperties.Name="Customer display screen" />
+                            </StackPanel>
+                            <WrapPanel Margin="26,0,0,0">
+                                <Button Content="Test customer display" Style="{StaticResource SubtleButton}" Margin="0,0,8,6" Command="{Binding TestCustomerDisplayCommand}" />
                             </WrapPanel>
+                            <TextBlock Text="{Binding DisplayTestResult}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="26,0,0,8"
+                                       Visibility="{Binding DisplayTestResult, Converter={StaticResource TextToVisibility}}" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
                             <Button Content="Save devices" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
                                     Command="{Binding SaveHardwareCommand}" IsEnabled="{Binding HasUnsavedHardware}" />
                             <TextBlock Text="Unsaved changes" Foreground="{DynamicResource Status.WarningText}" VerticalAlignment="Center" Margin="12,0,0,0"

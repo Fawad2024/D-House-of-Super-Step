@@ -813,7 +813,7 @@ public sealed partial class ReturnsViewModel : PageViewModel
                 StatusMessage = again ? $"Receipt {receipt!.Number} printed again." : StatusMessage;
             }
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.Printing.PrintSystemException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (DeviceErrors.IsDeviceFailure(ex))
         {
             Log.Warning(ex, "Return receipt {Number} did not print", receipt!.Number);
             ErrorMessage = $"The receipt did not print: {ex.Message} The return is saved; print the receipt again when the printer is ready.";

@@ -1,0 +1,38 @@
+<Window x:Class="Apex.SolePOS.Desktop.Views.Labels.LabelPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+        Style="{StaticResource AppWindowStyle}" Width="1000" Height="780" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterOwner" Icon="pack://application:,,,/Assets/app.ico">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource App.Surface}" BorderBrush="{DynamicResource App.Border}" BorderThickness="0,0,0,1" Padding="20,12">
+            <StackPanel>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="PrintButton" Content="Print labels" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.QrCode}" Click="OnPrint" />
+                        <Button Content="Close" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" IsCancel="True" Click="OnClose" />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="Heading" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource App.Text}" />
+                        <TextBlock x:Name="Summary" Style="{StaticResource SubtleText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel Margin="0,10,0,0" HorizontalAlignment="Left">
+                    <TextBlock Text="Printer" Style="{StaticResource FieldLabel}" />
+                    <ComboBox x:Name="PrinterBox" Width="300" AutomationProperties.Name="Printer" />
+                </StackPanel>
+                <Border x:Name="WarningPanel" Style="{StaticResource WarningBanner}" Margin="0,10,0,0" Visibility="Collapsed">
+                    <TextBlock x:Name="WarningText" TextWrapping="Wrap" />
+                </Border>
+                <Border x:Name="ErrorPanel" Style="{StaticResource ErrorBanner}" Margin="0,10,0,0" Visibility="Collapsed">
+                    <TextBlock x:Name="ErrorText" TextWrapping="Wrap" />
+                </Border>
+            </StackPanel>
+        </Border>
+        <DocumentViewer x:Name="Viewer" Background="{DynamicResource App.Background}" AutomationProperties.Name="Label pages">
+            <DocumentViewer.CommandBindings>
+                <CommandBinding Command="ApplicationCommands.Print" Executed="OnPrintCommand" />
+            </DocumentViewer.CommandBindings>
+        </DocumentViewer>
+    </DockPanel>
+</Window>

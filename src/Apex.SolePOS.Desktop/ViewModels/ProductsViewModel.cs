@@ -75,7 +75,7 @@ public sealed partial class ProductsViewModel : PageViewModel
         CanSeeCost = session.HasPermission(Permissions.DashboardPurchaseCosts);
         CanExport = session.HasPermission(Permissions.DataExport);
         Form = new ProductFormViewModel(products, dialogs, CanSeeCost);
-        Details = new ProductDetailsViewModel(products, stock, session, dialogs, timeZone);
+        Details = new ProductDetailsViewModel(products, stock, session, dialogs, timeZone, navigator);
         BulkTargets = CanSeeCost
             ? [new(BulkTarget.RetailPrice, "Retail price"), new(BulkTarget.PurchaseCost, "Purchase cost")]
             : [new(BulkTarget.RetailPrice, "Retail price")];

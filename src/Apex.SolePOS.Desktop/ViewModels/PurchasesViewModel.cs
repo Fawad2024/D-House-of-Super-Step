@@ -108,6 +108,7 @@ public sealed partial class PurchasesViewModel : PageViewModel
         _timeZone = timeZone;
         _time = time;
         CanCreate = session.HasPermission(Permissions.PurchasingCreate);
+        CanPrintLabels = session.HasPermission(Permissions.InventoryPrintLabels);
         CanApprove = session.HasPermission(Permissions.PurchasingApprove);
         CanReceive = session.HasPermission(Permissions.PurchasingReceiveGoods);
         CanReturn = session.HasPermission(Permissions.PurchasingSupplierReturn);
@@ -133,6 +134,8 @@ public sealed partial class PurchasesViewModel : PageViewModel
     public override string Title => "Purchases";
     public override string Subtitle => "Stock bought from suppliers: enter a purchase with its bill, or order first and receive the goods as they arrive.";
     public override bool HasUnsavedChanges => Entry.HasLines || OrderEntry.HasLines || ReturnEntry.HasLines || IsArticleFormOpen;
+
+    public bool CanPrintLabels { get; }
 
     public bool CanCreate { get; }
     public bool CanApprove { get; }
@@ -654,6 +657,13 @@ public sealed partial class PurchasesViewModel : PageViewModel
             ReceiveNote = ReceiveDiscount = ReceiveFreight = ReceiveTax = null;
             await RunAsync(RefreshOrdersAsync, $"{result!.Number}: {result.Pieces:N0} pieces received" + (result.OrderComplete ? "; the order is complete." : "; more is still expected.")
                 + (CanCreate ? " Enter the supplier's bill on the Supplier bills tab when it comes." : string.Empty));
+
+            // Labels for the boxes that just arrived, if the shop uses them (never needed: Not now leaves everything as it is).
+            if (CanPrintLabels && _dialogs.Confirm("Print shoe box labels?", $"Print one label for each of the {result.Pieces:N0} pieces of {result.Number}?",
+                    "Print labels", "Not now"))
+            {
+                _navigator.NavigateTo(ModuleKeys.Barcodes, LabelsViewModel.ReceiptAction + result.Id.ToString());
+            }
         }
     }
 

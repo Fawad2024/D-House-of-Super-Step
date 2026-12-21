@@ -75,6 +75,7 @@ public static class Permissions
     public const string InventoryManageCategories = "inventory.manage_categories";
     public const string InventoryApproveTransfer = "inventory.approve_transfer";
     public const string InventoryManageLocations = "inventory.manage_locations";
+    public const string InventoryPrintLabels = "inventory.print_labels";
 
     // Purchasing
     public const string PurchasingView = "purchasing.view";
@@ -175,6 +176,7 @@ public static class Permissions
         new(InventoryApproveCount, PermissionCategories.Inventory, "Approve stock count", "Post the result of a stock count."),
         new(InventoryManageCategories, PermissionCategories.Inventory, "Manage categories", "Add, rename and switch off product categories and brands."),
         new(InventoryManageLocations, PermissionCategories.Inventory, "Manage stock locations", "Add, rename and switch off shops and store rooms."),
+        new(InventoryPrintLabels, PermissionCategories.Inventory, "Print labels", "Print shoe box labels and barcodes, and see the label print history."),
 
         new(PurchasingView, PermissionCategories.Purchasing, "View purchases and suppliers", "Open the Purchases and Suppliers pages and see purchases (prices only with \"View supplier cost\")."),
         new(PurchasingManageSuppliers, PermissionCategories.Purchasing, "Manage suppliers", "Add suppliers and change their details, credit limit and opening balance."),

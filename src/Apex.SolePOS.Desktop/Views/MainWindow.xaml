@@ -34,6 +34,7 @@
         <DataTemplate DataType="{x:Type vm:PurchasesViewModel}"><views:PurchasesView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SuppliersViewModel}"><views:SuppliersView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:StockCountsViewModel}"><views:StockCountsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:LabelsViewModel}"><views:LabelsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ChangePasswordViewModel}"><views:ChangePasswordView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:HelpViewModel}"><views:HelpView /></DataTemplate>

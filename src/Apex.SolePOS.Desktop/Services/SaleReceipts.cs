@@ -202,8 +202,9 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
         return true;
     }
 
-    /// <summary>Opens the cash drawer connected to the receipt printer.</summary>
-    public static void OpenCashDrawer(string receiptPrinter) => RawPrinter.OpenCashDrawer(receiptPrinter);
+    /// <summary>Opens the cash drawer connected to the receipt printer, with the command chosen in Settings.</summary>
+    public static void OpenCashDrawer(string receiptPrinter, Application.Hardware.CashDrawerCommand command) =>
+        RawPrinter.Send(receiptPrinter, Application.Hardware.EscPos.OpenDrawer(command), "Open cash drawer");
 
     private static string Money(decimal amount) => amount.ToString("#,##0.##", Invariant);
 

@@ -35,7 +35,7 @@ Hardware        Reporting      Infrastructure   Persistence          adapters
 | Infrastructure | `Pbkdf2PasswordHasher`, `AppPaths` (data, logs, backups folders), `LoginPreferencesStore` (remembered username only) | Application |
 | Persistence | `AppDbContext` (112 tables), entity configurations, storage conventions (exact money, enums, versions, soft delete), integrity triggers, SQLite migrations, `DatabaseInitializer`, `SqliteDatabaseBackup` | Application, EF Core SQLite |
 | Persistence.PostgreSql | PostgreSQL registration and migrations for the same model (network mode) | Persistence, Npgsql EF Core |
-| Hardware | `WindowsPrinterCatalog`, `RawPrinter` (RAW bytes to a Windows printer, cash drawer kick). Receipts are drawn once by `ReceiptPages` in the desktop project (58/80 mm rolls, A4, A5) and the same pages go to the preview, the printer (`ReceiptOutput`) and PDF (`PdfFiles`, with a clickable support link) | — |
+| Hardware | `WindowsPrinterCatalog`, `RawPrinter` (RAW bytes to a Windows printer: the optional ESC/POS commands of `Application.Hardware.EscPos`, such as the cash drawer kick), `Screens` (connected monitors, for the customer display on a second screen). The scanner is a keyboard: `Application.Hardware.ScanDetector` tells a scan from typing. Receipts are drawn once by `ReceiptPages` in the desktop project (58/80 mm rolls, A4, A5) and the same pages go to the preview, the printer (`ReceiptOutput`) and PDF (`PdfFiles`, with a clickable support link) | — |
 | Reporting | `BrandLogo` (embedded official logo, aspect-preserving sizing). Later: Excel (ClosedXML), barcodes (ZXing.Net) | Application |
 | Desktop | WPF views, view models, window flow, DI/logging composition | all of the above |
 | Api | Network deployment host. Currently `/health` and `/api/version` only, bound to localhost; `Database:Provider` selects SQLite or PostgreSQL | Application, Infrastructure, Persistence, Persistence.PostgreSql |
@@ -121,6 +121,7 @@ Verified against nuget.org on 2026-12-13. The 11.x lines of Microsoft packages t
 | xunit.v3 | 4.0.4 | Tests (runs on Microsoft.Testing.Platform, see `global.json`) |
 | xunit.runner.visualstudio | 4.0.2 | Tests (Visual Studio Test Explorer) |
 | Microsoft.NET.Test.Sdk | 18.13.0 | Tests |
+| ZXing.Net | 0.16.11 | Unit tests only (Apache-2.0): reads the printed barcodes and QR codes back as a scanner would. The program itself encodes them in-house (`Domain/Catalog/BarcodeSymbols.cs`, `Code128.cs`, `Application/Receipts/QrCode.cs`) |
 | dotnet-ef (tool) | 10.0.16 | Migrations |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | Persistence.PostgreSql (network mode) |
 | ClosedXML | 0.105.1 | Infrastructure (product Excel template, import and export; MIT) |
@@ -130,7 +131,6 @@ Verified against nuget.org on 2026-12-13. The 11.x lines of Microsoft packages t
 | Package | Latest stable | Phase |
 |---|---|---|
 | LiveChartsCore.SkiaSharpView.WPF | 2.2.0 | Reports & analytics |
-| ZXing.Net | 0.16.11 | Barcode labels (Code 128 is encoded in-house by `Domain/Catalog/Code128.cs`; ZXing only if more symbologies are needed) |
 
 Re-check versions and licences when each phase starts.
 

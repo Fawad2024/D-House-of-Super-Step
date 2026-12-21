@@ -769,7 +769,7 @@ public sealed partial class CashViewModel : PageViewModel
                 await RunAsync(() => _shifts.RecordReportPrintedAsync(shiftId), $"The report of shift {report.Shift.Number} was printed.");
             }
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.Printing.PrintSystemException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (DeviceErrors.IsDeviceFailure(ex))
         {
             Log.Warning(ex, "Shift report {Number} did not print", report!.Shift.Number);
             ErrorMessage = $"The report did not print: {ex.Message} Print it again when the printer is ready.";
@@ -786,9 +786,9 @@ public sealed partial class CashViewModel : PageViewModel
 
         try
         {
-            SaleReceipts.OpenCashDrawer(printer);
+            SaleReceipts.OpenCashDrawer(printer, Desk.DrawerCommand);
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (DeviceErrors.IsDeviceFailure(ex))
         {
             Log.Warning(ex, "Cash drawer did not open");
             ErrorMessage = "The cash drawer did not open. The entry is saved; open the drawer by hand.";

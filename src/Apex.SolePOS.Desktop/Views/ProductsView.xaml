@@ -387,6 +387,12 @@
                                 <Button Content="Create missing barcodes" Style="{StaticResource SecondaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.QrCode}"
                                         Command="{Binding GenerateBarcodesCommand}" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}"
                                         ToolTip="Give every size and colour without a barcode an internal Code 128 barcode (its item code)" />
+                                <Button Content="Labels for all sizes" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" controls:Ui.Glyph="{x:Static controls:Icons.QrCode}"
+                                        Command="{Binding PrintArticleLabelsCommand}" Visibility="{Binding CanPrintLabels, Converter={StaticResource BoolToVisibility}}"
+                                        ToolTip="Open Barcode and Labels with every size and colour of this article" />
+                                <Button Content="Label for this size" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" controls:Ui.Glyph="{x:Static controls:Icons.QrCode}"
+                                        Command="{Binding PrintVariantLabelCommand}" Visibility="{Binding CanPrintLabels, Converter={StaticResource BoolToVisibility}}"
+                                        ToolTip="Open Barcode and Labels with the chosen size and colour" />
                             </StackPanel>
                             <DataGrid ItemsSource="{Binding Variants}" SelectedItem="{Binding SelectedVariant}" AutomationProperties.Name="Sizes and colours">
                                 <DataGrid.Columns>

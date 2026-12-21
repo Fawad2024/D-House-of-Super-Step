@@ -183,7 +183,7 @@ fictional data).
 
 ### Known limitations / follow-ups from Prompt 06
 
-- Barcode labels are previewed on screen; printing labels comes with the printing work of the point of sale (phase 7).
+- Barcode labels are previewed on screen; printing labels comes with the printing work of the point of sale (phase 7). (Done in Prompt 20.)
 - Stock changes other than opening stock (adjustments, transfers, counts) and low-stock alerts are phase 5 (done in Prompt 07).
 - Purchase costs set here are the starting cost; weighted average cost from goods receipts is phase 6.
 - The Excel export lists each article's sizes and colours from its details; very large catalogues (10,000+ articles)
@@ -561,6 +561,62 @@ permission of their document (sales, returns, receiving payments, supplier figur
 - Each copy is its own print job, so receipt printers cut between copies.
 - The shift report keeps its earlier 80 mm layout.
 
+## Prompt 20 — Optional barcode and shoe box labels ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| The shop works fully without barcodes, scanners or a label printer | ✅ | Labels are optional; sales, stock and the till find items by article number and SKU. A label without a barcode prints the SKU as Code 128 (the till finds it) or no code at all |
+| Optional internal Code 128, manufacturer barcode entry, unique barcode validation, manual entry, barcode lookup | ✅ | Existing since Prompt 06 (`ProductService.AddBarcodeAsync/GenerateBarcodesAsync`, `FreeBarcodeAsync`, unique index); Code 128 now also uses digit pairs (code set C) for shorter bars (`Code128.EncodeCompact`); Barcode and Labels finds an item by scanned or typed barcode or SKU (`LabelService.FindAsync`) |
+| No invented GTINs | ✅ | EAN-13, EAN-8 and UPC-A are printed only as stored (check digit verified); the shop's own codes are Code 128 of the SKU |
+| Optional QR code | ✅ | `LabelCode.QrCode` (own `QrCode` encoder) |
+| Label: official logo, D HOUSE OF SUPER STEPS, article and size in large bold letters, colour, product name, retail price, optional barcode | ✅ | `LabelComposer` (text and code), `LabelPages` (drawing for preview and printing); small labels put article and size on one line, larger ones on two, like the example |
+| Sizes 50×25, 50×30, 50×40, 60×40, 70×50 mm, custom size, multiple labels on A4 sheets | ✅ | `LabelSettings.Sizes`, custom 30–110 × 20–100 mm, A4 grid centred on the sheet (`LabelSettings.Grid`) |
+| Print individual or bulk labels, by article, by variant, after receiving goods, number of copies | ✅ | Barcode and Labels page; "Labels for all sizes" / "Label for this size" in Products; after a goods receipt the program offers one label per piece received; "1 label each" and "1 per pair in stock" |
+| Label preview, printer configuration, margins, DPI | ✅ | Live preview of the chosen item; print preview window; label printer from Settings › Devices for rolls, a chosen printer for A4 sheets; margin, gap, sheet margin and 150–1200 dpi; bars and QR modules are drawn in whole printer dots |
+| Print history | ✅ | New append-only tables `LabelPrintJobs` and `LabelPrintLines` (what was printed, by whom, on which printer); "Print again" uses today's prices |
+| Windows printers and dedicated thermal label printers | ✅ | Rolls: one label per page at the label size (any Windows label printer driver, e.g. TSC, Zebra, Xprinter); sheets: A4 on any printer |
+| Machine-readable barcodes; uniqueness and scanning tested | ✅ | `BarcodeSymbols` (EAN-13, EAN-8, UPC-A, Code 128); every symbol is read back by an independent scanner library (ZXing.Net, tests only) at 203 and 300 dpi, and every printed code is found by the till |
+
+One migration for each database (`LabelPrintJobs`, `LabelPrintLines`, with no-update/no-delete triggers). New permission
+"Print labels" (`inventory.print_labels`), given to Manager, Inventory Manager and Purchase Officer (Owner and Administrator
+have every permission); saving the label setup needs "Manage settings". New audit actions "Labels printed" and "Label setup
+changed". Barcode and Labels was the last module marked **Soon**: every module of the menus can now be opened.
+
+### Known limitations / follow-ups from Prompt 20
+
+- Labels print through the Windows printer driver as drawn pages; raw printer languages (ZPL, TSPL, EPL) are not sent.
+- The print history records what was sent to the printer; a printer that jams afterwards is not known to the program.
+- Very long codes on narrow labels give bars thinner than 0.19 mm: the preview warns and suggests a wider label or a QR code.
+- Each A4 job starts at the top-left label of a new sheet (partly used sheets cannot be continued).
+
+## Prompt 21 — Standard PC compatibility and optional hardware ✅
+
+**Minimum:** 64-bit Windows 10 (1809) or 11, Intel Core i3 or equivalent, 4 GB RAM, 1366 × 768 display, keyboard, mouse,
+local storage. **Recommended:** Windows 11, Intel Core i5 or equivalent, 8 GB RAM or more, SSD. **Mandatory hardware:** only
+the computer with its screen, keyboard and mouse. No internet connection is needed (only optional e-mail and WhatsApp use it).
+
+| Requirement | Status | Where |
+|---|---|---|
+| Works on a plain Windows PC; every optional device off until configured | ✅ | `HardwareSettings.None` is the default of a new installation (scanner, receipt printer, automatic printing, drawer, label printer and customer display all off); damaged stored values fall back to "off" or the safe default |
+| Switches: barcode scanner, receipt printer, automatic receipt printing, cash drawer, label printer, customer display | ✅ | Settings › Devices on this computer (`SettingsViewModel`): one tick box per device, its options shown only when it is on; automatic printing is the same choice as on the Till card and only prints when a receipt printer is set |
+| Diagnostics: receipt printing, label printing, barcode scanning, cash drawer, customer display | ✅ | **Test receipt printing** (Windows driver), optional **ESC/POS test**, **Test label printing** (a real sample label with the shop's label setup and barcode), scanner test box (`ScanDetector`: tells a scanner from typing by speed and Enter), **Test cash drawer** (chosen command), **Test customer display** (a sample item, then the thank-you; a preview window when no second screen is connected) |
+| Windows printer drivers first; optional documented ESC/POS; printers differ | ✅ | Receipts, reports and labels print through the Windows driver. `EscPos` holds the few raw commands (ESC @, ESC p 0/1 25 250, DLE DC4 1 0 5, GS V 66 3) and the drawer command is chosen per PC (pin 2, pin 5, real-time pulse); sent RAW by `RawPrinter` |
+| Customer display: official logo, article number, product name, size and colour, item price, running total, final amount, thank-you | ✅ | `CustomerDisplayText` (what it says, tested) and `CustomerDisplay` + `CustomerDisplayWindow` (a borderless window covering the chosen second screen, drawn at 1280 × 720 and scaled; light and dark). The thank-you stays 20 seconds or until the next item |
+| Missing or failing hardware never blocks business | ✅ | Every printer and drawer call at the till, cash desk and returns desk is guarded (`DeviceErrors`), the sale is saved first and the message says what to do; the customer display never throws and switches itself off after a failure; the scanner only adds a shortcut. A source test keeps it so |
+| Barcode scanner on the till | ✅ | Typing into the article box works as before; with the scanner switched on, a scan while the cursor is on the bill, a button or a list is looked up as an article too |
+| Tested without printer, scanner, drawer, touchscreen or internet | ✅ | See TESTING (Prompt 21): no-device sale with every device switched on, source checks for network use |
+
+No database change (the device choices are settings of this computer). The audit entry of "Settings changed" now also
+names the drawer command and the customer display.
+
+### Known limitations / follow-ups from Prompt 21
+
+- The customer display needs a second screen in extended mode; pole displays (serial VFD) are not supported.
+- Touchscreens work as a mouse; there is no on-screen keyboard of the program's own (Windows' touch keyboard is used).
+- The ESC/POS test and drawer commands are sent to a printer queue; printers on a serial port without a Windows driver are not
+  supported.
+- Not checked on a real second screen, receipt printer, drawer or scanner, nor on a 4 GB computer (see TESTING).
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -568,7 +624,7 @@ permission of their document (sales, returns, receiving payments, supplier figur
 | 1. Foundation | Solution, security, setup, users, audit log, backup | ✅ |
 | 2. Branding and user experience | Logo, icon, themes, styles, menus, status bar, help | ✅ |
 | 3. First-run setup and sign-in | Setup wizard, opening balances, devices, automatic backups, PIN, owner recovery | ✅ |
-| 4. Catalogue | Brands, categories, articles (article number), colours, size scales, variants (article × colour × size), SKU/barcode generation, selling prices, article search | ✅ Prompt 06 |
+| 4. Catalogue | Brands, categories, articles (article number), colours, size scales, variants (article × colour × size), SKU/barcode generation, selling prices, article search | ✅ Prompt 06 (barcode and shoe box labels in Prompt 20) |
 | 5. Inventory | Warehouses/locations, immutable stock ledger, opening stock, adjustments, transfers, stock counts, low-stock alerts, size/colour stock matrix | ✅ Prompt 07 |
 | 6. Suppliers & purchasing | Suppliers, purchase orders, goods receipt, purchase returns, supplier ledger and payments, weighted average cost | ✅ Prompt 08 |
 | 7. Point of sale | Fast keyboard-first sale screen, optional barcode scanner, discounts, multiple tenders (cash, card, bank, wallet), hold/recall, idempotent posting, receipt printing (Windows printer, optional ESC/POS), cash sessions / day close | ✅ Prompt 09 (cash sessions / day close in Prompt 11) |

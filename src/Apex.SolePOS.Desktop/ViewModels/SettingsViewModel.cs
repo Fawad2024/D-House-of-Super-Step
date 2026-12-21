@@ -10,6 +10,9 @@ using Apex.SolePOS.Desktop.Services;
 using Apex.SolePOS.Domain.Identity;
 using Apex.SolePOS.Domain.Sales;
 using Apex.SolePOS.Domain.Settings;
+using Apex.SolePOS.Application.Hardware;
+using Apex.SolePOS.Application.Labels;
+using Apex.SolePOS.Hardware.Displays;
 using Apex.SolePOS.Hardware.Printing;
 using Apex.SolePOS.Infrastructure.Environment;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -28,6 +31,10 @@ public sealed partial class SettingsViewModel : PageViewModel
     private readonly SystemSettingsService _systemSettings;
     private readonly WindowsPrinterCatalog _printerCatalog;
     private readonly DeviceTester _deviceTester;
+    private readonly LabelService _labels;
+    private readonly CustomerDisplay _customerDisplay;
+    private readonly bool _canPrintLabels;
+    private readonly ScanDetector _scanTest = new();
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private readonly AppPaths _paths;
@@ -35,8 +42,12 @@ public sealed partial class SettingsViewModel : PageViewModel
     private HardwareSettings? _savedHardware;
 
     public SettingsViewModel(BusinessProfileService profileService, SystemSettingsService systemSettings, CurrentSession session,
-        WindowsPrinterCatalog printerCatalog, DeviceTester deviceTester, DialogService dialogs, DisplayTimeZone timeZone, AppPaths paths, EmailSettingsViewModel email)
+        WindowsPrinterCatalog printerCatalog, DeviceTester deviceTester, DialogService dialogs, DisplayTimeZone timeZone, AppPaths paths, EmailSettingsViewModel email,
+        LabelService labels, CustomerDisplay customerDisplay)
     {
+        _labels = labels;
+        _customerDisplay = customerDisplay;
+        _canPrintLabels = session.HasPermission(Permissions.InventoryPrintLabels);
         ArgumentNullException.ThrowIfNull(email);
         MailAccount = email;
         _profileService = profileService;
@@ -60,7 +71,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         ((_saved is not null && CurrentDetails() != _saved) || (_savedHardware is not null && CurrentHardware() != _savedHardware) || HasUnsavedSecurity || HasUnsavedTill || HasUnsavedReceipts || HasUnsavedReturns || HasUnsavedCash || HasUnsavedExpenses || MailAccount.HasUnsavedChanges);
 
     public bool HasUnsavedDetails => CanEdit && _saved is not null && CurrentDetails() != _saved;
-    public bool HasUnsavedHardware => CanEdit && _savedHardware is not null && CurrentHardware() != _savedHardware;
+    public bool HasUnsavedHardware => CanEdit && _savedHardware is not null && (CurrentHardware() != _savedHardware || AutoPrintReceipts != (_savedTill.ReceiptPrinting == ReceiptPrinting.Always));
 
     public bool CanEdit { get; }
     public bool IsReadOnly => !CanEdit;
@@ -197,11 +208,22 @@ public sealed partial class SettingsViewModel : PageViewModel
     public ImageSource? LogoPreview => System.Windows.Application.Current?.Resources[LogoResources.BusinessLogoKey] as ImageSource;
 
     // ---------- Devices ----------
+    // Every device is optional and off until switched on here; nothing on this card is needed to sell.
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware), nameof(HasReceiptPrinter))]
-    [NotifyCanExecuteChangedFor(nameof(PrintReceiptTestCommand), nameof(OpenDrawerTestCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PrintReceiptTestCommand), nameof(PrintEscPosTestCommand), nameof(OpenDrawerTestCommand))]
+    private bool _useReceiptPrinter;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware), nameof(HasReceiptPrinter))]
+    [NotifyCanExecuteChangedFor(nameof(PrintReceiptTestCommand), nameof(PrintEscPosTestCommand), nameof(OpenDrawerTestCommand))]
     private Choice<string?> _selectedReceiptPrinter;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware), nameof(HasLabelPrinter))]
+    [NotifyCanExecuteChangedFor(nameof(PrintLabelTestCommand))]
+    private bool _useLabelPrinter;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware), nameof(HasLabelPrinter))]
@@ -215,18 +237,80 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware))]
+    private Choice<CashDrawerCommand> _selectedDrawerCommand = DrawerCommands[0];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware))]
     private bool _barcodeScanner;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ScannerTestResult))]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware))]
+    private bool _customerDisplayOn;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedChanges), nameof(HasUnsavedHardware))]
+    private Choice<string?> _selectedDisplayScreen = new(null, FirstOtherScreen);
+
+    [ObservableProperty]
     private string? _scannerTestText;
 
-    public bool HasReceiptPrinter => SelectedReceiptPrinter.Value is not null;
-    public bool HasLabelPrinter => SelectedLabelPrinter.Value is not null;
+    [ObservableProperty]
+    private string? _scannerTestResult;
 
-    public string? ScannerTestResult => string.IsNullOrWhiteSpace(ScannerTestText)
-        ? null
-        : $"The scanner works: it read \"{ScannerTestText.Trim()}\" ({ScannerTestText.Trim().Length} characters).";
+    [ObservableProperty]
+    private bool _scannerTestPassed;
+
+    [ObservableProperty]
+    private string? _displayTestResult;
+
+    private const string FirstOtherScreen = "The first screen that is not the main one";
+
+    public static IReadOnlyList<Choice<CashDrawerCommand>> DrawerCommands { get; } =
+    [
+        new(CashDrawerCommand.Pin2, "Standard (ESC p, pin 2): most printers"),
+        new(CashDrawerCommand.Pin5, "Second connector (ESC p, pin 5)"),
+        new(CashDrawerCommand.RealTimePulse, "Real-time pulse (DLE DC4): if the others do not work"),
+    ];
+
+    /// <summary>Screens for the customer display: "first other screen" and every screen that is not the main one.</summary>
+    public ObservableCollection<Choice<string?>> DisplayScreens { get; } = [];
+
+    public bool HasReceiptPrinter => UseReceiptPrinter && SelectedReceiptPrinter.Value is not null;
+    public bool HasLabelPrinter => UseLabelPrinter && SelectedLabelPrinter.Value is not null;
+
+    /// <summary>"Print every receipt automatically" (the same choice as on the Till card; saved by either button).</summary>
+    public bool AutoPrintReceipts
+    {
+        get => SelectedReceiptPrinting.Value == ReceiptPrinting.Always;
+        set
+        {
+            if (value != AutoPrintReceipts)
+            {
+                SelectedReceiptPrinting = Choices.Find(ReceiptPrintingChoices, value ? ReceiptPrinting.Always : ReceiptPrinting.Ask);
+            }
+        }
+    }
+
+    partial void OnUseReceiptPrinterChanged(bool value)
+    {
+        if (value && SelectedReceiptPrinter.Value is null)
+        {
+            SelectedReceiptPrinter = Printers.FirstOrDefault(p => p.Value is not null) ?? Printers[0];
+        }
+
+        if (!value)
+        {
+            CashDrawer = false;
+        }
+    }
+
+    partial void OnUseLabelPrinterChanged(bool value)
+    {
+        if (value && SelectedLabelPrinter.Value is null)
+        {
+            SelectedLabelPrinter = Printers.FirstOrDefault(p => p.Value is not null) ?? Printers[0];
+        }
+    }
 
     partial void OnSelectedReceiptPrinterChanged(Choice<string?> value)
     {
@@ -234,6 +318,26 @@ public sealed partial class SettingsViewModel : PageViewModel
         {
             CashDrawer = false;
         }
+    }
+
+    /// <summary>The scanner test box: the code arrived (Enter). Shows what was read and whether it came fast enough to be a scanner.</summary>
+    public void ScannerTestCharacter(char character, TimeSpan at) => _scanTest.Push(character, at);
+
+    public void ScannerTestEnter(TimeSpan at)
+    {
+        var typed = ScannerTestText?.Trim();
+        var scan = _scanTest.Enter(at);
+        ScannerTestText = string.Empty;
+        if (string.IsNullOrEmpty(typed))
+        {
+            ScannerTestResult = null;
+            return;
+        }
+
+        ScannerTestPassed = scan is not null;
+        ScannerTestResult = scan is not null
+            ? $"The scanner works: it read \"{scan.Code}\" ({scan.Code.Length} characters, {scan.AverageGapMs:0.#} ms per character) and pressed Enter."
+            : $"\"{typed}\" looks typed by hand, not scanned. Scan a barcode into this box: the scanner must be in keyboard (HID) mode and send Enter after each code.";
     }
 
     // ---------- Sign-in ----------
@@ -306,7 +410,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     private string _maxDiscountText = SalesSettings.DefaultMaxDiscountPercent.ToString(CultureInfo.InvariantCulture);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasUnsavedTill))]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedTill), nameof(AutoPrintReceipts), nameof(HasUnsavedHardware), nameof(HasUnsavedChanges))]
     private Choice<ReceiptPrinting> _selectedReceiptPrinting = ReceiptPrintingChoices[0];
 
     public bool HasUnsavedTill => CanEdit &&
@@ -339,6 +443,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         if (await RunAsync(() => _systemSettings.SaveSalesAsync(settings), "Till settings saved."))
         {
             ShowTill(settings);
+            OnPropertyChanged(nameof(HasUnsavedHardware));
         }
     }
 
@@ -810,10 +915,34 @@ public sealed partial class SettingsViewModel : PageViewModel
     [RelayCommand]
     private async Task SaveHardwareAsync()
     {
-        var hardware = CurrentHardware();
-        if (await RunAsync(() => _systemSettings.SaveHardwareAsync(hardware), "Device settings saved."))
+        if (UseReceiptPrinter && SelectedReceiptPrinter.Value is null)
         {
+            ErrorMessage = "Choose the receipt printer, or switch the receipt printer off.";
+            return;
+        }
+
+        if (UseLabelPrinter && SelectedLabelPrinter.Value is null)
+        {
+            ErrorMessage = "Choose the label printer, or switch the label printer off.";
+            return;
+        }
+
+        var hardware = CurrentHardware();
+        var printing = AutoPrintReceipts ? ReceiptPrinting.Always : _savedTill.ReceiptPrinting == ReceiptPrinting.Always ? ReceiptPrinting.Ask : _savedTill.ReceiptPrinting;
+        var till = _savedTill with { ReceiptPrinting = printing };
+        if (await RunAsync(async () =>
+            {
+                await _systemSettings.SaveHardwareAsync(hardware);
+                if (till != _savedTill)
+                {
+                    await _systemSettings.SaveSalesAsync(till);
+                }
+            }, "Device settings saved. They apply on this computer the next time the till is opened."))
+        {
+            _savedTill = till;
+            OnPropertyChanged(nameof(HasUnsavedTill));
             ShowHardware(hardware);
+            _customerDisplay.Configure(hardware, BusinessName);
         }
     }
 
@@ -833,23 +962,64 @@ public sealed partial class SettingsViewModel : PageViewModel
     {
         _deviceTester.PrintTestPage(SelectedReceiptPrinter.Value!, BusinessName, narrow: true);
         return Task.CompletedTask;
-    }, "Test page sent to the receipt printer.");
+    }, "Test page sent to the receipt printer through its Windows driver.");
+
+    /// <summary>Optional: a few lines in raw ESC/POS and a paper cut, for printers that understand it.</summary>
+    [RelayCommand(CanExecute = nameof(HasReceiptPrinter))]
+    private Task PrintEscPosTestAsync() => RunAsync(() =>
+    {
+        _deviceTester.PrintEscPosTest(SelectedReceiptPrinter.Value!, BusinessName);
+        return Task.CompletedTask;
+    }, "ESC/POS test sent. If the printer printed strange characters or nothing, it does not use ESC/POS: receipts still print through the Windows driver.");
 
     [RelayCommand(CanExecute = nameof(HasLabelPrinter))]
-    private Task PrintLabelTestAsync() => RunAsync(() =>
+    private async Task PrintLabelTestAsync()
     {
-        _deviceTester.PrintTestPage(SelectedLabelPrinter.Value!, BusinessName, narrow: true);
-        return Task.CompletedTask;
-    }, "Test page sent to the label printer.");
+        var settings = LabelSettings.Default;
+        if (_canPrintLabels && !await RunAsync(async () => settings = (await _labels.GetSetupAsync()).Settings))
+        {
+            return;
+        }
+
+        await RunAsync(() =>
+        {
+            DeviceTester.PrintTestLabel(SelectedLabelPrinter.Value!, settings, BusinessName);
+            return Task.CompletedTask;
+        }, $"A sample label ({settings.Describe()}) was sent to the label printer. Scan its barcode to check it.");
+    }
 
     private bool CanOpenDrawer() => HasReceiptPrinter && CashDrawer;
 
     [RelayCommand(CanExecute = nameof(CanOpenDrawer))]
     private Task OpenDrawerTestAsync() => RunAsync(() =>
     {
-        DeviceTester.OpenCashDrawer(SelectedReceiptPrinter.Value!);
+        DeviceTester.OpenCashDrawer(SelectedReceiptPrinter.Value!, SelectedDrawerCommand.Value);
         return Task.CompletedTask;
-    }, "Open command sent. If the drawer did not open, check its cable to the receipt printer.");
+    }, "Open command sent. If the drawer did not open, check its cable to the receipt printer, or try another opening command.");
+
+    [RelayCommand]
+    private void TestCustomerDisplay()
+    {
+        FillScreens(SelectedDisplayScreen.Value);
+        DisplayTestResult = _customerDisplay.Test(SelectedDisplayScreen.Value, BusinessName);
+    }
+
+    private void FillScreens(string? selected)
+    {
+        DisplayScreens.Clear();
+        DisplayScreens.Add(new Choice<string?>(null, FirstOtherScreen));
+        foreach (var screen in Screens.All().Where(s => !s.IsPrimary))
+        {
+            DisplayScreens.Add(new Choice<string?>(screen.DeviceName, screen.Text));
+        }
+
+        if (selected is not null && !DisplayScreens.Any(s => string.Equals(s.Value, selected, StringComparison.OrdinalIgnoreCase)))
+        {
+            DisplayScreens.Add(new Choice<string?>(selected, "A screen that is not connected now"));
+        }
+
+        SelectedDisplayScreen = DisplayScreens.FirstOrDefault(s => string.Equals(s.Value, selected, StringComparison.OrdinalIgnoreCase)) ?? DisplayScreens[0];
+    }
 
     [RelayCommand]
     private void OpenDataFolder() => DialogService.OpenFolder(_paths.DataRoot);
@@ -881,8 +1051,13 @@ public sealed partial class SettingsViewModel : PageViewModel
         _savedHardware = null;
         SelectedReceiptPrinter = Printers.FirstOrDefault(p => string.Equals(p.Value, hardware.ReceiptPrinter, StringComparison.OrdinalIgnoreCase)) ?? Printers[0];
         SelectedLabelPrinter = Printers.FirstOrDefault(p => string.Equals(p.Value, hardware.LabelPrinter, StringComparison.OrdinalIgnoreCase)) ?? Printers[0];
+        UseReceiptPrinter = SelectedReceiptPrinter.Value is not null;
+        UseLabelPrinter = SelectedLabelPrinter.Value is not null;
         BarcodeScanner = hardware.BarcodeScanner;
         CashDrawer = hardware.CashDrawer && HasReceiptPrinter;
+        SelectedDrawerCommand = Choices.Find(DrawerCommands, hardware.DrawerCommand);
+        CustomerDisplayOn = hardware.CustomerDisplay;
+        FillScreens(hardware.CustomerDisplayScreen);
         _savedHardware = CurrentHardware();
         OnPropertyChanged(nameof(HasUnsavedChanges));
         OnPropertyChanged(nameof(HasUnsavedHardware));
@@ -910,7 +1085,12 @@ public sealed partial class SettingsViewModel : PageViewModel
         SelectedFinancialYear.Value, InvoicePrefix.Trim().ToUpperInvariant());
 
     private HardwareSettings CurrentHardware() =>
-        new(SelectedReceiptPrinter.Value, SelectedLabelPrinter.Value, BarcodeScanner, CashDrawer && HasReceiptPrinter);
+        new(UseReceiptPrinter ? SelectedReceiptPrinter.Value : null, UseLabelPrinter ? SelectedLabelPrinter.Value : null, BarcodeScanner, CashDrawer && HasReceiptPrinter)
+        {
+            DrawerCommand = SelectedDrawerCommand.Value,
+            CustomerDisplay = CustomerDisplayOn,
+            CustomerDisplayScreen = SelectedDisplayScreen.Value,
+        };
 
     private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

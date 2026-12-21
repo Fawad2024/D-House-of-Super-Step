@@ -147,6 +147,8 @@ public static class AuditActions
     public const string HeldSaleDiscarded = "sales.held_sale_discarded";
     public const string SaleDraftCancelled = "sales.draft_cancelled";
     public const string ReceiptPrinted = "sales.receipt_printed";
+    public const string LabelsPrinted = "labels.printed";
+    public const string LabelSettingsChanged = "labels.settings_changed";
     public const string CustomerCreated = "sales.customer_created";
     public const string CustomerUpdated = "customers.updated";
     public const string LoyaltyRulesChanged = "customers.loyalty_rules";
@@ -320,6 +322,8 @@ public static class AuditActions
         [HeldSaleDiscarded] = "Held bill thrown away",
         [SaleDraftCancelled] = "Unpaid bill cancelled",
         [ReceiptPrinted] = "Receipt printed again",
+        [LabelsPrinted] = "Labels printed",
+        [LabelSettingsChanged] = "Label setup changed",
         [CustomerCreated] = "Customer added",
         [CustomerUpdated] = "Customer changed",
         [LoyaltyRulesChanged] = "Loyalty rules changed",

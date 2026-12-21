@@ -76,7 +76,8 @@ Returns and Exchanges, Expenses, Reports. The **Advanced** menu shows every modu
 switch between them (the switch at the top of the menu, or Ctrl+Shift+M); Cashiers always use the simple menu.
 The choice is remembered for your account. Both menus show only what your role may open.
 
-Modules marked **Soon** arrive in later updates; they cannot be opened yet.
+Every module in the menus can be opened by people whose role allows it. Choices marked **Soon** (such as the network
+installation modes) arrive in later updates and cannot be chosen yet.
 
 **Theme.** The program starts in the light theme. The moon button (or Ctrl+Shift+T) switches to the dark theme,
 which some people find easier in a dim shop. The choice is remembered for your account.
@@ -632,6 +633,51 @@ On the report:
 Each saved file and each print is written in the activity log. A report you may not see is not in the list, and the program
 refuses it also if asked another way.
 
+## 5o. Barcode and Labels
+
+Shoe box labels are **optional**: the shop sells, counts and receives stock without any barcode, scanner or label printer.
+A label shows the shop's logo and name, the **article number** and **size** in large bold letters, the colour, the product name,
+the price and, if you like, a barcode or QR code:
+
+```
+D HOUSE OF SUPER STEPS
+ARTICLE: 1056
+SIZE: 38
+COLOUR: BLACK
+PRICE: PKR 3,500
+||||||||||||||||||||||
+```
+
+You need the "Print labels" permission (Manager, Inventory Manager and Purchase Officer have it).
+
+**Adding items.** Open **Barcode and Labels** and:
+
+- scan or type a **barcode** or **item code (SKU)** and press Enter: that size and colour is added (scan again for another label);
+- type an **article number** or name and press **Find**: its sizes and colours are listed; press **Add** for one or **Add all**;
+- choose **Goods received from a supplier** and press **Add goods received**: one label for every piece received.
+
+From **Products** you can also press **Labels for all sizes** or **Label for this size** on the "Sizes, colours and barcodes" tab.
+After receiving goods in **Purchases**, the program asks whether to print one label per piece; **Not now** leaves everything as it is.
+
+In the list, type the number of **Labels** for each line, or use **1 label each** or **1 per pair in stock**. Then press
+**Preview and print**: check the pages, choose the printer and press **Print labels**.
+
+**Which code is printed.** An item's own barcode (for example the manufacturer's EAN-13 on the box) is printed exactly as
+it is. An item without a barcode gets its item code (SKU) as a Code 128 barcode, which the till also finds. The program never
+makes up manufacturer numbers. Barcodes are added in **Products** ("Add barcode", or "Create missing barcodes" for the
+shop's own codes); a barcode already used by another item is refused.
+
+**Label setup** (right side): label size (50 × 25, 50 × 30, 50 × 40, 60 × 40, 70 × 50 mm or a custom size), **label printer**
+(a roll of labels; the printer is the label printer of Settings › Devices) or **ordinary printer** (A4 label sheets, with the
+space between labels and around the sheet), the margin inside a label, the printer's **dots per inch** (203 or 300 for most
+label printers, 600 for office printers; see the printer's box), barcode, QR code or no code, and whether to show the logo
+and the product name. The preview changes as you choose. **Save setup** keeps it for everyone (needs "Manage settings");
+otherwise the changes are used only for this printing. If the preview warns that bars are very thin, use a wider label or
+a QR code.
+
+**Print history** lists every printing: when, by whom, for what, how many labels, the size and the printer. Choose one to
+see its items; **Print again** adds them to the list with today's prices. The history cannot be changed or deleted.
+
 ## 5b. Categories and Brands
 
 The shop starts with 16 footwear categories (Ladies Shoes, Ladies Heels, … Accessories). People allowed to manage
@@ -657,8 +703,21 @@ Open **Change password** from the menu under your name (or Ctrl+Shift+P).
   **Discard changes** puts back the saved details. Managers can see but not change them.
 - **Logo**: **Choose image…** (PNG or JPEG, up to 2 MB) or **Use official logo**. Saved at once; shown on the
   sign-in screen, the menu and the dashboard.
-- **Devices on this computer**: receipt printer, cash drawer, label printer and barcode scanner, with test
-  buttons → **Save devices**. The till prints receipts straight to the receipt printer chosen here.
+- **Devices on this computer** (all optional, all off at first; the till works with none of them). Tick a device to
+  switch it on and see its options and tests, then **Save devices**:
+  - **Receipt printer**: choose it (install its Windows driver first). *Print the receipt automatically after each sale*
+    (the same choice as on the Till card). *Cash drawer connected to the receipt printer*: it opens for cash payments;
+    if it does not open with **Test cash drawer**, try another *How the drawer is opened*. **Test receipt printing**
+    prints a test page through Windows; **ESC/POS test** (optional) shows whether the printer understands ESC/POS.
+  - **Label printer**: choose it; **Test label printing** prints one sample label with its barcode, to scan.
+  - **USB barcode scanner**: scan any barcode into the test box. It says whether the code came from a scanner (fast,
+    with Enter) or was typed. On the till, a scan then also works when the cursor is not in the article box.
+  - **Customer display on a second screen**: connect the second monitor and set Windows to *Extend these displays*.
+    The customer sees the logo, each item with its size, colour and price, the running total, then the final amount,
+    what was paid, the change and "Thank you for shopping!". **Test customer display** shows a sample on that screen
+    (or in a window on this screen when no second screen is found).
+  If a device is missing or fails, the sale is still saved: the till says what happened (for example "the receipt did
+  not print … press F9") and you carry on.
 - **Till**: the largest discount staff may give without a manager (% of the bill) and when receipts are printed
   (a Print button after each sale, always, or never) → **Save till settings**.
 - **Receipts and invoices**: the receipt paper (58 mm, 80 mm, A4, A5), the letter size (7–14 points), the margins of

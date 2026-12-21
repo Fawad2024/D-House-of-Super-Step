@@ -3,7 +3,7 @@
 Generated from the EF Core model by `SchemaReferenceTests` (do not edit by hand; see `DATABASE.md` for the rules
 behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change to regenerate this file.
 
-113 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
+115 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
 `×100` for rupee amounts (paisa), `×10000` for unit costs, rates and percentages with four decimals.
 
 ## Contents
@@ -12,7 +12,7 @@ behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change t
 - **Organization settings**: [AppSettings](#appsettings), [BusinessLogos](#businesslogos)
 - **Security**: [LoginHistories](#loginhistories), [ManagerApprovals](#managerapprovals), [Permissions](#permissions), [RolePermissions](#rolepermissions), [Roles](#roles), [UserBranches](#userbranches), [UserRoles](#userroles), [UserSessions](#usersessions), [Users](#users)
 - **Security: audit**: [AuditLogs](#auditlogs)
-- **Product catalogue**: [Brands](#brands), [Categories](#categories), [Collections](#collections), [Colours](#colours), [Materials](#materials), [PriceHistories](#pricehistories), [ProductBarcodes](#productbarcodes), [ProductImages](#productimages), [ProductVariants](#productvariants), [Products](#products), [Seasons](#seasons), [SizeGroups](#sizegroups), [Sizes](#sizes), [SubCategories](#subcategories), [TaxCategories](#taxcategories)
+- **Product catalogue**: [Brands](#brands), [Categories](#categories), [Collections](#collections), [Colours](#colours), [LabelPrintJobs](#labelprintjobs), [LabelPrintLines](#labelprintlines), [Materials](#materials), [PriceHistories](#pricehistories), [ProductBarcodes](#productbarcodes), [ProductImages](#productimages), [ProductVariants](#productvariants), [Products](#products), [Seasons](#seasons), [SizeGroups](#sizegroups), [Sizes](#sizes), [SubCategories](#subcategories), [TaxCategories](#taxcategories)
 - **Inventory**: [InventoryBalances](#inventorybalances), [InventoryReservations](#inventoryreservations), [InventoryTransactions](#inventorytransactions), [StockAdjustmentLines](#stockadjustmentlines), [StockAdjustments](#stockadjustments), [StockCountLines](#stockcountlines), [StockCounts](#stockcounts), [StockTransferLines](#stocktransferlines), [StockTransfers](#stocktransfers), [Warehouses](#warehouses)
 - **Sales**: [CashCountLines](#cashcountlines), [CashCounts](#cashcounts), [CashMovements](#cashmovements), [CashierShifts](#cashiershifts), [Exchanges](#exchanges), [HeldSales](#heldsales), [ReceiptSnapshots](#receiptsnapshots), [SaleLines](#salelines), [SalePayments](#salepayments), [SalePromotions](#salepromotions), [SaleReturnLines](#salereturnlines), [SaleReturns](#salereturns), [Sales](#sales)
 - **Purchasing**: [GoodsReceiptLines](#goodsreceiptlines), [GoodsReceipts](#goodsreceipts), [PurchaseInvoiceLines](#purchaseinvoicelines), [PurchaseInvoiceReceipts](#purchaseinvoicereceipts), [PurchaseInvoices](#purchaseinvoices), [PurchaseOrderClosures](#purchaseorderclosures), [PurchaseOrderLines](#purchaseorderlines), [PurchaseOrders](#purchaseorders), [PurchaseReturnLines](#purchasereturnlines), [PurchaseReturns](#purchasereturns), [SupplierLedgerEntries](#supplierledgerentries), [SupplierPayments](#supplierpayments), [SupplierProductReferences](#supplierproductreferences), [Suppliers](#suppliers)
@@ -567,6 +567,67 @@ Indexes:
 - `IX_Colours_DeletedAtUtc` (DeletedAtUtc)
 - `IX_Colours_OrganizationId_Code` (OrganizationId, Code) **unique**
 - `IX_Colours_OrganizationId_NormalizedName` (OrganizationId, NormalizedName) **unique**
+
+### LabelPrintJobs
+
+Entity `LabelPrintJob` · append-only
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| BranchId | uuid | TEXT |  | FK → Branches (Restrict) |
+| Labels | integer | INTEGER |  |  |
+| Layout | character varying(80) | TEXT |  |  |
+| PrintedAtUtc | timestamp with time zone | TEXT |  |  |
+| Printer | character varying(200) | TEXT | yes |  |
+| Reference | character varying(60) | TEXT | yes |  |
+| Source | character varying(30) | TEXT |  |  |
+| UserId | uuid | TEXT | yes | FK → Users (Restrict) |
+| UserName | character varying(100) | TEXT |  |  |
+
+Indexes:
+
+- `IX_LabelPrintJobs_BranchId` (BranchId)
+- `IX_LabelPrintJobs_PrintedAtUtc` (PrintedAtUtc)
+- `IX_LabelPrintJobs_UserId` (UserId)
+
+Checks:
+
+- `CK_LabelPrintJobs_Labels`: `"Labels" >= 1`
+- `CK_LabelPrintJobs_Source`: `"Source" IN ('Manual', 'Article', 'Variant', 'GoodsReceipt', 'Reprint')`
+
+Triggers: `TR_LabelPrintJobs_NoDelete`, `TR_LabelPrintJobs_NoUpdate`
+
+### LabelPrintLines
+
+Entity `LabelPrintLine` · append-only
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| ArticleNumber | character varying(30) | TEXT |  |  |
+| Barcode | character varying(48) | TEXT | yes |  |
+| Colour | character varying(100) | TEXT | yes |  |
+| Copies | integer | INTEGER |  |  |
+| LabelPrintJobId | uuid | TEXT |  | FK → LabelPrintJobs (Restrict) |
+| LineNumber | integer | INTEGER |  |  |
+| Price | numeric(18,2) | INTEGER |  | ×100 |
+| ProductName | character varying(150) | TEXT |  |  |
+| ProductVariantId | uuid | TEXT |  | FK → ProductVariants (Restrict) |
+| Size | character varying(40) | TEXT | yes |  |
+
+Indexes:
+
+- `IX_LabelPrintLines_LabelPrintJobId_LineNumber` (LabelPrintJobId, LineNumber) **unique**
+- `IX_LabelPrintLines_ProductVariantId` (ProductVariantId)
+
+Checks:
+
+- `CK_LabelPrintLines_Copies`: `"Copies" BETWEEN 1 AND 999`
+- `CK_LabelPrintLines_LineNumber`: `"LineNumber" >= 1`
+- `CK_LabelPrintLines_Price_NotNegative`: `"Price" >= 0`
+
+Triggers: `TR_LabelPrintLines_NoDelete`, `TR_LabelPrintLines_NoUpdate`
 
 ### Materials
 

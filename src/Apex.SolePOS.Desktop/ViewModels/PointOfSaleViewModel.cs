@@ -181,6 +181,8 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 {
     private readonly SaleService _sales;
     private readonly BusinessProfileService _business;
+    private readonly CustomerDisplay _display;
+    private string? _shopName;
     private readonly ReceiptOutput _receipts;
     private readonly SystemSettingsService _settings;
     private readonly DialogService _dialogs;
@@ -195,8 +197,10 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     private Guid? _discardHeldId;
 
     public PointOfSaleViewModel(SaleService sales, BusinessProfileService business, ReceiptOutput receipts, SystemSettingsService settings, ShareReceiptViewModel share,
-        DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider, ShellNavigator navigator, CurrentSession session)
+        DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider, ShellNavigator navigator, CurrentSession session, CustomerDisplay display)
     {
+        ArgumentNullException.ThrowIfNull(display);
+        _display = display;
         ArgumentNullException.ThrowIfNull(share);
         Share = share;
         share.Closed += (_, _) =>
@@ -557,6 +561,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         {
             Till = info;
             _offers = info!.Offers;
+            await ConfigureDisplayAsync(info.Hardware);
             OnPropertyChanged(nameof(AsksCoupon));
             ShowSalespeople(info);
             var selected = SelectedMethod?.Id;
@@ -609,6 +614,24 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     {
         ClosePanel();
         RequestFocus("article");
+    }
+
+    /// <summary>True when a USB barcode scanner is switched on in Settings › Devices.</summary>
+    public bool ScannerOn => Till?.Hardware.BarcodeScanner == true;
+
+    /// <summary>
+    /// A code from the barcode scanner that arrived while the keyboard focus was not in a text box (on the bill, a
+    /// button or a list): it is looked up as if typed in the article box. Ignored while a panel is open.
+    /// </summary>
+    public void Scanned(string code)
+    {
+        if (IsPanelOpen || string.IsNullOrWhiteSpace(code) || SearchCommand.IsRunning)
+        {
+            return;
+        }
+
+        ArticleText = code.Trim();
+        SearchCommand.Execute(null);
     }
 
     [RelayCommand]
@@ -850,6 +873,8 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
     private void OnLineChanged(object? sender, PropertyChangedEventArgs e) => Recalculate();
 
+    partial void OnSelectedLineChanged(CartLine? value) => ShowOnDisplay(Total);
+
     private decimal ItemsTotal => Cart.Sum(l => l.LineTotal);
 
     private decimal BillDiscount => TillMath.Discount(BillDiscountText, ItemsTotal, out _) ?? 0m;
@@ -892,6 +917,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     {
         var (subtotal, offers, discounts, member, tax, total) = bill;
         Total = total;
+        ShowOnDisplay(total);
         OfferTotalText = offers > 0 ? "-" + TillMath.Rs(offers) : string.Empty;
         SubtotalText = TillMath.Rs(subtotal);
         DiscountTotalText = discounts > 0 ? "-" + TillMath.Rs(discounts) : string.Empty;
@@ -1249,14 +1275,28 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         var paidCash = payments.Any(p => PaymentMethods.FirstOrDefault(m => m.Id == p.PaymentMethodId)?.Kind == PaymentKind.Cash);
         LastSale = new CompletedSaleInfo(result.SaleId, result.Number, result.Total, result.Change, result.OnCredit);
         ClearBill();
+        _display.Show(CustomerDisplayText.Thanks(_shopName, result.Total, result.Change, result.OnCredit));
         StatusMessage = result.AlreadyRecorded
             ? $"Sale {result.Number} was already completed. It was not recorded again."
             : $"Sale {result.Number} completed." + (result.Change > 0 ? $" Give change: {TillMath.Rs(result.Change)}." : string.Empty);
-        OpenDrawer(paidCash);
+        var drawerNote = OpenDrawer(paidCash);
         await ReadOffersAgainAsync();
         if (!result.AlreadyRecorded && Till?.Settings.ReceiptPrinting == ReceiptPrinting.Always)
         {
-            await PrintReceiptAsync(result.SaleId, result.Number);
+            // Automatic printing needs a receipt printer: without one the sale is done, and F9 prints on any printer.
+            if (Till.ReceiptPrinter is null)
+            {
+                StatusMessage += " No receipt printer is set up, so the receipt was not printed automatically (F9 prints it).";
+            }
+            else
+            {
+                await PrintReceiptAsync(result.SaleId, result.Number);
+            }
+        }
+
+        if (drawerNote is not null)
+        {
+            ErrorMessage = ErrorMessage is { Length: > 0 } printNote ? drawerNote + " " + printNote : drawerNote;
         }
 
         RequestFocus("article");
@@ -1309,21 +1349,23 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         ];
     }
 
-    private void OpenDrawer(bool paidCash)
+    /// <summary>Opens the cash drawer for a cash payment when one is switched on; returns a note when it did not open.</summary>
+    private string? OpenDrawer(bool paidCash)
     {
         if (!paidCash || Till is not { CashDrawer: true, ReceiptPrinter: { } printer })
         {
-            return;
+            return null;
         }
 
         try
         {
-            SaleReceipts.OpenCashDrawer(printer);
+            SaleReceipts.OpenCashDrawer(printer, Till.Hardware.DrawerCommand);
+            return null;
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (DeviceErrors.IsDeviceFailure(ex))
         {
             Log.Warning(ex, "Cash drawer did not open");
-            ErrorMessage = "The cash drawer did not open. The sale is saved; open the drawer by hand.";
+            return "The cash drawer did not open. The sale is saved; open the drawer by hand.";
         }
     }
 
@@ -1368,6 +1410,44 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         return Share.OpenAsync(last.SaleId);
     }
 
+    /// <summary>Takes the devices of this computer for the customer display (off unless switched on in Settings).</summary>
+    private async Task ConfigureDisplayAsync(HardwareSettings hardware)
+    {
+        if (hardware.CustomerDisplay && _shopName is null)
+        {
+            try
+            {
+                _shopName = (await _business.GetAsync())?.BusinessName;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The display shows the default shop name; selling goes on.
+                Log.Warning(ex, "Shop name for the customer display could not be read");
+            }
+        }
+
+        _display.Configure(hardware, _shopName);
+        if (Cart.Count == 0)
+        {
+            _display.ShowIdle();
+        }
+    }
+
+    /// <summary>The item last added or changed and the bill so far, for the customer display.</summary>
+    private void ShowOnDisplay(decimal total)
+    {
+        var line = SelectedLine is { } selected && Cart.Contains(selected) ? selected : Cart.LastOrDefault();
+        if (line is null)
+        {
+            _display.ShowIdle();
+            return;
+        }
+
+        var v = line.Variant;
+        _display.Show(CustomerDisplayText.Item(_shopName, line.ArticleNumber, line.Name, v.Size, v.Colour, v.Width, line.Quantity, line.UnitPrice,
+            Cart.Sum(l => l.Quantity), total));
+    }
+
     private async Task PrintReceiptAsync(Guid saleId, string? number)
     {
         var again = _printed.Contains(saleId);
@@ -1391,10 +1471,10 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
                 StatusMessage = again ? $"Receipt {receipt!.Number} printed again." : message ?? $"Receipt {receipt!.Number} printed.";
             }
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.Printing.PrintSystemException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (DeviceErrors.IsDeviceFailure(ex))
         {
             Log.Warning(ex, "Receipt {Number} did not print", receipt!.Number);
-            ErrorMessage = $"Sale {number ?? receipt.Number} is saved, but the receipt did not print: {ex.Message} Check the printer and press F9 to print it.";
+            ErrorMessage = $"Sale {number ?? receipt.Number} is saved, but the receipt did not print: {ex.Message} Press F9 to print it when the printer is ready.";
         }
     }
 

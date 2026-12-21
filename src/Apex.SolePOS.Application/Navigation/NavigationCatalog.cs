@@ -133,7 +133,7 @@ public static class NavigationCatalog
         Expenses,
         new(ModuleKeys.Employees, "Employees", "Staff, attendance, targets, salaries and commission", Permissions.EmployeesView, true),
         Reports,
-        Planned(ModuleKeys.Barcodes, "Barcode and Labels", "Print price tags and barcodes"),
+        new(ModuleKeys.Barcodes, "Barcode and Labels", "Shoe box labels, barcodes and the label print history", Permissions.InventoryPrintLabels, true),
         new(ModuleKeys.Users, "Users and Permissions", "Staff accounts and roles", Permissions.UsersView, true),
         new(ModuleKeys.AuditLogs, "Audit Logs", "Who did what, and when", Permissions.AuditLogView, true),
         new(ModuleKeys.Backup, "Backup and Restore", "Protect the shop's data", Permissions.BackupCreate, true),
@@ -162,6 +162,4 @@ public static class NavigationCatalog
         ArgumentNullException.ThrowIfNull(hasPermission);
         return Find(key) is { IsAvailable: true } entry && entry.AllowedBy(hasPermission);
     }
-
-    private static NavigationEntry Planned(string key, string title, string description) => new(key, title, description, null, false);
 }

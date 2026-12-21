@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Media;
 using Apex.SolePOS.Application.Catalog;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Navigation;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Desktop.Services;
@@ -74,8 +75,13 @@ public sealed partial class ProductDetailsViewModel : ViewModelBase
     private bool _historyLoaded;
     private bool _movementsLoaded;
 
-    public ProductDetailsViewModel(ProductService products, StockService stock, CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone)
+    private readonly ShellNavigator _navigator;
+
+    public ProductDetailsViewModel(ProductService products, StockService stock, CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone,
+        ShellNavigator navigator)
     {
+        _navigator = navigator;
+        CanPrintLabels = session.HasPermission(Permissions.InventoryPrintLabels);
         _products = products;
         _stock = stock;
         _dialogs = dialogs;
@@ -93,6 +99,7 @@ public sealed partial class ProductDetailsViewModel : ViewModelBase
     public event EventHandler? Changed;
 
     public bool CanEdit { get; }
+    public bool CanPrintLabels { get; }
     public bool CanAdd { get; }
     public bool CanChangePrices { get; }
     public bool CanSeeCost { get; }
@@ -819,4 +826,28 @@ public sealed partial class ProductDetailsViewModel : ViewModelBase
     }
 
     public void ClearSecrets() => ManagerPassword = string.Empty;
+
+    /// <summary>Opens Barcode and Labels with every size and colour of the article.</summary>
+    [RelayCommand]
+    private void PrintArticleLabels()
+    {
+        if (Product is { } product)
+        {
+            _navigator.NavigateTo(ModuleKeys.Barcodes, LabelsViewModel.ArticleAction + product.Id.ToString());
+        }
+    }
+
+    /// <summary>Opens Barcode and Labels with the chosen size and colour.</summary>
+    [RelayCommand]
+    private void PrintVariantLabel()
+    {
+        if (SelectedVariant is { } row)
+        {
+            _navigator.NavigateTo(ModuleKeys.Barcodes, LabelsViewModel.VariantAction + row.Variant.Id.ToString());
+        }
+        else
+        {
+            ErrorMessage = "Choose a size and colour first.";
+        }
+    }
 }

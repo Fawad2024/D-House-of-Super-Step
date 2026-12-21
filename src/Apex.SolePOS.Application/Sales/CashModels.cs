@@ -70,6 +70,9 @@ public sealed record CashDesk(
     /// <summary>The receipt printer chosen in Settings (shift reports print there) and whether a cash drawer is connected to it.</summary>
     public string? ReceiptPrinter { get; init; }
     public bool CashDrawer { get; init; }
+
+    /// <summary>The ESC/POS command that opens the drawer.</summary>
+    public Hardware.CashDrawerCommand DrawerCommand { get; init; }
 }
 
 /// <summary>A shift with its cash arithmetic.</summary>

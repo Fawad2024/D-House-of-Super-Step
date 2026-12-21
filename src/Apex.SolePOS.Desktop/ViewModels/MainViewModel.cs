@@ -57,6 +57,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
         [ModuleKeys.StockAdjustments] = typeof(StockAdjustmentsViewModel),
         [ModuleKeys.StockTransfers] = typeof(StockTransfersViewModel),
         [ModuleKeys.StockCounts] = typeof(StockCountsViewModel),
+        [ModuleKeys.Barcodes] = typeof(LabelsViewModel),
         [ModuleKeys.Purchases] = typeof(PurchasesViewModel),
         [ModuleKeys.Suppliers] = typeof(SuppliersViewModel),
         [ModuleKeys.Reports] = typeof(ReportsViewModel),

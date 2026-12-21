@@ -229,6 +229,14 @@ document (unique `Kind` + `DocumentId`), append-only like the documents themselv
 print with the current details. Receipt settings (paper, letter size, margins, copies, code, A4/A5 printer) are rows of
 `AppSettings` (`receipt.*`, `hardware.document_printer`).
 
+## Label print history
+
+`LabelPrintJobs` (when, branch, who, what for: chosen items, article, size and colour, goods receipt or printed again, the
+reference, the size and paper, the printer and the number of labels) and `LabelPrintLines` (article, name, size, colour,
+price and code as printed, and the number of labels, 1–999) keep every printing of shoe box labels. Both are append-only
+(triggers); "Print again" makes a new job with today's prices. The label setup is kept in `AppSettings` (`label.*`); the
+roll printer is `hardware.label_printer` of Settings › Devices.
+
 ## Promotions model
 
 - `Promotions`: name, kind, discount, days, conditions, limits, priority and combining rules, and, when it has a
@@ -320,6 +328,7 @@ dotnet dotnet-ef migrations add <Name> -p src/Apex.SolePOS.Persistence.PostgreSq
 | `Employees` | employment status, commission rule and terms, kinds of commission entries, and the tables above; existing employees become "Permanent" |
 | `EmployeesTriggers` | recreates the triggers of `CommissionTransactions` that SQLite rebuilt, and adds those of `EmployeePays` |
 | `ReceiptSnapshots` | the shop details printed on each sale, return, customer payment and supplier payment receipt (append-only, triggers in the same migration: the table is new, so SQLite does not rebuild it) |
+| `LabelPrintHistory` | `LabelPrintJobs` and `LabelPrintLines` (append-only, triggers in the same migration) |
 
 PostgreSQL starts at `InitialCreate`, which creates the same schema and triggers.
 

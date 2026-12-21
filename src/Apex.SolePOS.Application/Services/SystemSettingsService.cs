@@ -1,6 +1,7 @@
 using System.Globalization;
 using Apex.SolePOS.Application.Abstractions;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Hardware;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Domain.Auditing;
 using Apex.SolePOS.Domain.Identity;
@@ -10,11 +11,25 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Apex.SolePOS.Application.Services;
 
-/// <summary>Devices connected to this PC. Every device is optional.</summary>
+/// <summary>
+/// Devices connected to this PC. Every device is optional and off until the user switches it on: a printer is used
+/// only when one is chosen (no printer = switched off), the scanner, drawer and customer display only when ticked.
+/// Nothing here is needed to sell: a missing or failing device never stops a sale.
+/// </summary>
 public sealed record HardwareSettings(string? ReceiptPrinter, string? LabelPrinter, bool BarcodeScanner, bool CashDrawer)
 {
     public const int PrinterNameMaxLength = 200;
+    public const int ScreenNameMaxLength = 64;
     public static HardwareSettings None { get; } = new(null, null, false, false);
+
+    /// <summary>The ESC/POS command that opens the drawer (printers differ).</summary>
+    public CashDrawerCommand DrawerCommand { get; init; } = CashDrawerCommand.Pin2;
+
+    /// <summary>Show the bill to the customer on a second screen.</summary>
+    public bool CustomerDisplay { get; init; }
+
+    /// <summary>The screen for the customer display (Windows display name such as <c>\\.\DISPLAY2</c>); null = the first screen that is not the main one.</summary>
+    public string? CustomerDisplayScreen { get; init; }
 
     /// <summary>Null when the settings are consistent, otherwise a message for the user.</summary>
     public string? Check()
@@ -22,6 +37,16 @@ public sealed record HardwareSettings(string? ReceiptPrinter, string? LabelPrint
         if (ReceiptPrinter?.Length > PrinterNameMaxLength || LabelPrinter?.Length > PrinterNameMaxLength)
         {
             return "The printer name is too long.";
+        }
+
+        if (!Enum.IsDefined(DrawerCommand))
+        {
+            return "Choose how the cash drawer is opened.";
+        }
+
+        if (CustomerDisplayScreen?.Length > ScreenNameMaxLength)
+        {
+            return "The screen name is too long.";
         }
 
         return CashDrawer && string.IsNullOrWhiteSpace(ReceiptPrinter)
@@ -170,8 +195,11 @@ public static class BackupPlanner
 /// <summary>System settings stored in the database: devices, automatic backups, PIN sign-in, installation mode.</summary>
 public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext)
 {
-    private static readonly string[] HardwareKeys =
-        [AppSettingKeys.ReceiptPrinter, AppSettingKeys.LabelPrinter, AppSettingKeys.BarcodeScanner, AppSettingKeys.CashDrawer];
+    internal static readonly string[] HardwareKeys =
+    [
+        AppSettingKeys.ReceiptPrinter, AppSettingKeys.LabelPrinter, AppSettingKeys.BarcodeScanner, AppSettingKeys.CashDrawer, AppSettingKeys.DrawerCommand,
+        AppSettingKeys.CustomerDisplay, AppSettingKeys.CustomerDisplayScreen,
+    ];
 
     private static readonly string[] SalesKeys = [AppSettingKeys.MaxDiscountPercent, AppSettingKeys.ReceiptPrinting];
 
@@ -533,11 +561,22 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
             AppSettingKeys.InstallationMode, InstallationMode.Standalone);
     }
 
-    internal static HardwareSettings ReadHardware(IReadOnlyDictionary<string, string> values) => new(
-        AppSettingsStore.ParseText(values, AppSettingKeys.ReceiptPrinter),
-        AppSettingsStore.ParseText(values, AppSettingKeys.LabelPrinter),
-        AppSettingsStore.ParseBool(values, AppSettingKeys.BarcodeScanner),
-        AppSettingsStore.ParseBool(values, AppSettingKeys.CashDrawer));
+    internal static HardwareSettings ReadHardware(IReadOnlyDictionary<string, string> values)
+    {
+        var read = new HardwareSettings(
+            AppSettingsStore.ParseText(values, AppSettingKeys.ReceiptPrinter),
+            AppSettingsStore.ParseText(values, AppSettingKeys.LabelPrinter),
+            AppSettingsStore.ParseBool(values, AppSettingKeys.BarcodeScanner),
+            AppSettingsStore.ParseBool(values, AppSettingKeys.CashDrawer))
+        {
+            DrawerCommand = AppSettingsStore.ParseEnum(values, AppSettingKeys.DrawerCommand, CashDrawerCommand.Pin2),
+            CustomerDisplay = AppSettingsStore.ParseBool(values, AppSettingKeys.CustomerDisplay),
+            CustomerDisplayScreen = AppSettingsStore.ParseText(values, AppSettingKeys.CustomerDisplayScreen),
+        };
+
+        // A value edited outside the program switches that device off rather than stopping the till.
+        return read.Check() is null ? read : read with { CashDrawer = read.CashDrawer && read.ReceiptPrinter is not null, CustomerDisplayScreen = null };
+    }
 
     internal static BackupSettings? ReadBackup(IReadOnlyDictionary<string, string> values)
     {
@@ -559,6 +598,9 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
         await AppSettingsStore.WriteAsync(db, AppSettingKeys.LabelPrinter, settings.LabelPrinter?.Trim(), now, cancellationToken);
         await AppSettingsStore.WriteAsync(db, AppSettingKeys.BarcodeScanner, AppSettingsStore.Format(settings.BarcodeScanner), now, cancellationToken);
         await AppSettingsStore.WriteAsync(db, AppSettingKeys.CashDrawer, AppSettingsStore.Format(settings.CashDrawer), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.DrawerCommand, settings.DrawerCommand.ToString(), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.CustomerDisplay, AppSettingsStore.Format(settings.CustomerDisplay), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.CustomerDisplayScreen, settings.CustomerDisplayScreen?.Trim(), now, cancellationToken);
     }
 
     /// <summary>
@@ -576,7 +618,8 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
 
     internal static string Describe(HardwareSettings s) =>
         $"Devices: receipt printer '{s.ReceiptPrinter ?? "none"}', label printer '{s.LabelPrinter ?? "none"}', " +
-        $"barcode scanner {(s.BarcodeScanner ? "yes" : "no")}, cash drawer {(s.CashDrawer ? "yes" : "no")}.";
+        $"barcode scanner {(s.BarcodeScanner ? "yes" : "no")}, cash drawer {(s.CashDrawer ? $"yes ({s.DrawerCommand})" : "no")}, " +
+        $"customer display {(s.CustomerDisplay ? $"yes ({s.CustomerDisplayScreen ?? "second screen"})" : "no")}.";
 
     internal static string Describe(BackupSettings s) =>
         $"Backups: folder '{s.Folder}', " +

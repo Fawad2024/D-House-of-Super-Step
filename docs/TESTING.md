@@ -15,12 +15,87 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 
 | Project | What it covers | How |
 |---|---|---|
-| `Apex.SolePOS.UnitTests` | Menu catalogue (both menus in the specified order, permissions, planned modules), official logo (embedded bytes equal the supplied file, size, aspect-preserving fit), colour themes (exact brand colours, same keys in both themes, WCAG AA contrast of every text/background pair and 3:1 for borders and focus), plain-language audit action names, user preferences, password hashing (salts, tampering, malformed input, rehash), money rounding and allocation, user lockout rules, username rules, role/permission defaults, business-profile validation (phone, e-mail, invoice prefix, tax status rules), opening-setup entities (warehouse, bank account masking, opening balances), PIN policy (length, digits, easy PINs, which roles may use one), recovery-key generation and normalisation, backup planning (when a daily backup is due, settings checks, which file names retention may remove), remembered-username store (damaged file ignored), App.xaml resources that would stop start-up, Karachi time conversion and day ranges, authorization (`Demand`), password policy | Pure in-memory tests. Since Prompt 04 also: article-number display and normalization (leading zeros, dash variants, invalid characters), SKU building, EAN/UPC check digits, variant keys, posting and reversal rules of documents and journal entries, weighted average cost, document numbering, exact minor-unit money conversion (round trip, refusal of extra decimals and overflow) |
+| `Apex.SolePOS.UnitTests` | Menu catalogue (both menus in the specified order, permissions, every module available), official logo (embedded bytes equal the supplied file, size, aspect-preserving fit), colour themes (exact brand colours, same keys in both themes, WCAG AA contrast of every text/background pair and 3:1 for borders and focus), plain-language audit action names, user preferences, password hashing (salts, tampering, malformed input, rehash), money rounding and allocation, user lockout rules, username rules, role/permission defaults, business-profile validation (phone, e-mail, invoice prefix, tax status rules), opening-setup entities (warehouse, bank account masking, opening balances), PIN policy (length, digits, easy PINs, which roles may use one), recovery-key generation and normalisation, backup planning (when a daily backup is due, settings checks, which file names retention may remove), remembered-username store (damaged file ignored), App.xaml resources that would stop start-up, Karachi time conversion and day ranges, authorization (`Demand`), password policy | Pure in-memory tests. Since Prompt 04 also: article-number display and normalization (leading zeros, dash variants, invalid characters), SKU building, EAN/UPC check digits, variant keys, posting and reversal rules of documents and journal entries, weighted average cost, document numbering, exact minor-unit money conversion (round trip, refusal of extra decimals and overflow) |
 | `Apex.SolePOS.IntegrationTests` | Migrations and model/migration drift, role seeding and idempotency, WAL and foreign keys, first-run setup (every wizard step saved in one transaction, rollback on any invalid detail or database failure, cannot run twice, network modes refused), opening balances append-only (EF and triggers) and unique, warehouse and profile CHECK constraints, upgrade of a previous-version database, PIN sign-in (off by default, administrators refused, current password required, shared lockout, removed by password reset), owner recovery (single-use key, lower case and spaces accepted, wrong keys lock, waits while locked, staff and unknown users get the same message, deactivated owners refused, key replacement), device and backup settings and the shop logo (permissions, audit), automatic backups (due time, once per day, run after the PC was off, retention touches only backup files, failure audited and retried, schedule off), sign-in (case-insensitive, lockout and expiry, deactivated users, rehash, previous sign-in), change/reset password, user management rules (unique usernames at service *and* database level, self-protection, last-administrator protection), **permission enforcement by calling services directly as Cashier/Manager**, audit-log immutability (EF and raw SQL against triggers), single business-profile constraint, branch name, user preferences (saved per user, cashier refused the advanced menu, fallback when the permission is removed, database CHECK constraints), one-time grant of new default permissions, status bar data, backups (readable copy, names in Pakistan time, no overwrite), dashboard status | `TestHost` wires the real services to a fresh SQLite **file** per test with real migrations, triggers and constraints (each test starts from a copy of a database migrated once per run, then runs the initializer); a `ManualTimeProvider` controls time |
 | ↳ database architecture (Prompt 04) | `DatabaseIntegrityTests`: every declared trigger exists; SQLite settings (foreign keys, synchronous FULL, busy timeout, WAL); money stored as integers and summed exactly in SQL; CHECK and foreign-key enforcement for direct SQL; article numbers unique after normalization with leading zeros kept and an indexed search; unique variants, SKUs and barcodes, optional barcodes; supplier references apart from shop article numbers; posted documents and their lines locked (EF and direct SQL), drafts editable; append-only ledgers; unbalanced journal refused, reversal nets to zero; concurrent edits and duplicate invoice numbers detected; idempotency keys; soft deletion; stock per warehouse and branch. `DatabaseTests`: upgrade of a previous-version shop database (profile → organization and branch, roles, branches, exact amount conversion, triggers restored, pre-upgrade copy). `PostgreSqlSchemaTests`: PostgreSQL migrations match the model and create every trigger with exact numeric types (no server needed); a real-server test runs only when `APEX_TEST_POSTGRES` is set. `SchemaReferenceTests`: `docs/DATABASE_SCHEMA.md` equals the model | |
 
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
+
+## Results — 2026-12-21 (Prompt 21, standard PCs and optional hardware)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **766 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) — 767 in all |
+
+New tests:
+
+- `HardwareRulesTests` (unit): the drawer commands are the documented ESC/POS bytes (ESC p pin 2 and pin 5, DLE DC4 pulse),
+  the ESC/POS test page starts with ESC @, ends with a cut and sends only plain ASCII; the scanner detector accepts a fast
+  burst with Enter and refuses typing (slow, fast typist, too short, Enter after a pause), and leaves out keys typed before
+  a scan; the customer display text (article, name, size and colour, price × quantity, pieces, running total; final amount,
+  paid, change, on account, thank-you); device settings default to off and check their values.
+- `OfflineAndOptionalHardwareTests` (unit, reads the source): only the optional e-mail sender uses a network API; every
+  printer and drawer call of the till, cash desk and returns desk is inside a guarded catch.
+- `SystemSettingsTests.Optional_devices_are_off_until_switched_on_and_reach_the_till_and_cash_desk` (integration): a new
+  installation uses no device; saved devices (drawer command, customer display, screen) reach the till and the cash desk and
+  are audited; wrong values are refused; a damaged stored value falls back to the default; everything can be switched off.
+
+### Desktop check (Prompt 21)
+
+On this PC (one screen, no receipt printer, drawer or scanner connected, off-screen at 1366 × 768, light and dark):
+Settings › Devices starts with every device off; switching them on shows each device's options and tests; the scanner test
+recognised a fast burst (6 ms per character) and called slow typing "typed by hand". With every device switched on and none
+present (a receipt printer and label printer that are not installed, the drawer, automatic printing, scanner, customer
+display), a scanned SKU was found while the cursor was not in the article box, and the sale **completed and was saved**; the
+till said the drawer did not open and the receipt did not print (press F9). With automatic printing on and no receipt printer,
+the sale completed without a print dialog. The customer display stayed dark without a second screen; its welcome, item (also a
+21-character article number, shrunk to fit), and thank-you screens were drawn off-screen in both themes.
+
+Not checked: a real second monitor, receipt printer, cash drawer, label printer, scanner or touchscreen; a 4 GB computer; a
+real PostgreSQL server.
+
+## Results — 2026-12-21 (Prompt 20, barcode and shoe box labels)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **753 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) — 754 in all |
+
+New tests:
+
+- `BarcodeScanningTests` (unit): EAN-13, UPC-A, EAN-8 and Code 128 drawn at 2–5 printer dots a module, with and without ink
+  spread, are read back by an independent scanner library (ZXing.Net, tests only) to exactly the stored value; a wrong check
+  digit is never printed; 400 random texts in the shorter Code 128 (digit pairs) scan the same as plain Code 128; QR codes scan.
+- `LabelSettingsTests` (unit): every common size on a roll and on A4; wrong setups explained; the A4 grid (50 × 30: 3 × 8 = 24,
+  centred); bars in whole printer dots; prices in rupees; the stored barcode, else the SKU, else no code (never a made-up
+  number); saved settings read back and a damaged value falls back to the default.
+- `LabelTests` (integration): labels without any barcode; a manufacturer EAN-13 found by scanning; search by SKU or article;
+  **every code printed on a label is found by the till** (`SaleService.LookupAsync`, same size and colour); barcodes stay
+  unique (program and database); one label per piece of a goods receipt; the print history keeps what was printed, reprints
+  use today's prices, wrong requests are refused and UPDATE/DELETE on both history tables fail; the setup is saved only with
+  "Manage settings", an inventory manager prints but cannot change it, and a cashier is refused everything.
+- `NavigationCatalogTests`: Barcode and Labels opens with "Print labels"; no module is left as **Soon**.
+
+Fixed on the way: `DatabaseIntegrityTests.Posted_documents_and_their_lines_cannot_be_changed_even_with_direct_sql` failed once
+in the full run (a TEMP table is visible only on its own connection, and the pool may hand out another); the test now holds
+one connection open.
+
+### Desktop check (Prompt 20)
+
+Labels were drawn off-screen through the real drawing code at the printer's own dots per inch and scanned from the pictures
+with ZXing: 50 × 25, 50 × 30, 50 × 40, 60 × 40 and 70 × 50 mm with an EAN-13 (203 dpi), a SKU (300 dpi) and a 29-character
+item code; QR codes on 50 × 25 and 70 × 50; a UPC-A without logo or name; a label without a code; a custom 62.5 × 29 mm; and
+A4 sheets (all 24 labels of a 50 × 30 sheet and all 10 QR labels of a 70 × 50 sheet scanned one by one). All 22 cases scanned to
+the right value; the long item code on 50 mm labels shows the "very thin bars" warning. On a throwaway copy with test articles
+the Barcode and Labels page (light and dark, 1366 × 768) found articles, added them, changed copies, switched to A4 and QR,
+refused a 20 mm label, showed the print preview for rolls and sheets, and listed the print history. Fixed on the way: the code
+text was not centred under the bars, the labels list was squeezed out of sight while search results were open (results are now
+shorter and have **Close**; **Add all** closes them), cut-off columns, and a setup error shown far below the preview.
+
+Not checked: real thermal label printers and a real scanner (the Windows print dialog cannot be driven off-screen), a 4 GB
+computer, and a real PostgreSQL server.
 
 ## Results — 2026-12-21 (Prompt 19, branded receipts)
 

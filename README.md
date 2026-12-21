@@ -12,12 +12,13 @@ A Windows desktop point-of-sale and retail ERP for footwear retail, built for **
 | Currency / country | PKR · Pakistan |
 | Display time zone | Asia/Karachi (all data stored in UTC) |
 
-The system runs **fully offline** on an ordinary Windows 10/11 PC or laptop. A printer, barcode scanner, cash drawer
-and internet connection are all optional.
+The system runs **fully offline** on an ordinary 64-bit Windows 10/11 PC or laptop (minimum Core i3, 4 GB RAM,
+1366 × 768; recommended Windows 11, Core i5, 8 GB, SSD). Printers, barcode scanner, cash drawer, touchscreen, customer
+display and internet connection are all optional and off until switched on.
 
 ## Status
 
-This repository is at **Prompt 19: official branded receipts**. What works today:
+This repository is at **Prompt 21: standard PCs and optional hardware**. What works today:
 
 - Eight-step first-run setup wizard: installation mode, business and tax details, owner account, opening cash and
   bank balance, devices (printers, cash drawer, scanner), automatic daily backups
@@ -51,11 +52,18 @@ This repository is at **Prompt 19: official branded receipts**. What works today
   A4/A5 invoices with the official logo (black-and-white dots on thermal rolls), prominent article numbers, a barcode or QR
   code, print preview, printer choice, copies, PDF with a clickable software-support link, and reprints that keep the shop
   details of the day of the sale
+- Optional shoe box labels: logo, article number and size in large bold letters, colour, name, price and an optional
+  barcode or QR code (manufacturer EAN/UPC as stored, or the SKU as Code 128); 50×25 to 70×50 mm or custom sizes on
+  label printers or A4 sheets, by article, size, search or goods received, with preview, copies, dots-per-inch setup and a
+  print history. The shop works fully without barcodes
 - The official logo throughout, an application icon from its monogram, a splash screen and installer images
 - Light and dark themes in the brand colours, reusable WPF styles, keyboard shortcuts, inline validation
 - Simple and Advanced menus (switchable for roles allowed the advanced menu), status bar with branch, database
   and backup status
-- Installed Windows printers: choose, print a test page, open the cash drawer
+- Optional devices, each switched on and tested in Settings › Devices: receipt printer (Windows driver, optional ESC/POS
+  test), automatic receipt printing, cash drawer (three documented opening commands), label printer (sample label),
+  USB barcode scanner (scan test; scans work anywhere on the till), customer display on a second screen (logo, item,
+  size and colour, price, running total, final amount, thank-you). A missing or failing device never stops a sale
 
 In-app restore, licensing and the network mode come in later phases. The accounting assumptions
 wait for review by the customer's accountant ([docs/ACCOUNTING_RULES.md](docs/ACCOUNTING_RULES.md), section 9).

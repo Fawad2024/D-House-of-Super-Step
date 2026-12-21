@@ -158,6 +158,44 @@ internal sealed class ProductBarcodeConfiguration : IEntityTypeConfiguration<Pro
     }
 }
 
+internal sealed class LabelPrintJobConfiguration : IEntityTypeConfiguration<LabelPrintJob>
+{
+    public void Configure(EntityTypeBuilder<LabelPrintJob> builder)
+    {
+        builder.ToTable("LabelPrintJobs", t => t.HasCheckConstraint("CK_LabelPrintJobs_Labels", "\"Labels\" >= 1"));
+        builder.HasKey(j => j.Id);
+        builder.Property(j => j.UserName).HasMaxLength(LabelPrintJob.UserNameMaxLength).IsRequired();
+        builder.Property(j => j.Reference).HasMaxLength(LabelPrintJob.ReferenceMaxLength);
+        builder.Property(j => j.Layout).HasMaxLength(LabelPrintJob.LayoutMaxLength).IsRequired();
+        builder.Property(j => j.Printer).HasMaxLength(LabelPrintJob.PrinterMaxLength);
+        builder.HasOne<Branch>().WithMany().HasForeignKey(j => j.BranchId);
+        builder.HasOne<User>().WithMany().HasForeignKey(j => j.UserId);
+        builder.HasIndex(j => j.PrintedAtUtc);
+        builder.HasMany(j => j.Lines).WithOne().HasForeignKey(l => l.LabelPrintJobId).OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(j => j.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class LabelPrintLineConfiguration : IEntityTypeConfiguration<LabelPrintLine>
+{
+    public void Configure(EntityTypeBuilder<LabelPrintLine> builder)
+    {
+        builder.ToTable("LabelPrintLines", t =>
+        {
+            t.HasCheckConstraint("CK_LabelPrintLines_LineNumber", "\"LineNumber\" >= 1");
+            t.HasCheckConstraint("CK_LabelPrintLines_Copies", $"\"Copies\" BETWEEN 1 AND {LabelPrintLine.MaxCopies}");
+        });
+        builder.HasKey(l => l.Id);
+        builder.HasIndex(l => new { l.LabelPrintJobId, l.LineNumber }).IsUnique();
+        builder.Property(l => l.ArticleNumber).HasMaxLength(ArticleNumber.MaxLength).IsRequired();
+        builder.Property(l => l.ProductName).HasMaxLength(Product.NameMaxLength).IsRequired();
+        builder.Property(l => l.Size).HasMaxLength(LabelPrintLine.SizeMaxLength);
+        builder.Property(l => l.Colour).HasMaxLength(NamedMasterEntity.NameMaxLength);
+        builder.Property(l => l.Barcode).HasMaxLength(Barcodes.MaxLength);
+        builder.HasOne<ProductVariant>().WithMany().HasForeignKey(l => l.ProductVariantId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class ProductImageConfiguration : IEntityTypeConfiguration<ProductImage>
 {
     public void Configure(EntityTypeBuilder<ProductImage> builder)

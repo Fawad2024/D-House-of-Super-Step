@@ -6,19 +6,10 @@ namespace Apex.SolePOS.Hardware.Printing;
 
 /// <summary>
 /// Sends bytes straight to a Windows printer queue (RAW data type), bypassing the driver's page layout. Used for
-/// printer commands such as opening a cash drawer connected to a receipt printer.
+/// optional ESC/POS commands (<c>Application.Hardware.EscPos</c>) such as opening a cash drawer connected to a receipt printer.
 /// </summary>
 public static partial class RawPrinter
 {
-    /// <summary>
-    /// ESC p 0 25 250: pulse drawer pin 2 for 50 ms on, 500 ms off. Understood by ESC/POS-compatible receipt printers
-    /// (Epson, Xprinter, Black Copper, Sewoo and most others sold in Pakistan).
-    /// </summary>
-    public static ReadOnlySpan<byte> OpenCashDrawerCommand => [0x1B, 0x70, 0x00, 0x19, 0xFA];
-
-    /// <summary>Opens the cash drawer connected to <paramref name="printerName"/>.</summary>
-    public static void OpenCashDrawer(string printerName) => Send(printerName, OpenCashDrawerCommand, "Open cash drawer");
-
     /// <summary>Sends <paramref name="data"/> to the printer. Throws <see cref="IOException"/> when Windows refuses.</summary>
     public static void Send(string printerName, ReadOnlySpan<byte> data, string documentName)
     {

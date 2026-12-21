@@ -75,13 +75,14 @@ public sealed class SaleService(
 
         var settings = await SystemSettingsService.ReadSalesAsync(db, cancellationToken);
         var hardware = SystemSettingsService.ReadHardware(await AppSettingsStore.ReadAsync(db,
-            [AppSettingKeys.ReceiptPrinter, AppSettingKeys.LabelPrinter, AppSettingKeys.BarcodeScanner, AppSettingKeys.CashDrawer], cancellationToken));
+            SystemSettingsService.HardwareKeys, cancellationToken));
         var shift = await ShiftService.TillShiftAsync(db, counter, cancellationToken);
         var cash = await SystemSettingsService.ReadCashPolicyAsync(db, cancellationToken);
         var salespeople = await Employees.CommissionPosting.Salespeople(db, context.Branch.Id).OrderBy(e => e.FullName)
             .Select(e => new { e.Id, e.Code, e.FullName, e.UserId }).ToListAsync(cancellationToken);
         return new TillInfo(counter?.Name, warehouse.Id, warehouse.Name, methods, settings, hardware.ReceiptPrinter, hardware.CashDrawer)
         {
+            Hardware = hardware,
             Loyalty = loyalty,
             Salespeople = [.. salespeople.Select(e => new Employees.NamedOption(e.Id, $"{e.FullName} ({e.Code})"))],
             OwnEmployeeId = salespeople.Find(e => e.UserId == session.UserId)?.Id,

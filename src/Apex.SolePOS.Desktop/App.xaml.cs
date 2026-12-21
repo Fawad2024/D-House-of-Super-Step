@@ -140,6 +140,7 @@ public partial class App
         services.AddSingleton<ShellNavigator>();
         services.AddSingleton<ShellCoordinator>();
         services.AddSingleton<DeviceTester>();
+        services.AddSingleton<CustomerDisplay>();
         services.AddSingleton<PurchaseDocuments>();
         services.AddSingleton<SaleReceipts>();
         services.AddSingleton<ReceiptOutput>();
@@ -194,6 +195,7 @@ public partial class App
         services.AddTransient<StockAdjustmentsViewModel>();
         services.AddTransient<StockTransfersViewModel>();
         services.AddTransient<StockCountsViewModel>();
+        services.AddTransient<LabelsViewModel>();
         services.AddTransient<PurchasesViewModel>();
         services.AddTransient<SuppliersViewModel>();
         services.AddTransient<ReportsViewModel>();

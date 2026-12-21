@@ -50,6 +50,8 @@ public interface IAppDbContext : IAsyncDisposable, IDisposable
     DbSet<Product> Products { get; }
     DbSet<ProductVariant> ProductVariants { get; }
     DbSet<ProductBarcode> ProductBarcodes { get; }
+    DbSet<LabelPrintJob> LabelPrintJobs { get; }
+    DbSet<LabelPrintLine> LabelPrintLines { get; }
     DbSet<ProductImage> ProductImages { get; }
     DbSet<Category> Categories { get; }
     DbSet<SubCategory> SubCategories { get; }

@@ -220,6 +220,24 @@ public sealed class DialogService(ThemeService themes)
         return window.Outcome;
     }
 
+    /// <summary>Shows the label preview; returns where the labels were printed (empty = chosen in Windows), or null when not printed.</summary>
+    public string? ShowLabelPreview(LabelPages pages, string? printer, IReadOnlyList<string> printers, IReadOnlyList<string> warnings, string jobName)
+    {
+        var window = new Views.Labels.LabelPreviewWindow(pages, printer, printers, warnings, jobName);
+        if (ActiveWindow() is { IsVisible: true } owner)
+        {
+            window.Owner = owner;
+        }
+        else
+        {
+            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        themes.ApplyTitleBar(window);
+        window.ShowDialog();
+        return window.PrintedOn;
+    }
+
     private bool Show(MessageKind kind, string heading, string message, string primary, string? secondary, bool destructive)
     {
         var dialog = new MessageDialog(kind, heading, message, primary, secondary, destructive);

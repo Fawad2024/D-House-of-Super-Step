@@ -1,4 +1,6 @@
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Hardware;
+using Apex.SolePOS.Application.Sales;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Domain.Auditing;
 using Apex.SolePOS.Domain.Identity;
@@ -44,6 +46,56 @@ public sealed class SystemSettingsTests
 
         await using var db = host.CreateDbContext();
         Assert.Single(await db.AuditLogs.Where(a => a.Action == AuditActions.SettingsChanged && a.Details!.Contains("EPSON")).ToListAsync());
+    }
+
+    [Fact]
+    public async Task Optional_devices_are_off_until_switched_on_and_reach_the_till_and_cash_desk()
+    {
+        await using var host = await TestHost.CreateAsync();
+        var till = await SalesTests.TillAsync(host);
+        var settings = host.Get<SystemSettingsService>();
+
+        // A new installation uses no device at all: the till works with the PC alone.
+        var none = await settings.GetHardwareAsync();
+        Assert.Equal(HardwareSettings.None, none);
+        Assert.False(none.CustomerDisplay);
+        Assert.Null(none.ReceiptPrinter);
+        Assert.Equal(HardwareSettings.None, till.Info.Hardware);
+        Assert.Equal(ReceiptPrinting.Ask, till.Info.Settings.ReceiptPrinting);
+
+        var devices = new HardwareSettings("EPSON TM-T20", "Zebra GK420t", BarcodeScanner: true, CashDrawer: true)
+        {
+            DrawerCommand = CashDrawerCommand.Pin5,
+            CustomerDisplay = true,
+            CustomerDisplayScreen = @"\\.\DISPLAY2",
+        };
+        await settings.SaveHardwareAsync(devices);
+        Assert.Equal(devices, await settings.GetHardwareAsync());
+
+        var info = await till.Sales.GetTillAsync();
+        Assert.Equal(devices, info.Hardware);
+        Assert.Equal("EPSON TM-T20", info.ReceiptPrinter);
+        var desk = await host.Get<ShiftService>().GetDeskAsync();
+        Assert.True(desk.CashDrawer);
+        Assert.Equal(CashDrawerCommand.Pin5, desk.DrawerCommand);
+
+        await Assert.ThrowsAsync<AppValidationException>(() => settings.SaveHardwareAsync(devices with { CustomerDisplayScreen = new string('D', HardwareSettings.ScreenNameMaxLength + 1) }));
+        await Assert.ThrowsAsync<AppValidationException>(() => settings.SaveHardwareAsync(devices with { DrawerCommand = (CashDrawerCommand)9 }));
+
+        await using var db = host.CreateDbContext();
+        var audit = await db.AuditLogs.Where(a => a.Action == AuditActions.SettingsChanged && a.Details!.Contains("customer display yes")).SingleAsync();
+        Assert.Contains("Pin5", audit.Details, StringComparison.Ordinal);
+
+        // A value damaged outside the program falls back to the safe default instead of stopping the till.
+        var command = await db.AppSettings.SingleAsync(s => s.Key == AppSettingKeys.DrawerCommand);
+        db.AppSettings.Remove(command);
+        db.AppSettings.Add(new AppSetting(AppSettingKeys.DrawerCommand, "Pin99", DateTime.UtcNow));
+        await db.SaveChangesAsync();
+        Assert.Equal(CashDrawerCommand.Pin2, (await till.Sales.GetTillAsync()).Hardware.DrawerCommand);
+
+        // Switching everything off again.
+        await settings.SaveHardwareAsync(HardwareSettings.None);
+        Assert.Equal(HardwareSettings.None, (await till.Sales.GetTillAsync()).Hardware);
     }
 
     [Fact]

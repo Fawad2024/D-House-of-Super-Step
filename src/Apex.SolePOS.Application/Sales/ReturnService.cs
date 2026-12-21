@@ -84,7 +84,7 @@ public sealed class ReturnService(
         var refunds = methods.Where(m => IsRefundKind(m.Kind) && (policy.MoneyRefunds || m.Kind == PaymentKind.CustomerAccount)).ToList();
         var payments = methods.Where(m => m.Kind is not (PaymentKind.StoreCredit or PaymentKind.ExchangeCredit or PaymentKind.LoyaltyPoints)).ToList();
         var hardware = SystemSettingsService.ReadHardware(await AppSettingsStore.ReadAsync(db,
-            [AppSettingKeys.ReceiptPrinter, AppSettingKeys.LabelPrinter, AppSettingKeys.BarcodeScanner, AppSettingKeys.CashDrawer], cancellationToken));
+            SystemSettingsService.HardwareKeys, cancellationToken));
         return new ReturnDesk(policy, refunds, payments, CommonReasons, warehouse.Name,
             damaged.Id == warehouse.Id ? $"{warehouse.Name} (damaged stock)" : $"{damaged.Name} (damaged stock)", hardware.ReceiptPrinter)
         {

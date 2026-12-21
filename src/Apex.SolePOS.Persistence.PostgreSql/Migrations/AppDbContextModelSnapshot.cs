@@ -299,6 +299,130 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.ToTable("Colours", (string)null);
                 });
 
+            modelBuilder.Entity("Apex.SolePOS.Domain.Catalog.LabelPrintJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Labels")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Layout")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTime>("PrintedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Printer")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("PrintedAtUtc");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("LabelPrintJobs", null, t =>
+                        {
+                            t.HasTrigger("TR_LabelPrintJobs_NoDelete");
+
+                            t.HasTrigger("TR_LabelPrintJobs_NoUpdate");
+
+                            t.HasCheckConstraint("CK_LabelPrintJobs_Labels", "\"Labels\" >= 1");
+
+                            t.HasCheckConstraint("CK_LabelPrintJobs_Source", "\"Source\" IN ('Manual', 'Article', 'Variant', 'GoodsReceipt', 'Reprint')");
+                        });
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Catalog.LabelPrintLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ArticleNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Barcode")
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
+
+                    b.Property<string>("Colour")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Copies")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("LabelPrintJobId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<Guid>("ProductVariantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Size")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductVariantId");
+
+                    b.HasIndex("LabelPrintJobId", "LineNumber")
+                        .IsUnique();
+
+                    b.ToTable("LabelPrintLines", null, t =>
+                        {
+                            t.HasTrigger("TR_LabelPrintLines_NoDelete");
+
+                            t.HasTrigger("TR_LabelPrintLines_NoUpdate");
+
+                            t.HasCheckConstraint("CK_LabelPrintLines_Copies", "\"Copies\" BETWEEN 1 AND 999");
+
+                            t.HasCheckConstraint("CK_LabelPrintLines_LineNumber", "\"LineNumber\" >= 1");
+
+                            t.HasCheckConstraint("CK_LabelPrintLines_Price_NotNegative", "\"Price\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Apex.SolePOS.Domain.Catalog.Material", b =>
                 {
                     b.Property<Guid>("Id")
@@ -8091,6 +8215,35 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Apex.SolePOS.Domain.Catalog.LabelPrintJob", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Organizations.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Apex.SolePOS.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Catalog.LabelPrintLine", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Catalog.LabelPrintJob", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("LabelPrintJobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Apex.SolePOS.Domain.Catalog.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Apex.SolePOS.Domain.Catalog.Material", b =>
                 {
                     b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
@@ -10052,6 +10205,11 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Catalog.LabelPrintJob", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("Apex.SolePOS.Domain.Employees.CommissionRule", b =>

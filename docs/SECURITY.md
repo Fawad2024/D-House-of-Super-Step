@@ -242,6 +242,15 @@
 - Receipts printed again (sales, returns, customer payments, supplier vouchers) and changes to the receipt settings are
   recorded. A receipt needs the permission of its document; the payment receipt of a customer needs "Receive customer
   payments", and the receipt settings need "Manage settings".
+- Labels (Prompt 20) need "Print labels" (`inventory.print_labels`: Owner, Administrator, Manager, Inventory Manager,
+  Purchase Officer); the label setup is saved only with "Manage settings". Every printing is recorded in the label print
+  history (append-only, triggers) and the activity log ("Labels printed", "Label setup changed"). A printed code must be
+  the item's own barcode or SKU, so a label never carries a code the till would not find.
+- Devices (Prompt 21) are chosen only with "Manage settings" and recorded as "Settings changed" (printers, scanner, drawer
+  and its opening command, customer display). Device tests send nothing but test pages and the drawer command to a printer
+  on this computer. The customer display shows only the current bill and the shop's name and logo (never customer details),
+  and it closes when the user signs out. The program opens no network connection except the optional e-mail (a unit test
+  checks the source), so it works and stays private without internet.
 - The developer's WhatsApp number printed on receipts is labelled only as *software support*; it is fixed in the program
   (`ReceiptBranding`) and is never offered as the shop's contact for orders or customers.
 - The audit log is append-only: the DbContext refuses changes and database triggers abort `UPDATE`/`DELETE` even

@@ -26,6 +26,9 @@ public sealed record TillInfo(
     /// <summary>The loyalty rules, for showing what points are worth.</summary>
     public LoyaltySettings Loyalty { get; init; } = LoyaltySettings.Default;
 
+    /// <summary>The devices of this computer (all optional): scanner, drawer command, customer display.</summary>
+    public HardwareSettings Hardware { get; init; } = HardwareSettings.None;
+
     /// <summary>Who may be chosen as the salesperson, and the signed-in person when they are one of them.</summary>
     public IReadOnlyList<Employees.NamedOption> Salespeople { get; init; } = [];
     public Guid? OwnEmployeeId { get; init; }

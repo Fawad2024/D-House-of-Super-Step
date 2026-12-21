@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddTransient<StockService>();
         services.AddTransient<ProductImportService>();
         services.AddTransient<Inventory.WarehouseService>();
+        services.AddTransient<Labels.LabelService>();
         services.AddTransient<Inventory.StockAdjustmentService>();
         services.AddTransient<Inventory.StockTransferService>();
         services.AddTransient<Inventory.StockCountService>();

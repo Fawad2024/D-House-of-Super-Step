@@ -64,11 +64,12 @@ public sealed class ShiftService(
         var canApprove = session.HasPermission(Permissions.SalesApproveCash);
         var toUse = counter is null && session.HasPermission(Permissions.SettingsManage) ? await FirstCounterAsync(db, context.Branch.Id, cancellationToken) : null;
         var hardware = SystemSettingsService.ReadHardware(await AppSettingsStore.ReadAsync(db,
-            [AppSettingKeys.ReceiptPrinter, AppSettingKeys.LabelPrinter, AppSettingKeys.BarcodeScanner, AppSettingKeys.CashDrawer], cancellationToken));
+            SystemSettingsService.HardwareKeys, cancellationToken));
         return new CashDesk(counter?.Name, policy, report, last?.CountedCash, last?.Number, last?.Id)
         {
             ReceiptPrinter = hardware.ReceiptPrinter,
             CashDrawer = hardware.CashDrawer,
+            DrawerCommand = hardware.DrawerCommand,
             CanOpenShift = counter is not null && session.HasPermission(Permissions.SalesShift),
             CounterToUse = toUse?.Name,
             CanApprove = canApprove,

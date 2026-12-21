@@ -46,12 +46,16 @@ public sealed class NavigationCatalogTests
     }
 
     [Fact]
-    public void Planned_modules_are_shown_but_cannot_be_opened()
+    public void Barcode_and_labels_open_with_the_print_labels_permission()
     {
-        var visible = NavigationCatalog.VisibleTo(NavigationMode.Advanced, _ => false);
-        Assert.Contains(visible, e => e.Key == ModuleKeys.Barcodes && !e.IsAvailable);
-        Assert.False(NavigationCatalog.CanOpen(ModuleKeys.Barcodes, _ => true));
+        Assert.True(NavigationCatalog.CanOpen(ModuleKeys.Barcodes, p => p == Permissions.InventoryPrintLabels));
+        Assert.False(NavigationCatalog.CanOpen(ModuleKeys.Barcodes, p => p == Permissions.InventoryViewStock));
         Assert.False(NavigationCatalog.CanOpen("no-such-module", _ => true));
+        Assert.All(NavigationCatalog.Advanced, e => Assert.True(e.IsAvailable, e.Key)); // every module of Phase 1 is built
+        foreach (var (role, opens) in new[] { (SystemRoles.Manager, true), (SystemRoles.InventoryManager, true), (SystemRoles.PurchaseOfficer, true), (SystemRoles.Cashier, false) })
+        {
+            Assert.Equal(opens, NavigationCatalog.CanOpen(ModuleKeys.Barcodes, SystemRoles.DefaultPermissions[role].Contains));
+        }
     }
 
     [Fact]

@@ -4,12 +4,29 @@
 
 | | Minimum | Recommended |
 |---|---|---|
-| OS | Windows 10 version 1809 (x64) | Windows 11 (x64) |
-| RAM | 4 GB | 8 GB |
-| Disk | 500 MB for the app + space for data and backups | SSD |
-| Display | 1024 × 640 | 1366 × 768 or larger |
-| Hardware | none required | any Windows printer; USB barcode scanner (keyboard mode) |
-| Internet | not required | only for WhatsApp support |
+| OS | 64-bit Windows 10 version 1809 or Windows 11 | Windows 11 (x64) |
+| Processor | Intel Core i3 or equivalent | Intel Core i5 or equivalent |
+| RAM | 4 GB | 8 GB or more |
+| Disk | Local storage: 500 MB for the app + space for data and backups | SSD |
+| Display | 1366 × 768 (the program also fits 1024 × 640) | 1366 × 768 or larger |
+| Input | Keyboard and mouse | Keyboard and mouse; a touchscreen works as a mouse |
+| Hardware | none: only the computer with its screen, keyboard and mouse | see optional devices below |
+| Internet | not required | only for optional e-mail and WhatsApp |
+
+### Optional devices
+
+All are off until switched on in **Settings › Devices on this computer** (on each PC), and each has a test button there.
+A missing or failing device never stops a sale: the sale is saved and a message says what to do.
+
+| Device | How it connects | Notes |
+|---|---|---|
+| USB barcode scanner | Keyboard (HID) mode, sends Enter after each code | Codes go into the article box; with the scanner switched on a scan also works when the cursor is elsewhere on the till |
+| Thermal receipt printer (58/80 mm) | Windows printer driver | Optional ESC/POS test print; receipts always use the driver |
+| Standard A4 printer | Windows printer driver | Invoices, reports, A4 label sheets |
+| Barcode label printer | Windows printer driver (TSC, Zebra, Xprinter …) | One label per page at the label size |
+| Cash drawer | RJ11 cable into the receipt printer's drawer socket | Opening command: ESC p pin 2 (most), ESC p pin 5, or DLE DC4 real-time pulse |
+| Touchscreen | As a mouse | No setting needed |
+| Customer display | A second monitor in **Extend** mode | Shows the logo, each item (article, name, size and colour, price), the running total, the final amount and a thank-you |
 
 The installed app is **self-contained**: the .NET runtime is included, nothing else needs to be installed.
 
