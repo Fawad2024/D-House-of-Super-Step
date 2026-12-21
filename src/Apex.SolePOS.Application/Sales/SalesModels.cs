@@ -3,6 +3,7 @@ using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Domain.Customers;
 using Apex.SolePOS.Domain.Promotions;
 using Apex.SolePOS.Domain.Sales;
+using Apex.SolePOS.Domain.Settings;
 
 namespace Apex.SolePOS.Application.Sales;
 
@@ -238,10 +239,19 @@ public sealed record ReceiptData(
 
     /// <summary>The customer's points after this sale; null when the sale moved no points.</summary>
     public int? PointsBalance { get; init; }
+
+    /// <summary>The shop's details printed on the receipt: those of the day of the sale (<c>ReceiptSnapshots</c>).</summary>
+    public BusinessDetails? Business { get; init; }
+
+    /// <summary>What the customer owed in all right after this sale; only for a sale (partly) on the customer's account.</summary>
+    public decimal? CustomerBalance { get; init; }
 }
 
 public sealed record ReceiptLine(string ArticleNumber, string Name, string Item, int Quantity, decimal UnitPrice, decimal Discount, decimal Total)
 {
+    public string? Size { get; init; }
+    public string? Colour { get; init; }
+
     /// <summary>The offers on this item (part of <see cref="Discount"/>).</summary>
     public IReadOnlyList<ReceiptOffer> Offers { get; init; } = [];
 }

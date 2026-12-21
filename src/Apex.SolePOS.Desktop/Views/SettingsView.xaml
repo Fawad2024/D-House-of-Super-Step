@@ -328,6 +328,49 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Receipts and invoices -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Receipts and invoices" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Text="How sale, return, exchange and payment receipts look. Every receipt ends with the developer's software support WhatsApp number; the shop's own words go in Business details (receipt footer, exchange policy)." />
+                        <WrapPanel IsEnabled="{Binding CanEdit}">
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Receipt paper" Width="220" Margin="0,0,16,0"
+                                                    controls:Ui.Hint="A supplier's voucher prints on A4 when a receipt roll is chosen.">
+                                <ComboBox ItemsSource="{Binding PaperChoices}" SelectedItem="{Binding SelectedPaper}" DisplayMemberPath="Text" AutomationProperties.Name="Receipt paper" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Letter size (points, 7 to 14)" Width="190" Margin="0,0,16,0">
+                                <TextBox Text="{Binding FontSizeText, UpdateSourceTrigger=PropertyChanged}" MaxLength="4" AutomationProperties.Name="Letter size" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Copies each time" Width="140">
+                                <ComboBox ItemsSource="{Binding CopyChoices}" SelectedItem="{Binding Copies}" AutomationProperties.Name="Copies each time" />
+                            </HeaderedContentControl>
+                        </WrapPanel>
+                        <WrapPanel IsEnabled="{Binding CanEdit}">
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Roll margin (mm, 0 to 8)" Width="190" Margin="0,0,16,0">
+                                <TextBox Text="{Binding RollMarginText, UpdateSourceTrigger=PropertyChanged}" MaxLength="4" AutomationProperties.Name="Roll margin" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="A4 and A5 margin (mm, 5 to 30)" Width="210" Margin="0,0,16,0">
+                                <TextBox Text="{Binding SheetMarginText, UpdateSourceTrigger=PropertyChanged}" MaxLength="4" AutomationProperties.Name="A4 and A5 margin" />
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Code under the receipt" Width="260">
+                                <ComboBox ItemsSource="{Binding CodeChoices}" SelectedItem="{Binding SelectedCode}" DisplayMemberPath="Text" AutomationProperties.Name="Code under the receipt" />
+                            </HeaderedContentControl>
+                        </WrapPanel>
+                        <HeaderedContentControl Style="{StaticResource FormField}" Header="Printer for A4 and A5 invoices" Width="320" HorizontalAlignment="Left" IsEnabled="{Binding CanEdit}"
+                                                controls:Ui.Hint="None: Windows asks which printer each time. Receipt rolls use the receipt printer above.">
+                            <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedDocumentPrinter}" DisplayMemberPath="Text"
+                                      AutomationProperties.Name="Printer for A4 and A5 invoices" />
+                        </HeaderedContentControl>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="Save receipt settings" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                    Command="{Binding SaveReceiptsCommand}" IsEnabled="{Binding HasUnsavedReceipts}" />
+                            <TextBlock Text="Unsaved changes" Foreground="{DynamicResource Status.WarningText}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                       Visibility="{Binding HasUnsavedReceipts, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- Sign-in -->
                 <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>

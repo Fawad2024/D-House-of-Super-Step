@@ -91,6 +91,7 @@ public sealed class AppDbContext : DbContext, IAppDbContext
 
     // Sales
     public DbSet<Sale> Sales => Set<Sale>();
+    public DbSet<ReceiptSnapshot> ReceiptSnapshots => Set<ReceiptSnapshot>();
     public DbSet<SaleLine> SaleLines => Set<SaleLine>();
     public DbSet<SalePayment> SalePayments => Set<SalePayment>();
     public DbSet<SaleReturn> SaleReturns => Set<SaleReturn>();

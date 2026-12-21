@@ -76,6 +76,7 @@ public interface IAppDbContext : IAsyncDisposable, IDisposable
 
     // Sales
     DbSet<Sale> Sales { get; }
+    DbSet<ReceiptSnapshot> ReceiptSnapshots { get; }
     DbSet<SaleLine> SaleLines { get; }
     DbSet<SalePayment> SalePayments { get; }
     DbSet<SaleReturn> SaleReturns { get; }

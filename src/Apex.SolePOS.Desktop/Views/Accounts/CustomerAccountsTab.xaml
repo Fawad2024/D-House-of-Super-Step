@@ -96,6 +96,10 @@
                     <DatePicker SelectedDate="{Binding To}" Width="130" Margin="0,0,8,0" AutomationProperties.Name="Statement to" />
                     <Button Style="{StaticResource SecondaryButton}" Content="Show" Command="{Binding ShowStatementCommand}" />
                 </WrapPanel>
+                <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Visibility="{Binding CanPrintReceipt, Converter={StaticResource BoolToVisibility}}">
+                    <Button Style="{StaticResource SecondaryButton}" Content="Print payment receipt" controls:Ui.Glyph="{x:Static controls:Icons.Report}"
+                            Command="{Binding PrintReceiptCommand}" />
+                </WrapPanel>
                 <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Visibility="{Binding CanTakeBack, Converter={StaticResource BoolToVisibility}}">
                     <HeaderedContentControl Style="{StaticResource FormField}" Header="Why the chosen payment is wrong" Width="300" Margin="0,0,10,0">
                         <TextBox Text="{Binding TakeBackReason, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Why the chosen payment is wrong" />

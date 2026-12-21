@@ -36,17 +36,19 @@ public sealed partial class SalesHistoryViewModel : PageViewModel
     private readonly SaleService _sales;
     private readonly BusinessProfileService _business;
     private readonly SystemSettingsService _settings;
-    private readonly SaleReceipts _receipts;
+    private readonly ReceiptOutput _receipts;
+    private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
 
-    public SalesHistoryViewModel(SaleService sales, BusinessProfileService business, SystemSettingsService settings, SaleReceipts receipts,
-        ShareReceiptViewModel share, DisplayTimeZone timeZone, TimeProvider timeProvider, CurrentSession session)
+    public SalesHistoryViewModel(SaleService sales, BusinessProfileService business, SystemSettingsService settings, ReceiptOutput receipts,
+        DialogService dialogs, ShareReceiptViewModel share, DisplayTimeZone timeZone, TimeProvider timeProvider, CurrentSession session)
     {
         Share = share;
         _sales = sales;
         _business = business;
         _settings = settings;
         _receipts = receipts;
+        _dialogs = dialogs;
         _timeZone = timeZone;
         CanViewAll = session.HasPermission(Permissions.SalesViewAll);
         var today = timeZone.ToLocal(timeProvider.GetUtcNow().UtcDateTime).Date;
@@ -168,30 +170,23 @@ public sealed partial class SalesHistoryViewModel : PageViewModel
             return;
         }
 
+        // The receipt as it was on the day of the sale; the preview chooses paper, printer and copies, or saves a PDF.
         ReceiptData? receipt = null;
-        BusinessProfileDto? business = null;
+        Application.Receipts.ReceiptSettings? receiptSettings = null;
         string? printer = null;
         if (!await RunAsync(async () =>
             {
                 receipt = await _sales.GetReceiptAsync(row.Item.Id, again: true);
-                business = await _business.GetAsync();
+                receiptSettings = await _settings.GetReceiptsAsync();
                 printer = (await _settings.GetHardwareAsync()).ReceiptPrinter;
             }))
         {
             return;
         }
 
-        try
+        if (_dialogs.ShowReceiptPreview(_receipts.Sale(receipt!), receiptSettings!, printer, _receipts.Printers()) is { } done)
         {
-            if (SaleReceipts.Print(_receipts.Receipt(receipt!, business), printer, $"Receipt {receipt!.Number}"))
-            {
-                StatusMessage = $"Receipt {receipt.Number} printed again.";
-            }
-        }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.Printing.PrintSystemException or System.ComponentModel.Win32Exception)
-        {
-            Log.Warning(ex, "Receipt {Number} did not print", receipt!.Number);
-            ErrorMessage = $"The receipt did not print: {ex.Message} Check the printer and try again.";
+            StatusMessage = done;
         }
     }
 }

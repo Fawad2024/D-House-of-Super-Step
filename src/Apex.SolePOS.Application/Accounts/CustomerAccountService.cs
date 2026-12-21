@@ -40,6 +40,14 @@ public sealed record CustomerStatement(CustomerBalanceItem Customer, DateOnly Fr
 public sealed record CustomerPaymentRequest(Guid IdempotencyKey, Guid CustomerId, Guid PaymentMethodId, decimal Amount, DateOnly Date, string? Reference);
 
 /// <param name="Balance">What the customer still owes after the payment (below zero: credit in hand).</param>
+/// <summary>Everything the receipt of a customer's payment shows.</summary>
+public sealed record CustomerPaymentReceipt(Guid PaymentId, string Number, DateTime PostedAtUtc, DateOnly Date, string Customer, string CustomerCode, string? CustomerPhone,
+    string Method, string? Reference, decimal Amount, decimal BalanceBefore, decimal BalanceAfter, string ReceivedBy, bool IsTakenBack, bool IsReprint)
+{
+    /// <summary>The shop's details of the day of the payment.</summary>
+    public Domain.Settings.BusinessDetails? Business { get; init; }
+}
+
 public sealed record CustomerPaymentResult(Guid Id, string Number, decimal Amount, decimal Balance, bool AlreadyRecorded);
 
 /// <summary>One change of a customer's balance, whatever document made it.</summary>
@@ -128,6 +136,7 @@ public sealed class CustomerAccountService(
                 var payment = Guard.Domain(() => new CustomerPayment(context.Branch.Id, customer.Id, method.Id, shift?.Shift.Id, amount, request.Date,
                     ExpenseService.Text(request.Reference), request.IdempotencyKey));
                 db.CustomerPayments.Add(payment);
+                await Receipts.ReceiptSnapshots.AddAsync(db, ReceiptDocumentKind.CustomerPayment, payment.Id, payment.BranchId, Now, cancellationToken);
                 await db.SaveChangesAsync(cancellationToken);
                 var number = await StockService.NextNumberAsync(db, context.Branch.Id, DocumentType.CustomerPayment, cancellationToken);
                 if (method.Kind == PaymentKind.Cash)
@@ -158,6 +167,36 @@ public sealed class CustomerAccountService(
 
         logger.LogInformation("{User} recorded customer payment {Number}", actor.Session.Username, result.Number);
         return result;
+    }
+
+    /// <summary>
+    /// The receipt of a customer's payment, with what the customer owed before and after it. Printed again later it shows
+    /// the same figures and the shop's details of that day; a reprint is written in the activity log.
+    /// </summary>
+    public async Task<CustomerPaymentReceipt> GetPaymentReceiptAsync(Guid paymentId, bool again, CancellationToken cancellationToken = default)
+    {
+        var session = userContext.Demand(Permissions.AccountsReceivePayments);
+        await using var db = dbFactory.CreateDbContext();
+        var payment = await db.CustomerPayments.AsNoTracking().SingleOrDefaultAsync(p => p.Id == paymentId && p.Status == DocumentStatus.Posted, cancellationToken)
+            ?? throw new NotFoundException("The payment no longer exists.");
+        var customer = await db.Customers.AsNoTracking().IgnoreQueryFilters().SingleAsync(c => c.Id == payment.CustomerId, cancellationToken);
+        var method = await db.PaymentMethods.AsNoTracking().IgnoreQueryFilters().Where(m => m.Id == payment.PaymentMethodId).Select(m => m.Name).SingleAsync(cancellationToken);
+        var receivedBy = await db.Users.AsNoTracking().Where(u => u.Id == payment.PostedByUserId).Select(u => u.DisplayName).FirstOrDefaultAsync(cancellationToken);
+        var events = await EventsAsync(db, customer.Id, cancellationToken);
+        var before = events.Where(e => e.AtUtc < payment.PostedAtUtc!.Value).Sum(e => e.Change);
+        var takenBack = await db.CustomerAccountEntries.AnyAsync(e => e.PaymentId == payment.Id, cancellationToken);
+        var business = await Receipts.ReceiptSnapshots.FindAsync(db, ReceiptDocumentKind.CustomerPayment, payment.Id, payment.BranchId, cancellationToken);
+        if (again)
+        {
+            AuditTrail.Record(db, Now, session, AuditActions.ReceiptPrinted, nameof(CustomerPayment), payment.Id.ToString(), $"Receipt {payment.Number} printed again.");
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return new CustomerPaymentReceipt(payment.Id, payment.Number!, payment.PostedAtUtc!.Value, payment.PaymentDate, customer.Name, customer.Code, customer.Phone, method,
+            payment.Reference, payment.Amount, before, before - payment.Amount, receivedBy ?? string.Empty, takenBack, again)
+        {
+            Business = business,
+        };
     }
 
     /// <summary>Takes back a payment entered by mistake: the customer owes the amount again. The payment stays in the history.</summary>

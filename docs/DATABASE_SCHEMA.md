@@ -3,7 +3,7 @@
 Generated from the EF Core model by `SchemaReferenceTests` (do not edit by hand; see `DATABASE.md` for the rules
 behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change to regenerate this file.
 
-112 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
+113 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
 `×100` for rupee amounts (paisa), `×10000` for unit costs, rates and percentages with four decimals.
 
 ## Contents
@@ -14,7 +14,7 @@ behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change t
 - **Security: audit**: [AuditLogs](#auditlogs)
 - **Product catalogue**: [Brands](#brands), [Categories](#categories), [Collections](#collections), [Colours](#colours), [Materials](#materials), [PriceHistories](#pricehistories), [ProductBarcodes](#productbarcodes), [ProductImages](#productimages), [ProductVariants](#productvariants), [Products](#products), [Seasons](#seasons), [SizeGroups](#sizegroups), [Sizes](#sizes), [SubCategories](#subcategories), [TaxCategories](#taxcategories)
 - **Inventory**: [InventoryBalances](#inventorybalances), [InventoryReservations](#inventoryreservations), [InventoryTransactions](#inventorytransactions), [StockAdjustmentLines](#stockadjustmentlines), [StockAdjustments](#stockadjustments), [StockCountLines](#stockcountlines), [StockCounts](#stockcounts), [StockTransferLines](#stocktransferlines), [StockTransfers](#stocktransfers), [Warehouses](#warehouses)
-- **Sales**: [CashCountLines](#cashcountlines), [CashCounts](#cashcounts), [CashMovements](#cashmovements), [CashierShifts](#cashiershifts), [Exchanges](#exchanges), [HeldSales](#heldsales), [SaleLines](#salelines), [SalePayments](#salepayments), [SalePromotions](#salepromotions), [SaleReturnLines](#salereturnlines), [SaleReturns](#salereturns), [Sales](#sales)
+- **Sales**: [CashCountLines](#cashcountlines), [CashCounts](#cashcounts), [CashMovements](#cashmovements), [CashierShifts](#cashiershifts), [Exchanges](#exchanges), [HeldSales](#heldsales), [ReceiptSnapshots](#receiptsnapshots), [SaleLines](#salelines), [SalePayments](#salepayments), [SalePromotions](#salepromotions), [SaleReturnLines](#salereturnlines), [SaleReturns](#salereturns), [Sales](#sales)
 - **Purchasing**: [GoodsReceiptLines](#goodsreceiptlines), [GoodsReceipts](#goodsreceipts), [PurchaseInvoiceLines](#purchaseinvoicelines), [PurchaseInvoiceReceipts](#purchaseinvoicereceipts), [PurchaseInvoices](#purchaseinvoices), [PurchaseOrderClosures](#purchaseorderclosures), [PurchaseOrderLines](#purchaseorderlines), [PurchaseOrders](#purchaseorders), [PurchaseReturnLines](#purchasereturnlines), [PurchaseReturns](#purchasereturns), [SupplierLedgerEntries](#supplierledgerentries), [SupplierPayments](#supplierpayments), [SupplierProductReferences](#supplierproductreferences), [Suppliers](#suppliers)
 - **Customers**: [CustomerPayments](#customerpayments), [Customers](#customers), [GiftCardTransactions](#giftcardtransactions), [GiftCards](#giftcards), [LoyaltyTransactions](#loyaltytransactions), [MembershipLevels](#membershiplevels)
 - **Promotions**: [CollectionArticles](#collectionarticles), [Coupons](#coupons), [PromotionTargets](#promotiontargets), [Promotions](#promotions)
@@ -1515,6 +1515,39 @@ Indexes:
 Checks:
 
 - `CK_HeldSales_Total_NotNegative`: `"Total" >= 0`
+
+### ReceiptSnapshots
+
+Entity `ReceiptSnapshot` · append-only
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| Address | character varying(300) | TEXT |  |  |
+| BranchId | uuid | TEXT |  | FK → Branches (Restrict) |
+| BranchName | character varying(100) | TEXT |  |  |
+| DocumentId | uuid | TEXT |  |  |
+| Email | character varying(150) | TEXT | yes |  |
+| ExchangePolicy | character varying(500) | TEXT | yes |  |
+| Kind | character varying(30) | TEXT |  |  |
+| Phone | character varying(30) | TEXT | yes |  |
+| ReceiptFooter | character varying(500) | TEXT | yes |  |
+| SalesTaxNumber | character varying(50) | TEXT | yes |  |
+| ShopName | character varying(150) | TEXT |  |  |
+| TaxNumber | character varying(50) | TEXT | yes |  |
+| WhatsApp | character varying(30) | TEXT | yes |  |
+| CreatedAtUtc | timestamp with time zone | TEXT |  |  |
+
+Indexes:
+
+- `IX_ReceiptSnapshots_BranchId` (BranchId)
+- `IX_ReceiptSnapshots_Kind_DocumentId` (Kind, DocumentId) **unique**
+
+Checks:
+
+- `CK_ReceiptSnapshots_Kind`: `"Kind" IN ('Sale', 'Return', 'CustomerPayment', 'SupplierPayment')`
+
+Triggers: `TR_ReceiptSnapshots_NoDelete`, `TR_ReceiptSnapshots_NoUpdate`
 
 ### SaleLines
 

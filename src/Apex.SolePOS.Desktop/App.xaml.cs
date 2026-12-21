@@ -142,6 +142,7 @@ public partial class App
         services.AddSingleton<DeviceTester>();
         services.AddSingleton<PurchaseDocuments>();
         services.AddSingleton<SaleReceipts>();
+        services.AddSingleton<ReceiptOutput>();
         services.AddSingleton<AutomaticBackupScheduler>();
 
         // View models are created per window / per signed-in session (pages are kept for the session by MainViewModel).

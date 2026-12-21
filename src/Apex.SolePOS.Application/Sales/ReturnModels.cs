@@ -2,6 +2,7 @@ using Apex.SolePOS.Application.Customers;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Domain.Promotions;
 using Apex.SolePOS.Domain.Sales;
+using Apex.SolePOS.Domain.Settings;
 
 namespace Apex.SolePOS.Application.Sales;
 
@@ -144,7 +145,11 @@ public sealed record ReturnResult(
     public int PointsTakenBack { get; init; }
 }
 
-public sealed record ReturnReceiptLine(string ArticleNumber, string Name, string Item, int Quantity, decimal Amount, string Condition, string? Reason);
+public sealed record ReturnReceiptLine(string ArticleNumber, string Name, string Item, int Quantity, decimal Amount, string Condition, string? Reason)
+{
+    public string? Size { get; init; }
+    public string? Colour { get; init; }
+}
 
 /// <summary>Everything a return or exchange receipt shows. For an exchange <see cref="NewSale"/> holds the new items.</summary>
 public sealed record ReturnReceiptData(
@@ -177,6 +182,12 @@ public sealed record ReturnReceiptData(
 
     /// <summary>The customer's points after the return; null when it moved no points.</summary>
     public int? PointsBalance { get; init; }
+
+    /// <summary>The shop's details printed on the receipt: those of the day of the return (<c>ReceiptSnapshots</c>).</summary>
+    public BusinessDetails? Business { get; init; }
+
+    /// <summary>The branch the return was taken at.</summary>
+    public string? Branch => Business?.BranchName;
 
     /// <summary>New items less the returned value: positive when the customer paid more.</summary>
     public decimal Difference => NewSale is null ? -RefundPaid : NewSale.Total - Value;

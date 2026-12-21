@@ -91,6 +91,7 @@ internal static class PurchasePosting
         string? billNumber, DateOnly today, Guid userId, DateTime now, CancellationToken cancellationToken)
     {
         var number = await StockService.NextNumberAsync(db, payment.BranchId, DocumentType.SupplierPayment, cancellationToken);
+        await Receipts.ReceiptSnapshots.AddAsync(db, Domain.Sales.ReceiptDocumentKind.SupplierPayment, payment.Id, payment.BranchId, now, cancellationToken);
         var accountCode = method.AccountId is { } accountId
             ? await db.Accounts.Where(a => a.Id == accountId).Select(a => a.Code).SingleOrDefaultAsync(cancellationToken)
             : null;

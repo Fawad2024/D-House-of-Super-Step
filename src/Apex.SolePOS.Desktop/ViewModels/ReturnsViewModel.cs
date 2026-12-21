@@ -111,13 +111,13 @@ public sealed partial class ReturnsViewModel : PageViewModel
     private readonly SaleService _sales;
     private readonly BusinessProfileService _business;
     private readonly SystemSettingsService _settings;
-    private readonly SaleReceipts _receipts;
+    private readonly ReceiptOutput _receipts;
     private readonly DisplayTimeZone _timeZone;
     private Guid _key = Guid.CreateVersion7();
     private Guid? _printedReturn;
     private ReceiptPrinting _printing = ReceiptPrinting.Ask;
 
-    public ReturnsViewModel(ReturnService returns, SaleService sales, BusinessProfileService business, SystemSettingsService settings, SaleReceipts receipts,
+    public ReturnsViewModel(ReturnService returns, SaleService sales, BusinessProfileService business, SystemSettingsService settings, ReceiptOutput receipts,
         DisplayTimeZone timeZone, TimeProvider timeProvider, DialogService dialogs)
     {
         _dialogs = dialogs;
@@ -784,22 +784,33 @@ public sealed partial class ReturnsViewModel : PageViewModel
     private async Task PrintAsync(Guid returnId, bool again)
     {
         ReturnReceiptData? receipt = null;
-        BusinessProfileDto? business = null;
+        Application.Receipts.ReceiptSettings? settings = null;
         if (!await RunAsync(async () =>
             {
                 receipt = await _returns.GetReceiptAsync(returnId, again);
-                business = await _business.GetAsync();
+                settings = await _settings.GetReceiptsAsync();
             }, StatusMessage))
         {
             return;
         }
 
+        if (again)
+        {
+            // An earlier receipt: shown first, to choose paper, printer and copies or save a PDF.
+            if (_dialogs.ShowReceiptPreview(_receipts.Return(receipt!), settings!, Desk?.ReceiptPrinter, _receipts.Printers()) is { } done)
+            {
+                StatusMessage = done;
+            }
+
+            return;
+        }
+
         try
         {
-            if (SaleReceipts.Print(_receipts.ReturnReceipt(receipt!, business), Desk?.ReceiptPrinter, $"Return {receipt!.Number}"))
+            if (ReceiptOutput.Print(_receipts.Return(receipt!), settings!, Desk?.ReceiptPrinter))
             {
                 _printedReturn = returnId;
-                StatusMessage = again ? $"Receipt {receipt.Number} printed again." : StatusMessage;
+                StatusMessage = again ? $"Receipt {receipt!.Number} printed again." : StatusMessage;
             }
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or System.Printing.PrintSystemException or System.ComponentModel.Win32Exception)

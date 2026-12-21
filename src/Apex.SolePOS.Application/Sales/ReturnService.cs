@@ -733,6 +733,7 @@ public sealed class ReturnService(
             return created;
         });
         db.SaleReturns.Add(saleReturn);
+        await Receipts.ReceiptSnapshots.AddAsync(db, ReceiptDocumentKind.Return, saleReturn.Id, saleReturn.BranchId, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         var number = await DocumentNumbers.NextAsync(db, context.Branch, DocumentType.SaleReturn, cancellationToken);
         var stockContext = new StockPostingContext(DocumentType.SaleReturn, saleReturn.Id, number, actor.User.Id, approval?.ApprovedByUserId, now,
@@ -1046,7 +1047,11 @@ public sealed class ReturnService(
         {
             var variant = variants.GetValueOrDefault(l.ProductVariantId);
             return new ReturnReceiptLine(variant?.ArticleNumber ?? string.Empty, variant?.ProductName ?? string.Empty, variant?.Label ?? string.Empty, l.Quantity,
-                l.RefundAmount, ConditionText(l.Condition), l.Reason);
+                l.RefundAmount, ConditionText(l.Condition), l.Reason)
+            {
+                Size = variant?.Size is { } size ? variant.Width is { } width ? $"{size} {width}" : size : null,
+                Colour = variant?.Colour,
+            };
         }).ToList();
         var points = await db.LoyaltyTransactions.AsNoTracking().Where(p => p.SaleReturnId == saleReturn.Id).ToListAsync(cancellationToken);
         return new ReturnReceiptData(saleReturn.Id, saleReturn.Number!, sale.Number!, sale.PostedAtUtc!.Value, saleReturn.PostedAtUtc!.Value, cashier ?? string.Empty,
@@ -1058,6 +1063,7 @@ public sealed class ReturnService(
             PointsBackValue = saleReturn.PointsBackValue,
             PointsTakenBack = -points.Where(p => p.Type == LoyaltyTransactionType.Reversed).Sum(p => p.Points),
             PointsBalance = points.Count == 0 ? null : points.OrderBy(p => p.OccurredAtUtc).Last().BalanceAfter,
+            Business = await Receipts.ReceiptSnapshots.FindAsync(db, ReceiptDocumentKind.Return, saleReturn.Id, saleReturn.BranchId, cancellationToken),
         };
     }
 

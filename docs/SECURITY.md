@@ -239,6 +239,11 @@
   removed, recovery keys created, account recovery (success and failure), user creation/activation/role changes,
   settings and logo changes, and manual and automatic backups (automatic ones as user "System") are recorded with
   UTC time, user and computer name.
+- Receipts printed again (sales, returns, customer payments, supplier vouchers) and changes to the receipt settings are
+  recorded. A receipt needs the permission of its document; the payment receipt of a customer needs "Receive customer
+  payments", and the receipt settings need "Manage settings".
+- The developer's WhatsApp number printed on receipts is labelled only as *software support*; it is fixed in the program
+  (`ReceiptBranding`) and is never offered as the shop's contact for orders or customers.
 - The audit log is append-only: the DbContext refuses changes and database triggers abort `UPDATE`/`DELETE` even
   from external tools. The same protection covers every ledger and history table and every posted document (see
   `DATABASE.md`, "Immutable records").

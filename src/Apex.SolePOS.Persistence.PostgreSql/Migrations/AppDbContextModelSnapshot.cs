@@ -6885,6 +6885,85 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Apex.SolePOS.Domain.Sales.ReceiptSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BranchName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("ExchangePolicy")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("ReceiptFooter")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("SalesTaxNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ShopName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("TaxNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("WhatsApp")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("Kind", "DocumentId")
+                        .IsUnique();
+
+                    b.ToTable("ReceiptSnapshots", null, t =>
+                        {
+                            t.HasTrigger("TR_ReceiptSnapshots_NoDelete");
+
+                            t.HasTrigger("TR_ReceiptSnapshots_NoUpdate");
+
+                            t.HasCheckConstraint("CK_ReceiptSnapshots_Kind", "\"Kind\" IN ('Sale', 'Return', 'CustomerPayment', 'SupplierPayment')");
+                        });
+                });
+
             modelBuilder.Entity("Apex.SolePOS.Domain.Sales.Sale", b =>
                 {
                     b.Property<Guid>("Id")
@@ -9702,6 +9781,15 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.HasOne("Apex.SolePOS.Domain.Identity.User", null)
                         .WithMany()
                         .HasForeignKey("HeldByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Sales.ReceiptSnapshot", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Organizations.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

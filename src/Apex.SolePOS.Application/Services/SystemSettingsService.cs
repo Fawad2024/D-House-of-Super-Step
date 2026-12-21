@@ -175,6 +175,12 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
 
     private static readonly string[] SalesKeys = [AppSettingKeys.MaxDiscountPercent, AppSettingKeys.ReceiptPrinting];
 
+    private static readonly string[] ReceiptKeys =
+    [
+        AppSettingKeys.ReceiptPaper, AppSettingKeys.ReceiptFontSize, AppSettingKeys.ReceiptRollMargin, AppSettingKeys.ReceiptSheetMargin,
+        AppSettingKeys.ReceiptCopies, AppSettingKeys.ReceiptCode, AppSettingKeys.DocumentPrinter,
+    ];
+
     private static readonly string[] ReturnKeys =
         [AppSettingKeys.ReturnDays, AppSettingKeys.ExchangeDays, AppSettingKeys.RefundApprovalLimit, AppSettingKeys.MoneyRefunds, AppSettingKeys.DamagedReturnsLocation];
 
@@ -202,6 +208,57 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
         await WriteHardwareAsync(db, settings, now, cancellationToken);
         AuditTrail.Record(db, now, actor, AuditActions.SettingsChanged, details: Describe(settings));
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>How receipts and invoices are printed; every signed-in person prints receipts.</summary>
+    public async Task<Receipts.ReceiptSettings> GetReceiptsAsync(CancellationToken cancellationToken = default)
+    {
+        userContext.DemandAuthenticated();
+        await using var db = dbFactory.CreateDbContext();
+        return ReadReceipts(await AppSettingsStore.ReadAsync(db, ReceiptKeys, cancellationToken));
+    }
+
+    public async Task SaveReceiptsAsync(Receipts.ReceiptSettings settings, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var actor = userContext.Demand(Permissions.SettingsManage);
+        if (settings.Check() is { } error)
+        {
+            throw new AppValidationException(error);
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        await using var db = dbFactory.CreateDbContext();
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.ReceiptPaper, settings.Paper.ToString(), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.ReceiptFontSize, settings.FontSize.ToString(CultureInfo.InvariantCulture), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.ReceiptRollMargin, settings.RollMarginMm.ToString(CultureInfo.InvariantCulture), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.ReceiptSheetMargin, settings.SheetMarginMm.ToString(CultureInfo.InvariantCulture), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.ReceiptCopies, settings.Copies.ToString(CultureInfo.InvariantCulture), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.ReceiptCode, settings.Code.ToString(), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.DocumentPrinter, string.IsNullOrWhiteSpace(settings.DocumentPrinter) ? null : settings.DocumentPrinter.Trim(), now,
+            cancellationToken);
+        AuditTrail.Record(db, now, actor, AuditActions.SettingsChanged,
+            details: $"Receipts: {Receipts.ReceiptSettings.Describe(settings.Paper)}, letters {settings.FontSize.ToString("0.#", CultureInfo.InvariantCulture)} pt, "
+                     + $"{settings.Copies} {(settings.Copies == 1 ? "copy" : "copies")}, code {settings.Code}, "
+                     + $"invoice printer {(string.IsNullOrWhiteSpace(settings.DocumentPrinter) ? "asked each time" : settings.DocumentPrinter.Trim())}.");
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    internal static Receipts.ReceiptSettings ReadReceipts(IReadOnlyDictionary<string, string> values)
+    {
+        var fallback = Receipts.ReceiptSettings.Default;
+        decimal Number(string key, decimal value) =>
+            decimal.TryParse(AppSettingsStore.ParseText(values, key), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : value;
+        var copies = int.TryParse(AppSettingsStore.ParseText(values, AppSettingKeys.ReceiptCopies), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count)
+            ? count
+            : fallback.Copies;
+        var read = new Receipts.ReceiptSettings(AppSettingsStore.ParseEnum(values, AppSettingKeys.ReceiptPaper, fallback.Paper),
+            Number(AppSettingKeys.ReceiptFontSize, fallback.FontSize), Number(AppSettingKeys.ReceiptRollMargin, fallback.RollMarginMm),
+            Number(AppSettingKeys.ReceiptSheetMargin, fallback.SheetMarginMm), copies, AppSettingsStore.ParseEnum(values, AppSettingKeys.ReceiptCode, fallback.Code),
+            AppSettingsStore.ParseText(values, AppSettingKeys.DocumentPrinter) is { Length: > 0 } printer ? printer : null);
+
+        // A value edited outside the app never stops printing: the default is used instead.
+        return read.Check() is null ? read : fallback with { DocumentPrinter = read.DocumentPrinter?.Length > HardwareSettings.PrinterNameMaxLength ? null : read.DocumentPrinter };
     }
 
     public async Task<SalesSettings> GetSalesAsync(CancellationToken cancellationToken = default)

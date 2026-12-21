@@ -57,7 +57,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     public override string Subtitle => "Business details printed on receipts, the logo, the devices connected to this computer and sign-in options.";
 
     public override bool HasUnsavedChanges => CanEdit &&
-        ((_saved is not null && CurrentDetails() != _saved) || (_savedHardware is not null && CurrentHardware() != _savedHardware) || HasUnsavedSecurity || HasUnsavedTill || HasUnsavedReturns || HasUnsavedCash || HasUnsavedExpenses || MailAccount.HasUnsavedChanges);
+        ((_saved is not null && CurrentDetails() != _saved) || (_savedHardware is not null && CurrentHardware() != _savedHardware) || HasUnsavedSecurity || HasUnsavedTill || HasUnsavedReceipts || HasUnsavedReturns || HasUnsavedCash || HasUnsavedExpenses || MailAccount.HasUnsavedChanges);
 
     public bool HasUnsavedDetails => CanEdit && _saved is not null && CurrentDetails() != _saved;
     public bool HasUnsavedHardware => CanEdit && _savedHardware is not null && CurrentHardware() != _savedHardware;
@@ -342,6 +342,95 @@ public sealed partial class SettingsViewModel : PageViewModel
         }
     }
 
+    // ---------- Receipts and invoices ----------
+
+    private Application.Receipts.ReceiptSettings _savedReceipts = Application.Receipts.ReceiptSettings.Default;
+
+    public static IReadOnlyList<Choice<Application.Receipts.ReceiptPaper>> PaperChoices { get; } =
+        [.. Enum.GetValues<Application.Receipts.ReceiptPaper>().Select(p => new Choice<Application.Receipts.ReceiptPaper>(p, Application.Receipts.ReceiptSettings.Describe(p)))];
+
+    public static IReadOnlyList<Choice<Application.Receipts.ReceiptCode>> CodeChoices { get; } =
+    [
+        new(Application.Receipts.ReceiptCode.Barcode, "Barcode of the invoice number"),
+        new(Application.Receipts.ReceiptCode.QrCode, "QR code of the invoice number"),
+        new(Application.Receipts.ReceiptCode.None, "No code"),
+    ];
+
+    public static IReadOnlyList<int> CopyChoices { get; } = [.. Enumerable.Range(1, Application.Receipts.ReceiptSettings.MaxCopies)];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReceipts), nameof(HasUnsavedChanges))]
+    private Choice<Application.Receipts.ReceiptPaper> _selectedPaper = PaperChoices[1];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReceipts), nameof(HasUnsavedChanges))]
+    private string _fontSizeText = "9";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReceipts), nameof(HasUnsavedChanges))]
+    private string _rollMarginText = "2";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReceipts), nameof(HasUnsavedChanges))]
+    private string _sheetMarginText = "12";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReceipts), nameof(HasUnsavedChanges))]
+    private int _copies = 1;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReceipts), nameof(HasUnsavedChanges))]
+    private Choice<Application.Receipts.ReceiptCode> _selectedCode = CodeChoices[0];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedReceipts), nameof(HasUnsavedChanges))]
+    private Choice<string?>? _selectedDocumentPrinter;
+
+    public bool HasUnsavedReceipts => CanEdit && CurrentReceipts() is var current && (current is null || current != _savedReceipts);
+
+    private static string Number(decimal value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    private Application.Receipts.ReceiptSettings? CurrentReceipts()
+    {
+        static decimal? Parse(string text) =>
+            decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : null;
+        return Parse(FontSizeText) is { } font && Parse(RollMarginText) is { } roll && Parse(SheetMarginText) is { } sheet
+            ? new Application.Receipts.ReceiptSettings(SelectedPaper.Value, font, roll, sheet, Copies, SelectedCode.Value, SelectedDocumentPrinter?.Value)
+            : null;
+    }
+
+    private void ShowReceipts(Application.Receipts.ReceiptSettings settings)
+    {
+        _savedReceipts = settings;
+        SelectedPaper = Choices.Find(PaperChoices, settings.Paper);
+        (FontSizeText, RollMarginText, SheetMarginText) = (Number(settings.FontSize), Number(settings.RollMarginMm), Number(settings.SheetMarginMm));
+        Copies = settings.Copies;
+        SelectedCode = Choices.Find(CodeChoices, settings.Code);
+        SelectedDocumentPrinter = Printers.FirstOrDefault(p => string.Equals(p.Value, settings.DocumentPrinter, StringComparison.OrdinalIgnoreCase)) ?? Printers.FirstOrDefault();
+        OnPropertyChanged(nameof(HasUnsavedReceipts));
+    }
+
+    [RelayCommand]
+    private async Task SaveReceiptsAsync()
+    {
+        if (CurrentReceipts() is not { } settings)
+        {
+            ErrorMessage = "Type the letter size and margins as numbers, for example 9 and 2.";
+            return;
+        }
+
+        if (settings.Check() is { } error)
+        {
+            ErrorMessage = error;
+            return;
+        }
+
+        if (await RunAsync(() => _systemSettings.SaveReceiptsAsync(settings), "Receipt settings saved."))
+        {
+            ShowReceipts(settings);
+        }
+    }
+
     // ---------- Returns ----------
 
     private ReturnPolicy _savedReturns = ReturnPolicy.Default;
@@ -602,6 +691,17 @@ public sealed partial class SettingsViewModel : PageViewModel
             ShowTill(await _systemSettings.GetSalesAsync());
         }
 
+        if (!HasUnsavedReceipts)
+        {
+            var receipts = await _systemSettings.GetReceiptsAsync();
+            if (receipts.DocumentPrinter is { } documentPrinter && !Printers.Any(p => string.Equals(p.Value, documentPrinter, StringComparison.OrdinalIgnoreCase)))
+            {
+                Printers.Add(new Choice<string?>(documentPrinter, $"{documentPrinter} (not found)"));
+            }
+
+            ShowReceipts(receipts);
+        }
+
         if (!HasUnsavedSecurity)
         {
             ShowSecurity(await _systemSettings.GetSecurityPolicyAsync());
@@ -792,6 +892,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     {
         var receipt = SelectedReceiptPrinter.Value;
         var label = SelectedLabelPrinter.Value;
+        var document = SelectedDocumentPrinter?.Value;
         Printers.Clear();
         foreach (var choice in Choices.Printers(installed, saved))
         {
@@ -800,6 +901,7 @@ public sealed partial class SettingsViewModel : PageViewModel
 
         SelectedReceiptPrinter = Printers.FirstOrDefault(p => p.Value == receipt) ?? Printers[0];
         SelectedLabelPrinter = Printers.FirstOrDefault(p => p.Value == label) ?? Printers[0];
+        SelectedDocumentPrinter = Printers.FirstOrDefault(p => p.Value == document) ?? Printers[0];
     }
 
     private BusinessDetails CurrentDetails() => new(

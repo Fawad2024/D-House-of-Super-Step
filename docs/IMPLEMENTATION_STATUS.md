@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-20 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–16 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty, promotions, employees and commission) complete
+Last updated: 2026-12-21 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–19 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty, promotions, employees and commission, dashboard, reports, branded receipts) complete
 
 Legend: ✅ done and tested · 🟡 partly done · ⬜ not started
 
@@ -531,6 +531,35 @@ No migration and no new permission. Two audit actions.
 - Financial, purchase, customer and expense reports are for the whole business; the branch filter applies to sales reports.
 - Dead and slow stock use the alert settings' defaults (45 and 90 days).
 - Wide reports are printed turned sideways; very wide ones shorten long texts with "…".
+
+## Prompt 19 — Official branded receipts (phase 10 of the receipt plan, first part) ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| Mandatory header: official logo, D HOUSE OF SUPER STEPS, BA Mall, Airport Road, Quetta, the shop's own contact and tax numbers | ✅ | `ReceiptComposer.Shop` (falls back to the official name and address), `ReceiptPages` |
+| Mandatory footer on every sale, return, exchange and payment receipt: "Thank you for shopping!", "Powered by Apex SolePOS", "Developed by Apex Integrated Services (Pvt.) Ltd.", "Software Support WhatsApp: 0371 2218055" (only ever called software support) | ✅ | `ReceiptBranding`; tested for every kind of receipt |
+| Invoice number, date and time, branch, cashier, customer, article number (prominent), description, size, colour, quantity, unit price, line total, subtotal, discounts, tax, grand total, payment methods, amount received, change, outstanding balance for credit sales, exchange policy, barcode or QR code | ✅ | `ReceiptComposer`, `ReceiptData.CustomerBalance`, `QrCode` (own encoder, checked against a reference) |
+| 58 mm and 80 mm rolls, A4 and A5 invoices, PDF | ✅ | `ReceiptPages` (one drawing for preview, print and PDF), `ReceiptSettings.PaperSize` |
+| Return, exchange, customer payment receipt and supplier payment voucher | ✅ | `ReceiptComposer.Return/CustomerPayment/SupplierPayment`, `CustomerAccountService.GetPaymentReceiptAsync`, Accounts › Customers "Print payment receipt", Suppliers voucher |
+| Print preview, choice of printer, copies, Save as PDF, reprint of earlier receipts | ✅ | `ReceiptPreviewWindow` (Sales History, Returns, customer and supplier payments) |
+| Automatic or manual printing; no printer needed; printing never needed to finish a sale | ✅ | Existing "Receipts" till setting (`ReceiptPrinting`); `ReceiptOutput.Print` runs after the sale is saved |
+| Configurable footer, letter size, margins, copies, code; printer for A4/A5 | ✅ | Business details (footer, exchange policy) and Settings › Receipts and invoices (`ReceiptSettings`, `SystemSettingsService.GetReceiptsAsync/SaveReceiptsAsync`) |
+| Colour logo on PDF and sheets; black-and-white dots for thermal rolls without changing the stored logo | ✅ | `ThermalImage` (Floyd–Steinberg on a copy), `ReceiptPages.ThermalLogo` |
+| Page breaks for long invoices | ✅ | Sheets: table heading repeated, "Page n of N" and the developer footer on every page; rolls over one metre continue as "Part 2 of 2" |
+| Clickable support link in PDF receipts (https://wa.me/923712218055) | ✅ | `PdfFiles` link annotations (`IPageLinks`) |
+| Shop details kept as at the time of sale for identical reprints | ✅ | New append-only table `ReceiptSnapshots` (one row per sale, return, customer payment and supplier payment, saved in the same transaction) |
+| Tested on every paper, with long article numbers and long receipts | ✅ | `ReceiptComposerTests` (unit), `ReceiptTests` (integration); 60-line receipts drawn on all four papers in the UI check |
+
+One migration for each database (`ReceiptSnapshots`, with no-update/no-delete triggers). No new permission: receipts use the
+permission of their document (sales, returns, receiving payments, supplier figures); receipt settings need "Manage settings".
+
+### Known limitations / follow-ups from Prompt 19
+
+- Receipt rolls print through the Windows printer driver as drawn pages (no raw ESC/POS pictures); the logo is turned into dots for 203 dpi heads.
+- Documents posted before this version have no snapshot: they print with the shop's current details.
+- The QR code holds the document number (up to 213 characters, level M).
+- Each copy is its own print job, so receipt printers cut between copies.
+- The shift report keeps its earlier 80 mm layout.
 
 ## Roadmap
 

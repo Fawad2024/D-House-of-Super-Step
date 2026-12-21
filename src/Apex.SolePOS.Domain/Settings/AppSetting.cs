@@ -56,6 +56,17 @@ public static class AppSettingKeys
     /// <summary>When the receipt is printed after a sale (<c>ReceiptPrinting</c>).</summary>
     public const string ReceiptPrinting = "sales.receipt_printing";
 
+    /// <summary>How receipts look (<c>ReceiptSettings</c>): paper, letter size, margins, copies, code.</summary>
+    public const string ReceiptPaper = "receipt.paper";
+    public const string ReceiptFontSize = "receipt.font_size";
+    public const string ReceiptRollMargin = "receipt.roll_margin_mm";
+    public const string ReceiptSheetMargin = "receipt.sheet_margin_mm";
+    public const string ReceiptCopies = "receipt.copies";
+    public const string ReceiptCode = "receipt.code";
+
+    /// <summary>The ordinary (A4/A5) printer for invoices and vouchers; empty = ask each time.</summary>
+    public const string DocumentPrinter = "hardware.document_printer";
+
     /// <summary>Days after the sale within which items may be returned for a refund; empty when the shop has not set a period.</summary>
     public const string ReturnDays = "returns.return_days";
 

@@ -14,7 +14,7 @@ namespace Apex.SolePOS.Desktop.ViewModels;
 /// the message; a person attaches the PDF and presses Send there) or by e-mail. Nothing is sent by itself, and nothing
 /// here says that a message arrived, because that is not known.
 /// </summary>
-public sealed partial class ShareReceiptViewModel(ReceiptSharingService sharing, BusinessProfileService business, SaleReceipts receipts, DialogService dialogs) : ViewModelBase
+public sealed partial class ShareReceiptViewModel(ReceiptSharingService sharing, SystemSettingsService settings, ReceiptOutput receipts, DialogService dialogs) : ViewModelBase
 {
     private Guid _saleId;
     private ReceiptShare? _share;
@@ -64,7 +64,10 @@ public sealed partial class ShareReceiptViewModel(ReceiptSharingService sharing,
     internal async Task<byte[]> PdfAsync()
     {
         var share = _share ?? throw new AppValidationException("Choose the sale first.");
-        return PdfFiles.Receipt(receipts.Receipt(share.Receipt, await business.GetAsync()));
+        // The paper chosen for receipts, the logo in colour and a link to software support.
+        var receiptSettings = await settings.GetReceiptsAsync();
+        var receipt = receipts.Sale(share.Receipt);
+        return ReceiptOutput.Pdf(receipt, receiptSettings, ReceiptOutput.PaperFor(receipt, receiptSettings));
     }
 
     [RelayCommand]

@@ -22,6 +22,38 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-21 (Prompt 19, branded receipts)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **726 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) — 727 in all |
+
+New tests:
+
+- `ReceiptComposerTests` (unit): the mandatory header and footer; the developer number appears only as "Software Support
+  WhatsApp" on sale, return, exchange, customer payment and supplier receipts; credit sales show what is still owed; an
+  80-line receipt with a 50-character article number; defaults without a snapshot; the reprint heading; returns, exchanges
+  and payments; the shop's own thanks not printed twice; receipt settings checks; the QR encoder against eight codes made by a
+  reference encoder; a text too long for a QR code; the black-and-white logo dots.
+- `ReceiptTests` (integration): a receipt printed again after the shop was renamed shows the old details, and the snapshot table
+  refuses UPDATE and DELETE; a credit sale and the following payment receipt show the right balances, and a reprint is logged;
+  returns, exchanges and supplier payments keep their own snapshot; receipt settings are saved, checked and refused to a
+  cashier; payment receipts are refused to a cashier and allowed to an accountant.
+
+### Desktop check (Prompt 19)
+
+Every paper was drawn off-screen with no database: a short and a 60-line receipt on 58 mm, 80 mm, A4 and A5 (with long article
+numbers), returns, exchanges, payment receipts and supplier vouchers, and saved as PDF. The PDFs open in a PDF reader with the
+right page sizes (A4 595 × 842 pt, A5 420 × 595 pt) and a working `https://wa.me/923712218055` link on every page. On a
+throwaway copy with test sales, Settings → Receipts and invoices (light and dark) saved its values and refused a letter size of
+20, and the print preview opened on the 80 mm roll and on A4. Fixed on the way: a barcode alone on a second A5 page, wrapped
+column headings on A5, a wrapped date and GRAND TOTAL on 58 mm, a support number broken over two lines, the "Part 2 of 2"
+label touching the last line, a printer named "" when none was chosen, and the shop's own thanks printed next to the fixed one.
+
+Not checked: real 58 mm and 80 mm thermal printers and real A4/A5 printers (the Windows print dialog cannot be driven off-screen),
+a 4 GB computer, and a real PostgreSQL server.
+
 ## Results — 2026-12-21 (Prompt 18, reports centre)
 
 | Step | Result |

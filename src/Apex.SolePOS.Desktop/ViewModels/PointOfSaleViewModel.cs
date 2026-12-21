@@ -181,7 +181,8 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 {
     private readonly SaleService _sales;
     private readonly BusinessProfileService _business;
-    private readonly SaleReceipts _receipts;
+    private readonly ReceiptOutput _receipts;
+    private readonly SystemSettingsService _settings;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private readonly ShellNavigator _navigator;
@@ -193,8 +194,8 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     private Guid _billKey = Guid.CreateVersion7();
     private Guid? _discardHeldId;
 
-    public PointOfSaleViewModel(SaleService sales, BusinessProfileService business, SaleReceipts receipts, ShareReceiptViewModel share, DialogService dialogs,
-        DisplayTimeZone timeZone, TimeProvider timeProvider, ShellNavigator navigator, CurrentSession session)
+    public PointOfSaleViewModel(SaleService sales, BusinessProfileService business, ReceiptOutput receipts, SystemSettingsService settings, ShareReceiptViewModel share,
+        DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider, ShellNavigator navigator, CurrentSession session)
     {
         ArgumentNullException.ThrowIfNull(share);
         Share = share;
@@ -208,6 +209,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         _sales = sales;
         _business = business;
         _receipts = receipts;
+        _settings = settings;
         _dialogs = dialogs;
         _timeZone = timeZone;
         _navigator = navigator;
@@ -1370,12 +1372,12 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     {
         var again = _printed.Contains(saleId);
         ReceiptData? receipt = null;
-        BusinessProfileDto? business = null;
+        Application.Receipts.ReceiptSettings? settings = null;
         var message = StatusMessage;
         if (!await RunAsync(async () =>
             {
                 receipt = await _sales.GetReceiptAsync(saleId, again);
-                business = await _business.GetAsync();
+                settings = await _settings.GetReceiptsAsync();
             }, message))
         {
             return;
@@ -1383,10 +1385,10 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
         try
         {
-            if (SaleReceipts.Print(_receipts.Receipt(receipt!, business), Till?.ReceiptPrinter, $"Receipt {receipt!.Number}"))
+            if (ReceiptOutput.Print(_receipts.Sale(receipt!), settings!, Till?.ReceiptPrinter))
             {
                 _printed.Add(saleId);
-                StatusMessage = again ? $"Receipt {receipt.Number} printed again." : message ?? $"Receipt {receipt.Number} printed.";
+                StatusMessage = again ? $"Receipt {receipt!.Number} printed again." : message ?? $"Receipt {receipt!.Number} printed.";
             }
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or System.Printing.PrintSystemException or System.ComponentModel.Win32Exception)

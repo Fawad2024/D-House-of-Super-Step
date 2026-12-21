@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Apex.SolePOS.Application.Accounts;
 using Apex.SolePOS.Application.Common;
 using Apex.SolePOS.Application.Security;
+using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Desktop.Services;
 using Apex.SolePOS.Domain.Identity;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -34,17 +35,22 @@ public sealed partial class CustomerAccountsViewModel : AccountsTabViewModel
 {
     private readonly CustomerAccountService _customers;
     private readonly DialogService _dialogs;
+    private readonly ReceiptOutput _receipts;
+    private readonly SystemSettingsService _settings;
     private Guid _key = Guid.CreateVersion7();
     private Guid _takeBackKey = Guid.CreateVersion7();
     private bool _loading;
     private Guid? _wanted;
 
-    public CustomerAccountsViewModel(CustomerAccountService customers, CurrentSession session, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
+    public CustomerAccountsViewModel(CustomerAccountService customers, CurrentSession session, DialogService dialogs, ReceiptOutput receipts,
+        SystemSettingsService settings, TimeProvider timeProvider, DisplayTimeZone timeZone)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         _customers = customers;
         _dialogs = dialogs;
+        _receipts = receipts;
+        _settings = settings;
         CanReceive = session.HasPermission(Permissions.AccountsReceivePayments);
         CanCorrect = session.HasPermission(Permissions.AccountsPostJournal);
         (_date, _from, _to) = (Today, Today.AddDays(-89), Today);
@@ -73,7 +79,8 @@ public sealed partial class CustomerAccountsViewModel : AccountsTabViewModel
     private CustomerBalanceRow? _selected;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanTakeBack))]
+    [NotifyPropertyChangedFor(nameof(CanTakeBack), nameof(CanPrintReceipt))]
+    [NotifyCanExecuteChangedFor(nameof(PrintReceiptCommand))]
     private CustomerStatementRow? _selectedLine;
 
     [ObservableProperty] private DateTime? _from;
@@ -87,6 +94,9 @@ public sealed partial class CustomerAccountsViewModel : AccountsTabViewModel
             .Where(t => !string.IsNullOrWhiteSpace(t)));
 
     public bool CanTakeBack => CanCorrect && SelectedLine is { Line.PaymentId: not null };
+
+    /// <summary>A payment is chosen in the statement: its receipt can be printed again.</summary>
+    public bool CanPrintReceipt => CanReceive && SelectedLine is { Line.PaymentId: not null };
 
     // ------------------------------------------------------------------ the entry
 
@@ -247,6 +257,7 @@ public sealed partial class CustomerAccountsViewModel : AccountsTabViewModel
         }
 
         var message = string.Empty;
+        Guid? received = null;
         if (await RunAsync(async () =>
             {
                 var amount = AmountOf(AmountText);
@@ -256,6 +267,7 @@ public sealed partial class CustomerAccountsViewModel : AccountsTabViewModel
                         var option = Option ?? throw new AppValidationException("Choose how the customer paid.");
                         var paid = await _customers.ReceivePaymentAsync(new CustomerPaymentRequest(_key, customer.Id, option.MethodId, amount, DayOf(Date), Reference));
                         message = $"{paid.Number}: {Amounts.Format(paid.Amount)} received from {customer.Name}. Balance now: {BalanceOf(paid.Balance)}.";
+                        received = paid.Id;
                         break;
                     case CustomerEntry.OpeningBalance:
                         await _customers.SetOpeningBalanceAsync(customer.Id, IsInHand ? -amount : amount, DayOf(Date), _key);
@@ -273,6 +285,35 @@ public sealed partial class CustomerAccountsViewModel : AccountsTabViewModel
             }))
         {
             StatusMessage = message;
+            if (received is { } id && _dialogs.Confirm("Print the payment receipt?", message, "Print", "Not now"))
+            {
+                await ShowReceiptAsync(id, again: false);
+            }
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanPrintReceipt))]
+    private Task PrintReceiptAsync() => SelectedLine is { Line.PaymentId: { } paymentId } ? ShowReceiptAsync(paymentId, again: true) : Task.CompletedTask;
+
+    /// <summary>The payment receipt in the preview: paper, printer, copies, or a PDF.</summary>
+    private async Task ShowReceiptAsync(Guid paymentId, bool again)
+    {
+        CustomerPaymentReceipt? receipt = null;
+        Application.Receipts.ReceiptSettings? settings = null;
+        string? printer = null;
+        if (!await RunAsync(async () =>
+            {
+                receipt = await _customers.GetPaymentReceiptAsync(paymentId, again);
+                settings = await _settings.GetReceiptsAsync();
+                printer = (await _settings.GetHardwareAsync()).ReceiptPrinter;
+            }, StatusMessage))
+        {
+            return;
+        }
+
+        if (_dialogs.ShowReceiptPreview(_receipts.CustomerPayment(receipt!), settings!, printer, _receipts.Printers()) is { } done)
+        {
+            StatusMessage = done;
         }
     }
 

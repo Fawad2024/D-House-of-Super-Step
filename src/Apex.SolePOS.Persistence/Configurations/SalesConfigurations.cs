@@ -7,6 +7,7 @@ using Apex.SolePOS.Domain.Inventory;
 using Apex.SolePOS.Domain.Organizations;
 using Apex.SolePOS.Domain.Promotions;
 using Apex.SolePOS.Domain.Sales;
+using Apex.SolePOS.Domain.Settings;
 using Apex.SolePOS.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -221,5 +222,27 @@ internal sealed class CashCountLineConfiguration : IEntityTypeConfiguration<Cash
         builder.HasIndex(l => new { l.CashCountId, l.Denomination }).IsUnique();
         builder.Check("CK_CashCountLines_Quantity", "\"Quantity\" > 0");
         builder.Check("CK_CashCountLines_Denomination", "\"Denomination\" > 0");
+    }
+}
+
+internal sealed class ReceiptSnapshotConfiguration : IEntityTypeConfiguration<ReceiptSnapshot>
+{
+    public void Configure(EntityTypeBuilder<ReceiptSnapshot> builder)
+    {
+        builder.ToTable("ReceiptSnapshots");
+        builder.HasKey(s => s.Id);
+        builder.HasOne<Domain.Organizations.Branch>().WithMany().HasForeignKey(s => s.BranchId);
+        builder.Property(s => s.ShopName).HasMaxLength(BusinessProfile.NameMaxLength).IsRequired();
+        builder.Property(s => s.BranchName).HasMaxLength(BusinessProfile.BranchNameMaxLength).IsRequired();
+        builder.Property(s => s.Address).HasMaxLength(BusinessProfile.AddressMaxLength).IsRequired();
+        builder.Property(s => s.Phone).HasMaxLength(BusinessProfile.PhoneMaxLength);
+        builder.Property(s => s.WhatsApp).HasMaxLength(BusinessProfile.PhoneMaxLength);
+        builder.Property(s => s.Email).HasMaxLength(BusinessProfile.EmailMaxLength);
+        builder.Property(s => s.TaxNumber).HasMaxLength(BusinessProfile.TaxNumberMaxLength);
+        builder.Property(s => s.SalesTaxNumber).HasMaxLength(BusinessProfile.TaxNumberMaxLength);
+        builder.Property(s => s.ExchangePolicy).HasMaxLength(BusinessProfile.ExchangePolicyMaxLength);
+        builder.Property(s => s.ReceiptFooter).HasMaxLength(BusinessProfile.ReceiptFooterMaxLength);
+        // One snapshot per document.
+        builder.HasIndex(s => new { s.Kind, s.DocumentId }).IsUnique();
     }
 }

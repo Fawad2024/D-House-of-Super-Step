@@ -197,6 +197,29 @@ public sealed class DialogService(ThemeService themes)
         window.ShowDialog();
     }
 
+    /// <summary>
+    /// Shows a receipt, invoice or voucher before printing, with the paper, printer and copies to choose and Save as PDF.
+    /// Returns what was done (printed or saved), or null.
+    /// </summary>
+    public string? ShowReceiptPreview(Application.Receipts.ReceiptDocument receipt, Application.Receipts.ReceiptSettings settings, string? receiptPrinter,
+        IReadOnlyList<string> printers)
+    {
+        var window = new Views.Receipts.ReceiptPreviewWindow(receipt, settings, receiptPrinter, printers,
+            name => PickPdfToSave($"Save {receipt.Title.ToLowerInvariant()} as PDF", name));
+        if (ActiveWindow() is { IsVisible: true } owner)
+        {
+            window.Owner = owner;
+        }
+        else
+        {
+            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        themes.ApplyTitleBar(window);
+        window.ShowDialog();
+        return window.Outcome;
+    }
+
     private bool Show(MessageKind kind, string heading, string message, string primary, string? secondary, bool destructive)
     {
         var dialog = new MessageDialog(kind, heading, message, primary, secondary, destructive);

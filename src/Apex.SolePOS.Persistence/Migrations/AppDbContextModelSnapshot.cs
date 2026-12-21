@@ -6880,6 +6880,85 @@ namespace Apex.SolePOS.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Apex.SolePOS.Domain.Sales.ReceiptSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BranchName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExchangePolicy")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReceiptFooter")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SalesTaxNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ShopName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TaxNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WhatsApp")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("Kind", "DocumentId")
+                        .IsUnique();
+
+                    b.ToTable("ReceiptSnapshots", null, t =>
+                        {
+                            t.HasTrigger("TR_ReceiptSnapshots_NoDelete");
+
+                            t.HasTrigger("TR_ReceiptSnapshots_NoUpdate");
+
+                            t.HasCheckConstraint("CK_ReceiptSnapshots_Kind", "\"Kind\" IN ('Sale', 'Return', 'CustomerPayment', 'SupplierPayment')");
+                        });
+                });
+
             modelBuilder.Entity("Apex.SolePOS.Domain.Sales.Sale", b =>
                 {
                     b.Property<Guid>("Id")
@@ -9697,6 +9776,15 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.HasOne("Apex.SolePOS.Domain.Identity.User", null)
                         .WithMany()
                         .HasForeignKey("HeldByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Sales.ReceiptSnapshot", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Organizations.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

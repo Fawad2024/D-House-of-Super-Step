@@ -14,10 +14,9 @@ using Apex.SolePOS.Hardware.Printing;
 namespace Apex.SolePOS.Desktop.Services;
 
 /// <summary>
-/// The sale receipt for 80 mm receipt printers (about 72 mm printable). It prints straight to the receipt printer chosen
-/// in Settings, without a dialog; when none is chosen, the Windows print dialog lets the cashier pick one. Printing
-/// always happens after the sale is saved: a printer problem never touches the sale, and the receipt can be printed
-/// again.
+/// The shift report for 80 mm receipt printers (about 72 mm printable), and the cash drawer. Sale, return, exchange and
+/// payment receipts are drawn by <see cref="ReceiptPages"/>. It prints straight to the receipt printer chosen in Settings,
+/// without a dialog; when none is chosen, the Windows print dialog lets the cashier pick one.
 /// </summary>
 public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider timeProvider)
 {
@@ -26,247 +25,6 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
 
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
-    public FlowDocument Receipt(ReceiptData receipt, BusinessProfileDto? business)
-    {
-        ArgumentNullException.ThrowIfNull(receipt);
-        var document = NewDocument();
-        Header(document, business);
-
-        document.Blocks.Add(Centred(receipt.IsReprint ? "SALE RECEIPT — REPRINT" : "SALE RECEIPT", 11.5, bold: true, ruled: true));
-        var info = Table([1, 1.6]);
-        Row(info, "Invoice", receipt.Number, bold: true);
-        Row(info, "Date", displayTimeZone.Format(receipt.PostedAtUtc, "dd MMM yyyy hh:mm tt"));
-        Row(info, "Cashier", receipt.Cashier);
-        if (receipt.Counter is { } counter)
-        {
-            Row(info, "Counter", counter);
-        }
-
-        Row(info, "Customer", receipt.Customer is { } customer ? customer + (receipt.CustomerPhone is { } phone2 ? " · " + phone2 : string.Empty) : "Walk-in customer");
-        if (receipt.PriceLevel == SalePriceLevel.Wholesale)
-        {
-            Row(info, "Prices", "Wholesale");
-        }
-
-        document.Blocks.Add(info);
-        document.Blocks.Add(Rule());
-
-        var items = Table([2.2, 1]);
-        foreach (var line in receipt.Lines)
-        {
-            Row(items, $"{line.ArticleNumber}  {line.Name}", string.Empty, bold: true);
-            Row(items, $"{line.Item}   {line.Quantity} × {Money(line.UnitPrice)}", Money(line.Quantity * line.UnitPrice));
-            foreach (var offer in line.Offers)
-            {
-                Row(items, "   " + offer.Name, "-" + Money(offer.Amount));
-            }
-
-            if (line.Discount - line.Offers.Sum(o => o.Amount) is var own and > 0)
-            {
-                Row(items, "   Discount", "-" + Money(own));
-            }
-        }
-
-        document.Blocks.Add(items);
-        document.Blocks.Add(Rule());
-
-        var totals = Table([2.2, 1]);
-        Row(totals, $"Subtotal ({receipt.Pieces} {(receipt.Pieces == 1 ? "piece" : "pieces")})", Money(receipt.Subtotal));
-        if (receipt.OfferDiscount > 0)
-        {
-            Row(totals, "Offers", "-" + Money(receipt.OfferDiscount));
-        }
-
-        if (receipt.ItemDiscounts > receipt.OfferDiscount)
-        {
-            Row(totals, "Item discounts", "-" + Money(receipt.ItemDiscounts - receipt.OfferDiscount));
-        }
-
-        if (receipt.BillDiscount > receipt.MembershipDiscount)
-        {
-            Row(totals, "Bill discount", "-" + Money(receipt.BillDiscount - receipt.MembershipDiscount));
-        }
-
-        if (receipt.MembershipDiscount > 0)
-        {
-            Row(totals, $"Member discount ({receipt.MembershipName})", "-" + Money(receipt.MembershipDiscount));
-        }
-
-        Row(totals, "TOTAL", "Rs " + Money(receipt.Total), bold: true, size: 13);
-        if (receipt.Tax > 0)
-        {
-            Row(totals, "Sales tax included", Money(receipt.Tax));
-        }
-
-        foreach (var payment in receipt.Payments)
-        {
-            Row(totals, payment.Method + (string.IsNullOrWhiteSpace(payment.Reference) ? string.Empty : $" ({payment.Reference})"), Money(payment.Amount));
-        }
-
-        if (receipt.Change > 0)
-        {
-            Row(totals, "Change", Money(receipt.Change), bold: true);
-        }
-
-        if (receipt.OnCredit > 0)
-        {
-            Row(totals, "On the customer's account", Money(receipt.OnCredit), bold: true);
-        }
-
-        document.Blocks.Add(totals);
-        Points(document, ("Points used", -receipt.PointsUsed), ("Points earned", receipt.PointsEarned), receipt.PointsBalance);
-        if (!string.IsNullOrWhiteSpace(receipt.Notes))
-        {
-            document.Blocks.Add(new Paragraph(new Run(receipt.Notes)) { Margin = new Thickness(0, 4, 0, 0), FontSize = 9.5 });
-        }
-
-        document.Blocks.Add(Rule());
-        if (!string.IsNullOrWhiteSpace(business?.Details.ExchangePolicy))
-        {
-            document.Blocks.Add(new Paragraph(new Run(business.Details.ExchangePolicy)) { FontSize = 9, Margin = new Thickness(0, 0, 0, 4), TextAlignment = TextAlignment.Center });
-        }
-
-        if (!string.IsNullOrWhiteSpace(business?.ReceiptFooter))
-        {
-            document.Blocks.Add(Centred(business.ReceiptFooter, 10));
-        }
-
-        // The invoice number as a barcode: scanned at the returns desk to find the sale at once.
-        document.Blocks.Add(InvoiceBarcode(receipt.Number));
-        document.Blocks.Add(Centred($"{ProductInfo.EngineName}", 8));
-        return document;
-    }
-
-    /// <summary>
-    /// The return or exchange receipt. It names the original invoice (which is never changed), the pieces brought back
-    /// with their condition and reason, and how the value went back: money, customer credit or the new items of an
-    /// exchange, which are listed with the difference paid or paid back.
-    /// </summary>
-    public FlowDocument ReturnReceipt(ReturnReceiptData receipt, BusinessProfileDto? business)
-    {
-        ArgumentNullException.ThrowIfNull(receipt);
-        var document = NewDocument();
-        Header(document, business);
-        var exchange = receipt.NewSale is not null;
-        var title = exchange ? "EXCHANGE RECEIPT" : "RETURN RECEIPT";
-        document.Blocks.Add(Centred(receipt.IsReprint ? title + " — REPRINT" : title, 11.5, bold: true, ruled: true));
-        var info = Table([1, 1.6]);
-        if (receipt.ExchangeNumber is { } exchangeNumber)
-        {
-            Row(info, "Exchange", exchangeNumber, bold: true);
-        }
-
-        Row(info, "Return", receipt.Number, bold: !exchange);
-        Row(info, "Date", displayTimeZone.Format(receipt.PostedAtUtc, "dd MMM yyyy hh:mm tt"));
-        Row(info, "Original invoice", receipt.OriginalNumber);
-        Row(info, "Sold on", displayTimeZone.Format(receipt.OriginalPostedAtUtc, "dd MMM yyyy"));
-        Row(info, "Cashier", receipt.Cashier);
-        Row(info, "Customer", receipt.Customer is { } customer ? customer + (receipt.CustomerPhone is { } phone ? " · " + phone : string.Empty) : "Walk-in customer");
-        if (receipt.ApprovedBy is { } approver)
-        {
-            Row(info, "Approved by", approver);
-        }
-
-        document.Blocks.Add(info);
-        document.Blocks.Add(Centred("Items returned", 10, bold: true));
-        var items = Table([2.2, 1]);
-        foreach (var line in receipt.Lines)
-        {
-            Row(items, $"{line.ArticleNumber}  {line.Name}", string.Empty, bold: true);
-            Row(items, $"{line.Item}   × {line.Quantity}", Money(line.Amount));
-            Row(items, $"   {line.Condition}" + (line.Reason is { } reason ? $" · {reason}" : string.Empty), string.Empty);
-        }
-
-        document.Blocks.Add(items);
-        document.Blocks.Add(Rule());
-        var totals = Table([2.2, 1]);
-        Row(totals, $"Returned ({receipt.Pieces} {(receipt.Pieces == 1 ? "piece" : "pieces")})", "Rs " + Money(receipt.Value), bold: true);
-        if (receipt.Tax > 0)
-        {
-            Row(totals, "Sales tax included", Money(receipt.Tax));
-        }
-
-        document.Blocks.Add(totals);
-        if (receipt.NewSale is { } sale)
-        {
-            document.Blocks.Add(Rule());
-            document.Blocks.Add(Centred($"New items · invoice {sale.Number}", 10, bold: true));
-            var added = Table([2.2, 1]);
-            foreach (var line in sale.Lines)
-            {
-                Row(added, $"{line.ArticleNumber}  {line.Name}", string.Empty, bold: true);
-                Row(added, $"{line.Item}   {line.Quantity} × {Money(line.UnitPrice)}", Money(line.Total));
-            }
-
-            Row(added, "New items total", "Rs " + Money(sale.Total), bold: true);
-            Row(added, "Less returned items", "-" + Money(receipt.ExchangeCredit));
-            foreach (var payment in sale.Payments.Where(p => p.Method != SystemPaymentMethods.ExchangeCredit))
-            {
-                Row(added, "Paid " + payment.Method + (string.IsNullOrWhiteSpace(payment.Reference) ? string.Empty : $" ({payment.Reference})"), Money(payment.Amount));
-            }
-
-            if (sale.Change > 0)
-            {
-                Row(added, "Change", Money(sale.Change), bold: true);
-            }
-
-            if (sale.OnCredit > 0)
-            {
-                Row(added, "On the customer's account", Money(sale.OnCredit), bold: true);
-            }
-
-            document.Blocks.Add(added);
-        }
-
-        if (receipt.PointsBackValue > 0)
-        {
-            var points = Table([2.2, 1]);
-            Row(points, "Given back as loyalty points", "Rs " + Money(receipt.PointsBackValue), bold: true);
-            document.Blocks.Add(points);
-        }
-
-        if (receipt.RefundPaid > 0)
-        {
-            var refund = Table([2.2, 1]);
-            Row(refund, receipt.RefundMethod == SystemPaymentMethods.CustomerCredit ? "Added to customer credit" : $"Paid back ({receipt.RefundMethod})",
-                "Rs " + Money(receipt.RefundPaid), bold: true, size: 12);
-            if (!string.IsNullOrWhiteSpace(receipt.RefundReference))
-            {
-                Row(refund, "Reference", receipt.RefundReference);
-            }
-
-            document.Blocks.Add(Rule());
-            document.Blocks.Add(refund);
-        }
-        else if (exchange && receipt.Difference == 0)
-        {
-            document.Blocks.Add(Centred("Equal value exchange: nothing paid.", 9.5));
-        }
-
-        Points(document, ("Points given back", receipt.PointsBack), ("Points taken back", -receipt.PointsTakenBack), receipt.PointsBalance);
-
-        if (!string.IsNullOrWhiteSpace(receipt.Notes))
-        {
-            document.Blocks.Add(new Paragraph(new Run(receipt.Notes)) { Margin = new Thickness(0, 4, 0, 0), FontSize = 9.5 });
-        }
-
-        document.Blocks.Add(Rule());
-        document.Blocks.Add(Centred("Customer signature: ____________________", 9.5));
-        if (!string.IsNullOrWhiteSpace(business?.Details.ExchangePolicy))
-        {
-            document.Blocks.Add(new Paragraph(new Run(business.Details.ExchangePolicy)) { FontSize = 9, Margin = new Thickness(0, 4, 0, 4), TextAlignment = TextAlignment.Center });
-        }
-
-        document.Blocks.Add(InvoiceBarcode(receipt.NewSale?.Number ?? receipt.Number));
-        document.Blocks.Add(Centred($"{ProductInfo.EngineName}", 8));
-        return document;
-    }
-
-    /// <summary>
-    /// The shift report on the receipt printer: the current shift report while the shift is open, the final closing
-    /// report once it is closed. It shows how the expected cash is made up, the count note by note, the difference with
-    /// who approved it, the takings by way of payment and every cash entry, with lines for the signatures.
-    /// </summary>
     public FlowDocument ShiftReport(ShiftReport report, BusinessProfileDto? business)
     {
         ArgumentNullException.ThrowIfNull(report);
@@ -411,9 +169,6 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
         }
     }
 
-    private static BlockUIContainer InvoiceBarcode(string number) =>
-        new(new Controls.BarcodeView { Value = number, Width = 230, Height = 70, HorizontalAlignment = HorizontalAlignment.Center }) { Margin = new Thickness(0, 4, 0, 2) };
-
     /// <summary>
     /// Prints a receipt. With a receipt printer chosen in Settings it prints there at once; otherwise the Windows print
     /// dialog opens. Returns false when the cashier closed the dialog. Throws when the printer fails (the caller shows
@@ -449,25 +204,6 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
 
     /// <summary>Opens the cash drawer connected to the receipt printer.</summary>
     public static void OpenCashDrawer(string receiptPrinter) => RawPrinter.OpenCashDrawer(receiptPrinter);
-
-    /// <summary>What happened to the customer's loyalty points; nothing when no points moved.</summary>
-    private static void Points(FlowDocument document, (string Label, int Points) first, (string Label, int Points) second, int? balance)
-    {
-        if (balance is not { } left)
-        {
-            return;
-        }
-
-        document.Blocks.Add(Rule());
-        var points = Table([2.2, 1]);
-        foreach (var (label, change) in new[] { first, second }.Where(p => p.Points != 0))
-        {
-            Row(points, label, change.ToString("+#,##0;-#,##0", Invariant));
-        }
-
-        Row(points, "Points now", left.ToString("#,##0", Invariant), bold: true);
-        document.Blocks.Add(points);
-    }
 
     private static string Money(decimal amount) => amount.ToString("#,##0.##", Invariant);
 

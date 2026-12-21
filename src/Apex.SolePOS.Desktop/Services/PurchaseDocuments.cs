@@ -98,37 +98,6 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
         return document;
     }
 
-    public FlowDocument PaymentVoucher(PaymentVoucher voucher, BusinessProfileDto? business)
-    {
-        ArgumentNullException.ThrowIfNull(voucher);
-        var document = NewDocument();
-        Header(document, business, "SUPPLIER PAYMENT VOUCHER");
-        var p = voucher.Payment;
-        document.Blocks.Add(TwoColumns(
-            [("Paid to", p.Supplier), ("Code", voucher.SupplierCode), ("Phone", voucher.SupplierPhone), ("Address", voucher.SupplierAddress)],
-            [("Voucher no.", p.Number), ("Date", p.Date.ToString("dd MMM yyyy", Invariant)), ("Paid by", p.Method), ("Reference", p.Reference),
-                ("For bill", p.BillNumber ?? "On account")]));
-        var amount = new Paragraph { Margin = new Thickness(0, 12, 0, 4), FontSize = 15 };
-        amount.Inlines.Add(new Run("Amount: "));
-        amount.Inlines.Add(new Bold(new Run(Amounts(p.Amount))));
-        document.Blocks.Add(amount);
-        document.Blocks.Add(new Paragraph(new Italic(new Run(AmountInWords.Rupees(p.Amount)))) { Margin = new Thickness(0, 0, 0, 10) });
-        document.Blocks.Add(Totals(
-        [
-            ("Balance before", Balance(voucher.BalanceBefore)),
-            ("This payment", Money(p.Amount)),
-            ("Balance after", Balance(voucher.BalanceAfter)),
-        ]));
-        if (!string.IsNullOrWhiteSpace(p.Notes))
-        {
-            document.Blocks.Add(new Paragraph(new Run("Notes: " + p.Notes)) { Margin = new Thickness(0, 8, 0, 0) });
-        }
-
-        Footer(document, $"Recorded by {p.EnteredBy ?? "—"} on {displayTimeZone.Format(voucher.PostedAtUtc, "dd MMM yyyy hh:mm tt")}",
-            ["Prepared by", "Approved by", "Received by (supplier)"]);
-        return document;
-    }
-
     public FlowDocument ExpenseVoucher(ExpenseDetails expense, BusinessProfileDto? business)
     {
         ArgumentNullException.ThrowIfNull(expense);

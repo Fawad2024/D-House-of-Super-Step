@@ -310,8 +310,11 @@ public sealed class SupplierService(
             .Select(e => new { e.Id, e.CreatedAtUtc, e.Credit, e.Debit }).ToListAsync(cancellationToken);
         var before = rows.Where(r => r.CreatedAtUtc < entry.CreatedAtUtc || (r.CreatedAtUtc == entry.CreatedAtUtc && r.Id.CompareTo(entry.Id) < 0))
             .Sum(r => r.Credit - r.Debit);
-        var postedAt = await db.SupplierPayments.AsNoTracking().Where(p => p.Id == paymentId).Select(p => p.PostedAtUtc).SingleAsync(cancellationToken);
-        return new PaymentVoucher(item, supplier.Code, supplier.Phone, supplier.Address, before, before - entry.Debit, postedAt ?? entry.CreatedAtUtc);
+        var posted = await db.SupplierPayments.AsNoTracking().Where(p => p.Id == paymentId).Select(p => new { p.PostedAtUtc, p.BranchId }).SingleAsync(cancellationToken);
+        return new PaymentVoucher(item, supplier.Code, supplier.Phone, supplier.Address, before, before - entry.Debit, posted.PostedAtUtc ?? entry.CreatedAtUtc)
+        {
+            Business = await Receipts.ReceiptSnapshots.FindAsync(db, Domain.Sales.ReceiptDocumentKind.SupplierPayment, paymentId, posted.BranchId, cancellationToken),
+        };
     }
 
     /// <summary>The supplier's statement: every entry with the running balance; with a start date, the earlier entries are brought forward.</summary>

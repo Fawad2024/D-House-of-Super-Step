@@ -17,7 +17,7 @@ and internet connection are all optional.
 
 ## Status
 
-This repository is at **Prompt 18: reports centre**. What works today:
+This repository is at **Prompt 19: official branded receipts**. What works today:
 
 - Eight-step first-run setup wizard: installation mode, business and tax details, owner account, opening cash and
   bank balance, devices (printers, cash drawer, scanner), automatic daily backups
@@ -47,6 +47,10 @@ This repository is at **Prompt 18: reports centre**. What works today:
   a cashier the shift, held bills, own sales and a stock search, never cost or profit. Help and Support page with the developer's WhatsApp support button
 - Reports: 81 sales, stock, purchase, customer, expense, financial and administration reports on one page, with search,
   filters, sorting, groups, pages and totals; saved to Excel, CSV or PDF or printed on A4 with the shop's logo and page numbers
+- Receipts: sale, return, exchange and customer payment receipts and supplier payment vouchers on 58 mm or 80 mm rolls or
+  A4/A5 invoices with the official logo (black-and-white dots on thermal rolls), prominent article numbers, a barcode or QR
+  code, print preview, printer choice, copies, PDF with a clickable software-support link, and reprints that keep the shop
+  details of the day of the sale
 - The official logo throughout, an application icon from its monogram, a splash screen and installer images
 - Light and dark themes in the brand colours, reusable WPF styles, keyboard shortcuts, inline validation
 - Simple and Advanced menus (switchable for roles allowed the advanced menu), status bar with branch, database

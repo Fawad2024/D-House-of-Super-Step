@@ -220,6 +220,15 @@ the same database transaction. The number comes from `DocumentSequences` inside 
   each, the last day of earned points, and the sale or return. Points are used oldest first.
 - `Sales`: the membership discount and its name as printed. Points used are a `SalePayments` row of kind `LoyaltyPoints`.
 
+## Receipt snapshots
+
+`ReceiptSnapshots` keeps, for each sale, return or exchange, customer payment and supplier payment, the shop name, branch,
+address, phones, e-mail, tax numbers, exchange policy and receipt footer as they were when the document was saved, in the
+same transaction. A reprint uses this row, so a receipt printed again years later is the same as the first one. One row per
+document (unique `Kind` + `DocumentId`), append-only like the documents themselves. Documents saved before this table existed
+print with the current details. Receipt settings (paper, letter size, margins, copies, code, A4/A5 printer) are rows of
+`AppSettings` (`receipt.*`, `hardware.document_printer`).
+
 ## Promotions model
 
 - `Promotions`: name, kind, discount, days, conditions, limits, priority and combining rules, and, when it has a
@@ -310,6 +319,7 @@ dotnet dotnet-ef migrations add <Name> -p src/Apex.SolePOS.Persistence.PostgreSq
 | `PromotionsTriggers` | recreates the triggers of the sales tables that SQLite rebuilt, and adds those of `SalePromotions` |
 | `Employees` | employment status, commission rule and terms, kinds of commission entries, and the tables above; existing employees become "Permanent" |
 | `EmployeesTriggers` | recreates the triggers of `CommissionTransactions` that SQLite rebuilt, and adds those of `EmployeePays` |
+| `ReceiptSnapshots` | the shop details printed on each sale, return, customer payment and supplier payment receipt (append-only, triggers in the same migration: the table is new, so SQLite does not rebuild it) |
 
 PostgreSQL starts at `InitialCreate`, which creates the same schema and triggers.
 

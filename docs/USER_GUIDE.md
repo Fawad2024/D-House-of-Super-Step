@@ -302,7 +302,8 @@ dates and the full account with a running balance.
 
 - **Record payment**: amount, date, how it was paid, reference, and whether it is for one bill or on account (oldest
   bills are settled first). Paying more than is owed keeps the rest as an advance for the next bill. The payment
-  voucher (with the amount in words) can be printed at once or later from the **Payments** tab.
+  voucher (with the amount in words and the balance before and after) opens in the print preview at once or later from
+  the **Payments** tab; it prints on A4 or A5.
 - **Take back a payment** entered by mistake: choose it on the **Payments** tab, write why, and take it back. The amount is
   owed again and both entries stay in the account.
 - **Opening balance**: what was owed to the supplier (or paid in advance) on the day the shop started using the
@@ -366,7 +367,7 @@ Open **New Sale** (simple menu) or **Point of Sale** (advanced menu). The cursor
 - An item that would go below its **lowest price** needs a manager, also when an offer causes it.
 - **Cancel bill** removes everything from the screen (nothing is sold). A cashier needs a manager for this too.
 - **Sales history** shows your sales of today (managers see every sale and can search by invoice or customer, and
-  pick dates) and lets you print a receipt again.
+  pick dates). **Print receipt again** opens the print preview (see "Receipts and invoices" below).
 - Nothing extra is needed to sell: no scanner, cash drawer, printer, touchscreen or internet.
 - **Return or exchange** (on the till) opens the returns desk — see section 5g.
 
@@ -401,8 +402,25 @@ When the customer used or earned loyalty points with the sale, the screen says h
 back. Points that paid for the items go back as points, never as cash.
 
 The **Refund history** tab lists returns and exchanges with what was paid back, credited or exchanged, the return
-rate, and totals by reason, condition, way of paying back and article; select one and **Print receipt again**. Staff
+rate, and totals by reason, condition, way of paying back and article; select one and **Print receipt again** (it opens
+the print preview). Staff
 who may not see all sales see their own returns of today.
+
+**Receipts and invoices.** Every sale, return, exchange and customer payment receipt shows the official logo, the shop's
+name and address, the article number of each item in large letters with its description, size and colour, the totals,
+how it was paid, the change and, for a sale on the customer's account, what the customer still owes. It ends with
+"Thank you for shopping!" and the developer's line *Software Support WhatsApp: 0371 2218055* — this number is the
+software developer's, for help with the program; it is not the shop's number for orders or customers.
+
+- The paper is chosen in Settings → Receipts and invoices: **58 mm** or **80 mm** receipt roll, **A4** or **A5** invoice.
+  A long invoice continues on more pages with the table heading and "Page 2 of 3".
+- **Print preview** (Print receipt again, payment receipts, supplier vouchers): choose the **paper**, the **printer**
+  ("Choose when printing" asks Windows) and the number of **copies**, then **Print** or **Save as PDF**. In a PDF the
+  logo is in colour and the support line opens WhatsApp when clicked.
+- A receipt printed again later shows the shop's details as they were on the day of the sale, also after the name,
+  phone or footer were changed in Settings. It is marked "REPRINT" and written in the activity log.
+- No printer is needed to sell. If the printer is off or out of paper, the sale is saved and the receipt can be printed
+  later.
 
 ## 5h. Cash and Shifts
 
@@ -471,6 +489,8 @@ profit* can look bad on the day the rent is entered; judge the month. The report
 brand show **gross** profit: they do not include rent or salaries. **Save to Excel** saves the table.
 
 **Customers.** Choose a customer → **Payment received**, type the amount → **Receive payment**. It is not a second sale.
+The program offers to print the payment receipt (what was owed, the amount received and what is still owed); later,
+choose the payment in the statement → **Print payment receipt**.
 *Balance from before* enters, once, what the customer owed before the program was used. *Write off* is for money that will
 never come.
 
@@ -641,6 +661,10 @@ Open **Change password** from the menu under your name (or Ctrl+Shift+P).
   buttons → **Save devices**. The till prints receipts straight to the receipt printer chosen here.
 - **Till**: the largest discount staff may give without a manager (% of the bill) and when receipts are printed
   (a Print button after each sale, always, or never) → **Save till settings**.
+- **Receipts and invoices**: the receipt paper (58 mm, 80 mm, A4, A5), the letter size (7–14 points), the margins of
+  rolls and of A4/A5 pages, how many copies print each time (1–5), a barcode or QR code of the invoice number (or none),
+  and the printer for A4 and A5 invoices → **Save receipt settings**. The shop's own closing words and exchange policy
+  are typed in Business details.
 - **Returns and exchanges**: the shop's refund and exchange periods in days (leave empty until the shop has decided:
   no period is assumed), the refund amount above which a manager approves (0 = every refund by staff who may not
   approve refunds), whether money may be paid back at all, and where damaged and faulty returns go → **Save return

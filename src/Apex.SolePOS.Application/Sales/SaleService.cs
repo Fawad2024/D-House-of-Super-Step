@@ -439,6 +439,7 @@ public sealed class SaleService(
         });
         await PromotionPosting.UseAsync(db, sale, cancellationToken);
         db.Sales.Add(sale);
+        await Receipts.ReceiptSnapshots.AddAsync(db, ReceiptDocumentKind.Sale, sale.Id, sale.BranchId, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         var number = await DocumentNumbers.NextAsync(db, context.Branch, DocumentType.Sale, cancellationToken);
         var stockContext = new StockPostingContext(DocumentType.Sale, sale.Id, number, actor.User.Id, approval?.ApprovedByUserId, now, sale.BusinessDate);
@@ -1366,6 +1367,8 @@ public sealed class SaleService(
             return new ReceiptLine(variant?.ArticleNumber ?? string.Empty, variant?.ProductName ?? string.Empty, variant?.Label ?? string.Empty, l.Quantity,
                 l.UnitPrice, l.DiscountAmount, l.GrossAmount - l.DiscountAmount)
             {
+                Size = variant?.Size is { } size ? variant.Width is { } width ? $"{size} {width}" : size : null,
+                Colour = variant?.Colour,
                 Offers = [.. promotions.Where(p => p.SaleLineId == l.Id).OrderBy(p => p.LineNumber).Select(p => new ReceiptOffer(p.Name, p.Amount))],
             };
         }).ToList();
@@ -1373,6 +1376,16 @@ public sealed class SaleService(
             .Select(p => new ReceiptPayment(p.PaymentMethodId is { } id ? methods.GetValueOrDefault(id, p.Kind.ToString()) : p.Kind.ToString(), p.Amount, p.Reference))
             .ToList();
         var points = await db.LoyaltyTransactions.AsNoTracking().Where(p => p.SaleId == sale.Id && p.SaleReturnId == null).ToListAsync(cancellationToken);
+        var onCredit = sale.Payments.Where(p => p.Kind == PaymentKind.CustomerAccount).Sum(p => p.Amount);
+        decimal? balance = null;
+        if (onCredit > 0 && sale.CustomerId is { } owing)
+        {
+            // What the customer owed right after this sale, also when the receipt is printed again later.
+            balance = (await Accounts.CustomerAccountService.EventsAsync(db, owing, cancellationToken)).Where(e => e.AtUtc < sale.PostedAtUtc!.Value).Sum(e => e.Change)
+                + onCredit;
+        }
+
+        var business = await Receipts.ReceiptSnapshots.FindAsync(db, ReceiptDocumentKind.Sale, sale.Id, sale.BranchId, cancellationToken);
         return new ReceiptData(sale.Id, sale.Number!, sale.PostedAtUtc!.Value, cashier ?? string.Empty, counter, customer?.Name, customer?.Phone, sale.PriceLevel,
             lines, sale.Subtotal, sale.LineDiscountTotal, sale.BillDiscount, sale.TaxTotal, sale.GrandTotal, payments, sale.AmountPaid, sale.ChangeGiven,
             sale.Payments.Where(p => p.Kind == PaymentKind.CustomerAccount).Sum(p => p.Amount), sale.Notes, isReprint)
@@ -1383,6 +1396,8 @@ public sealed class SaleService(
             PointsUsed = -points.Where(p => p.Type == LoyaltyTransactionType.Redeemed).Sum(p => p.Points),
             PointsEarned = points.Where(p => p.Type == LoyaltyTransactionType.Earned).Sum(p => p.Points),
             PointsBalance = points.Count == 0 ? null : points.OrderBy(p => p.OccurredAtUtc).Last().BalanceAfter,
+            Business = business,
+            CustomerBalance = balance,
         };
     }
 

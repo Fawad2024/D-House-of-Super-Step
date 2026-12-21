@@ -91,6 +91,8 @@ public sealed partial class SuppliersViewModel : PageViewModel
     private readonly SupplierService _suppliers;
     private readonly BusinessProfileService _business;
     private readonly PurchaseDocuments _documents;
+    private readonly ReceiptOutput _receipts;
+    private readonly SystemSettingsService _settings;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private readonly TimeProvider _time;
@@ -99,12 +101,14 @@ public sealed partial class SuppliersViewModel : PageViewModel
     private Guid _paymentKey = Guid.CreateVersion7();
     private Guid _takeBackKey = Guid.CreateVersion7();
 
-    public SuppliersViewModel(SupplierService suppliers, BusinessProfileService business, PurchaseDocuments documents, CurrentSession session, DialogService dialogs,
-        DisplayTimeZone timeZone, TimeProvider time)
+    public SuppliersViewModel(SupplierService suppliers, BusinessProfileService business, PurchaseDocuments documents, ReceiptOutput receipts,
+        SystemSettingsService settings, CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider time)
     {
         _suppliers = suppliers;
         _business = business;
         _documents = documents;
+        _receipts = receipts;
+        _settings = settings;
         _dialogs = dialogs;
         _timeZone = timeZone;
         _time = time;
@@ -422,22 +426,34 @@ public sealed partial class SuppliersViewModel : PageViewModel
         }, $"Payment {result!.Number} recorded: {Amounts.Format(result.Amount)}. {supplier.Name}: {Dates.Balance(result.BalanceAfter)}.");
         if (_dialogs.Confirm("Print the payment voucher?", $"Voucher {result.Number} for {Amounts.Format(result.Amount)}.", "Print", "Not now"))
         {
-            await PrintVoucherForAsync(result.Id);
+            await PrintVoucherForAsync(result.Id, isReprint: false);
         }
     }
 
     [RelayCommand]
-    private Task PrintVoucherAsync() => SelectedPayment is { } row ? PrintVoucherForAsync(row.Item.Id) : Task.CompletedTask;
+    private Task PrintVoucherAsync() => SelectedPayment is { } row ? PrintVoucherForAsync(row.Item.Id, isReprint: true) : Task.CompletedTask;
 
-    private async Task PrintVoucherForAsync(Guid paymentId)
+    /// <summary>The voucher in the receipt preview: A4 or A5 by default, with the shop's details of the day of the payment.</summary>
+    private async Task PrintVoucherForAsync(Guid paymentId, bool isReprint)
     {
         var shown = StatusMessage;
-        await RunAsync(async () =>
+        PaymentVoucher? voucher = null;
+        Application.Receipts.ReceiptSettings? settings = null;
+        string? printer = null;
+        if (!await RunAsync(async () =>
+            {
+                voucher = await _suppliers.GetVoucherAsync(paymentId);
+                settings = await _settings.GetReceiptsAsync();
+                printer = (await _settings.GetHardwareAsync()).ReceiptPrinter;
+            }, shown))
         {
-            var voucher = await _suppliers.GetVoucherAsync(paymentId);
-            var business = await _business.GetAsync();
-            PurchaseDocuments.Print(_documents.PaymentVoucher(voucher, business), $"Payment voucher {voucher.Payment.Number}");
-        }, shown);
+            return;
+        }
+
+        if (_dialogs.ShowReceiptPreview(_receipts.SupplierPayment(voucher!, isReprint), settings!, printer, _receipts.Printers()) is { } done)
+        {
+            StatusMessage = done;
+        }
     }
 
     [RelayCommand]

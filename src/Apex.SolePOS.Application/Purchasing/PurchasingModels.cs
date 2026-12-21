@@ -100,7 +100,11 @@ public sealed record SupplierPaymentItem(Guid Id, string? Number, DateOnly Date,
 
 /// <summary>Everything a payment voucher prints.</summary>
 public sealed record PaymentVoucher(SupplierPaymentItem Payment, string SupplierCode, string? SupplierPhone, string? SupplierAddress, decimal BalanceBefore,
-    decimal BalanceAfter, DateTime PostedAtUtc);
+    decimal BalanceAfter, DateTime PostedAtUtc)
+{
+    /// <summary>The shop's details of the day of the payment.</summary>
+    public Domain.Settings.BusinessDetails? Business { get; init; }
+}
 
 // ---------------------------------------------------------------- Purchases
 
