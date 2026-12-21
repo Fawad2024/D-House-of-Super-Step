@@ -17,7 +17,7 @@ and internet connection are all optional.
 
 ## Status
 
-This repository is at **Prompt 17: owner dashboard**. What works today:
+This repository is at **Prompt 18: reports centre**. What works today:
 
 - Eight-step first-run setup wizard: installation mode, business and tax details, owner account, opening cash and
   bank balance, devices (printers, cash drawer, scanner), automatic daily backups
@@ -45,13 +45,15 @@ This repository is at **Prompt 17: owner dashboard**. What works today:
 - Append-only audit log (protected in code **and** by database triggers)
 - Dashboard: for the owner today's and the month's results, stock, money, alerts, charts and article advice by period and branch; for
   a cashier the shift, held bills, own sales and a stock search, never cost or profit. Help and Support page with the developer's WhatsApp support button
+- Reports: 81 sales, stock, purchase, customer, expense, financial and administration reports on one page, with search,
+  filters, sorting, groups, pages and totals; saved to Excel, CSV or PDF or printed on A4 with the shop's logo and page numbers
 - The official logo throughout, an application icon from its monogram, a splash screen and installer images
 - Light and dark themes in the brand colours, reusable WPF styles, keyboard shortcuts, inline validation
 - Simple and Advanced menus (switchable for roles allowed the advanced menu), status bar with branch, database
   and backup status
 - Installed Windows printers: choose, print a test page, open the cash drawer
 
-The reports page, in-app restore, licensing and the network mode come in later phases. The accounting assumptions
+In-app restore, licensing and the network mode come in later phases. The accounting assumptions
 wait for review by the customer's accountant ([docs/ACCOUNTING_RULES.md](docs/ACCOUNTING_RULES.md), section 9).
 See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the full roadmap.
 

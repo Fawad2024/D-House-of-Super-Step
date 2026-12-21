@@ -43,10 +43,22 @@ public static class PdfFiles
         return Write(document, PageDpi, cut: false);
     }
 
+    /// <summary>Pages made by a paginator of their own (a report with its heading and footer on every page).</summary>
+    public static byte[] Document(DocumentPaginator paginator)
+    {
+        ArgumentNullException.ThrowIfNull(paginator);
+        return Write(paginator, PageDpi, cut: false);
+    }
+
     private static byte[] Write(FlowDocument document, double dpi, bool cut)
     {
         var paginator = ((IDocumentPaginatorSource)document).DocumentPaginator;
         paginator.PageSize = new Size(document.PageWidth, document.PageHeight);
+        return Write(paginator, dpi, cut);
+    }
+
+    private static byte[] Write(DocumentPaginator paginator, double dpi, bool cut)
+    {
         paginator.ComputePageCount();
         var pages = new List<PdfPage>();
         for (var i = 0; i < paginator.PageCount; i++)

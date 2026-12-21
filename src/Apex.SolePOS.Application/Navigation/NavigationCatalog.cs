@@ -48,10 +48,21 @@ public sealed record NavigationEntry(string Key, string Title, string Descriptio
     /// <summary>A permission needed together with <see cref="Permission"/> (the accounts need both the reports and the profit permission).</summary>
     public string? AndPermission { get; init; }
 
+    /// <summary>Opens the module when the person may open any of these (the Reports page: any report of the catalogue).</summary>
+    public IReadOnlyList<IReadOnlyList<string>>? AnyOfAll { get; init; }
+
     /// <summary>True when the entry needs no permission or the person holds one of its permissions.</summary>
-    public bool AllowedBy(Func<string, bool> hasPermission) =>
-        Permission is null || (hasPermission(Permission) && (AndPermission is null || hasPermission(AndPermission))) || (OrPermission is not null && hasPermission(OrPermission))
-        || (OrElsePermission is not null && hasPermission(OrElsePermission));
+    public bool AllowedBy(Func<string, bool> hasPermission)
+    {
+        ArgumentNullException.ThrowIfNull(hasPermission);
+        if (AnyOfAll is not null)
+        {
+            return AnyOfAll.Any(set => set.All(hasPermission));
+        }
+
+        return Permission is null || (hasPermission(Permission) && (AndPermission is null || hasPermission(AndPermission)))
+            || (OrPermission is not null && hasPermission(OrPermission)) || (OrElsePermission is not null && hasPermission(OrElsePermission));
+    }
 }
 
 /// <summary>
@@ -62,7 +73,10 @@ public static class NavigationCatalog
 {
     private static readonly NavigationEntry Dashboard = new(ModuleKeys.Dashboard, "Dashboard", "Today at a glance", Permissions.DashboardView, true);
     private static readonly NavigationEntry PointOfSale = new(ModuleKeys.PointOfSale, "New Sale", "Sell to a customer", Permissions.SalesCreate, true);
-    private static readonly NavigationEntry Reports = new(ModuleKeys.Reports, "Reports", "Stock and purchase reports", Permissions.InventoryViewStock, true);
+    private static readonly NavigationEntry Reports = new(ModuleKeys.Reports, "Reports", "Sales, stock, purchase, customer, expense, financial and admin reports", null, true)
+    {
+        AnyOfAll = [.. Apex.SolePOS.Application.Reports.ReportCatalog.All.Select(r => r.Needs).DistinctBy(n => string.Join('|', n))],
+    };
     private static readonly NavigationEntry Returns = new(ModuleKeys.Returns, "Returns and Exchanges", "Take back or exchange sold items", Permissions.SalesExchange, true)
     {
         OrPermission = Permissions.SalesReturn,

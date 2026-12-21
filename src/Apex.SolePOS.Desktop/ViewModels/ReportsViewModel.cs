@@ -1,203 +1,547 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
-using Apex.SolePOS.Application.Catalog;
+using System.Windows.Media;
 using Apex.SolePOS.Application.Common;
 using Apex.SolePOS.Application.Inventory;
-using Apex.SolePOS.Application.Security;
+using Apex.SolePOS.Application.Reports;
+using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Desktop.Services;
-using Apex.SolePOS.Domain.Identity;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Apex.SolePOS.Desktop.ViewModels;
 
-public sealed record ReportChoice(StockReportKind Kind, string Name, string Description)
+/// <summary>A report in the list on the left, under its category.</summary>
+public sealed record ReportEntry(ReportDefinition Definition)
 {
+    public string Category => ReportCatalog.NameOf(Definition.Category);
+    public string Name => Definition.Name;
+    public string Description => Definition.Description;
+
     public override string ToString() => Name;
 }
 
+public enum ReportDates
+{
+    Today = 0,
+    Yesterday = 1,
+    ThisWeek = 2,
+    LastSevenDays = 3,
+    ThisMonth = 4,
+    LastMonth = 5,
+    ThisYear = 6,
+    LastYear = 7,
+    Custom = 8,
+}
+
 /// <summary>
-/// Stock reports: choose a report, a location (and for the movement history a period), show it in a grid and save it
-/// to Excel. Reports with money are offered only to people who may see purchase costs.
+/// The Reports page: every report the person may open, in simple categories. Choose a report, its dates and filters and
+/// press Show; then search, sort, group and page through it, and save it to Excel, CSV or PDF, preview it or print it on
+/// A4. What is saved or printed is exactly the table on the screen, with the same totals.
 /// </summary>
 public sealed partial class ReportsViewModel : PageViewModel
 {
-    private readonly StockReportService _reports;
-    private readonly StockService _stock;
-    private readonly DialogService _dialogs;
-    private readonly DateTime _today;
+    public const int PageSize = 100;
+    private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+    private static readonly ReportOption Everything = new(Guid.Empty, "All");
 
-    public ReportsViewModel(StockReportService reports, StockService stock, CurrentSession session, DialogService dialogs, TimeProvider timeProvider,
-        DisplayTimeZone timeZone)
+    private readonly ReportCenterService _reports;
+    private readonly BusinessProfileService _business;
+    private readonly DialogService _dialogs;
+    private readonly DateOnly _today;
+    private readonly List<ReportEntry> _all;
+    private ReportResult? _result;
+    private ReportBranding? _branding;
+    private bool _loaded;
+    private bool _quiet;
+
+    public ReportsViewModel(ReportCenterService reports, BusinessProfileService business, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
     {
-        _reports = reports;
-        _stock = stock;
-        _dialogs = dialogs;
-        var canSeeCost = session.HasPermission(Permissions.DashboardPurchaseCosts);
-        CanExport = session.HasPermission(Permissions.DataExport);
-        Reports = [.. StockReportService.Catalog.Where(c => canSeeCost || !StockReportService.NeedsCost(c.Kind)).Select(c => new ReportChoice(c.Kind, c.Name, c.Description))];
-        _report = Reports[0];
-        _today = timeZone.ToLocal(timeProvider.GetUtcNow().UtcDateTime).Date;
-        _toText = _today.ToString(DateFormat, CultureInfo.InvariantCulture);
-        _fromText = _today.AddDays(-30).ToString(DateFormat, CultureInfo.InvariantCulture);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(timeZone);
+        (_reports, _business, _dialogs) = (reports, business, dialogs);
+        _today = DateOnly.FromDateTime(timeZone.ToLocal(timeProvider.GetUtcNow().UtcDateTime));
+        _all = [.. reports.GetCatalog().Select(d => new ReportEntry(d))];
+        CanExport = reports.CanExport;
+        Catalog = new ObservableCollection<ReportEntry>(_all);
+        _dates = DateChoices[4];
+        (_from, _to, _day) = (AsDate(new DateOnly(_today.Year, _today.Month, 1)), AsDate(_today), AsDate(_today));
+        _report = _all.FirstOrDefault();
     }
 
     public override string Title => "Reports";
-    public override string Subtitle => "Stock reports for this branch. Sales and profit are on the Accounts page.";
+    public override string Subtitle => "Sales, stock, purchases, customers, expenses, accounts and administration in one place.";
 
     public bool CanExport { get; }
-    public IReadOnlyList<ReportChoice> Reports { get; }
-    public System.Collections.ObjectModel.ObservableCollection<WarehouseOption> Locations { get; } = [];
+    public bool HasReports => _all.Count > 0;
 
-    [ObservableProperty] private ReportChoice _report;
-    [ObservableProperty] private WarehouseOption? _location;
-    public const string DateFormat = "dd-MM-yyyy";
-    private static readonly string[] DateFormats = ["d-M-yyyy", "d/M/yyyy", "d.M.yyyy", "yyyy-M-d", "d MMM yyyy", "d-MMM-yyyy"];
+    public ObservableCollection<ReportEntry> Catalog { get; }
+    public ObservableCollection<ReportOption> Branches { get; } = [];
+    public ObservableCollection<ReportOption> Categories { get; } = [];
+    public ObservableCollection<ReportOption> Locations { get; } = [];
+    public ObservableCollection<ReportOption> Parties { get; } = [];
+    public ObservableCollection<Choice<int>> GroupColumns { get; } = [];
+    public ObservableCollection<Choice<int>> SortColumns { get; } = [];
 
-    [ObservableProperty] private string? _fromText;
-    [ObservableProperty] private string? _toText;
+    public IReadOnlyList<Choice<ReportDates>> DateChoices { get; } =
+    [
+        new(ReportDates.Today, "Today"),
+        new(ReportDates.Yesterday, "Yesterday"),
+        new(ReportDates.ThisWeek, "This week"),
+        new(ReportDates.LastSevenDays, "Last 7 days"),
+        new(ReportDates.ThisMonth, "This month"),
+        new(ReportDates.LastMonth, "Last month"),
+        new(ReportDates.ThisYear, "This year"),
+        new(ReportDates.LastYear, "Last year"),
+        new(ReportDates.Custom, "Choose dates"),
+    ];
+
+    [ObservableProperty] private string? _findReport;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NeedsRange), nameof(NeedsDay), nameof(NeedsMonthOrYear), nameof(DayLabel), nameof(NeedsDates), nameof(UsesBranch), nameof(UsesArticle),
+        nameof(UsesCategory), nameof(UsesLocation), nameof(UsesParty), nameof(PartyLabel), nameof(PeriodHint))]
+    private ReportEntry? _report;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NeedsDates))]
+    private Choice<ReportDates> _dates;
+
+    [ObservableProperty] private DateTime? _from;
+    [ObservableProperty] private DateTime? _to;
+    [ObservableProperty] private DateTime? _day;
+    [ObservableProperty] private ReportOption? _branch;
+    [ObservableProperty] private ReportOption? _category;
+    [ObservableProperty] private ReportOption? _location;
+    [ObservableProperty] private ReportOption? _party;
+    [ObservableProperty] private string? _article;
+
+    /// <summary>The words typed to find rows in the report on the screen.</summary>
     [ObservableProperty] private string? _search;
 
-    /// <summary>The report on screen (the view builds its columns).</summary>
-    [ObservableProperty] private ReportTable? _table;
+    [ObservableProperty] private Choice<int>? _groupBy;
+    /// <summary>The column and direction: twice the column, plus one for largest (or newest, or Z) first; -1 as the report comes.</summary>
+    [ObservableProperty] private Choice<int>? _sortBy;
 
-    [ObservableProperty] private string? _tableNote;
+    public int SortColumn => SortBy is { Value: >= 0 } sort ? sort.Value / 2 : -1;
 
-    public bool NeedsPeriod => Report.Kind == StockReportKind.Movements;
-    public bool UsesLocation => Report.Kind != StockReportKind.Reconciliation;
-    public bool HasTable => Table is not null;
+    public bool SortDescending => SortBy is { Value: >= 0 } sort && sort.Value % 2 == 1;
 
-    partial void OnReportChanged(ReportChoice value)
+    /// <summary>The whole report as it is shown (searched, sorted, grouped): what is saved and printed.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTable), nameof(IsEmpty), nameof(PageCount), nameof(PageText), nameof(CanPage))]
+    private ReportTable? _shown;
+
+    /// <summary>The rows of the current page, with the totals of all rows.</summary>
+    [ObservableProperty] private ReportTable? _pageTable;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageText))]
+    [NotifyCanExecuteChangedFor(nameof(PreviousPageCommand), nameof(NextPageCommand))]
+    private int _page = 1;
+
+    [ObservableProperty] private string? _heading;
+    [ObservableProperty] private string? _details;
+    [ObservableProperty] private string? _note;
+
+    public bool NeedsRange => Report?.Definition.Period == ReportPeriod.Range;
+    public bool NeedsDates => NeedsRange && Dates.Value == ReportDates.Custom;
+    public bool NeedsDay => Report?.Definition.Period is ReportPeriod.AsOf or ReportPeriod.Month or ReportPeriod.Year or ReportPeriod.FinancialYear;
+    public bool NeedsMonthOrYear => Report?.Definition.Period is ReportPeriod.Month or ReportPeriod.Year or ReportPeriod.FinancialYear;
+
+    public string DayLabel => Report?.Definition.Period switch
     {
-        OnPropertyChanged(nameof(NeedsPeriod));
-        OnPropertyChanged(nameof(UsesLocation));
-        Table = null;
-        TableNote = null;
-    }
+        ReportPeriod.Month => "Month (any day in it)",
+        ReportPeriod.Year => "Year (any day in it)",
+        ReportPeriod.FinancialYear => "Financial year (any day in it)",
+        _ => "At the end of",
+    };
 
-    partial void OnTableChanged(ReportTable? value) => OnPropertyChanged(nameof(HasTable));
+    public string? PeriodHint => Report?.Definition.Period == ReportPeriod.Now ? "Shows how things are now." : null;
+
+    public bool UsesBranch => Has(ReportFilters.Branch) && Branches.Count > 2;
+    public bool UsesArticle => Has(ReportFilters.Article);
+    public bool UsesCategory => Has(ReportFilters.Category);
+    public bool UsesLocation => Has(ReportFilters.Location) && Locations.Count > 2;
+    public bool UsesParty => Has(ReportFilters.Customer) || Has(ReportFilters.Account);
+    public string PartyLabel => Has(ReportFilters.Account) ? "Account" : "Customer";
+
+    public bool HasTable => Shown is not null;
+    public bool CanShape => SortColumns.Count > 1;
+    public bool IsEmpty => Shown is { Rows.Count: 0 };
+    public int PageCount => Shown is null ? 1 : ReportShaping.PageCount(Shown, PageSize);
+    public bool CanPage => PageCount > 1;
+
+    public string PageText => Shown is not { } shown
+        ? string.Empty
+        : $"Page {Page} of {PageCount} · {shown.Rows.Count.ToString("N0", Invariant)} {(shown.Rows.Count == 1 ? "row" : "rows")}";
+
+    private bool Has(ReportFilters filter) => Report?.Definition.Has(filter) == true;
+
+    private static DateTime AsDate(DateOnly date) => date.ToDateTime(TimeOnly.MinValue);
 
     public override async Task LoadAsync()
     {
-        if (Locations.Count > 0)
+        if (_loaded || _all.Count == 0)
         {
             return;
         }
 
         await RunAsync(async () =>
         {
-            var all = new WarehouseOption(Guid.Empty, "All locations", false);
-            Locations.Add(all);
-            foreach (var warehouse in await _stock.GetWarehousesAsync())
-            {
-                Locations.Add(warehouse);
-            }
-
-            Location = all;
+            var choices = await _reports.GetChoicesAsync();
+            Fill(Branches, choices.Branches, "All branches");
+            Fill(Categories, choices.Categories, "All categories");
+            Fill(Locations, choices.Locations, "All locations");
+            (Branch, Category, Location) = (Branches[0], Categories[0], Locations[0]);
+            var profile = await _business.GetAsync();
+            _branding = new ReportBranding(string.IsNullOrWhiteSpace(profile?.BusinessName) ? ReportBranding.DefaultShopName : profile.BusinessName,
+                string.IsNullOrWhiteSpace(profile?.Address) ? ReportBranding.DefaultShopAddress : profile.Address, ReportBranding.DeveloperLines);
+            _loaded = true;
+            OnPropertyChanged(nameof(UsesBranch));
+            OnPropertyChanged(nameof(UsesLocation));
+            await LoadPartiesAsync();
         });
     }
 
-    private StockReportQuery Query()
+    private static void Fill(ObservableCollection<ReportOption> target, IEnumerable<ReportOption> options, string all)
     {
-        DateOnly? from = null, to = null;
-        if (NeedsPeriod)
+        target.Clear();
+        target.Add(Everything with { Name = all });
+        foreach (var option in options)
         {
-            from = ParseDate(FromText, "From");
-            to = ParseDate(ToText, "To");
-            if (from > to)
-            {
-                throw new AppValidationException("The From date must be on or before the To date.");
-            }
+            target.Add(option);
         }
-
-        return new StockReportQuery(Report.Kind, Location is { } l && l.Id != Guid.Empty ? l.Id : null, from, to, Search?.Trim());
     }
 
-    private static DateOnly ParseDate(string? text, string field) =>
-        DateOnly.TryParseExact(text?.Trim(), DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-            ? date
-            : throw new AppValidationException($"Type the {field} date as day-month-year, for example 01-12-2026.");
-
-    [RelayCommand]
-    private Task ShowAsync() => RunAsync(async () =>
+    partial void OnFindReportChanged(string? value)
     {
-        var table = await _reports.RunAsync(Query());
-        Table = table;
-        TableNote = string.Join("  ", new[]
+        var words = (value ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        Catalog.Clear();
+        foreach (var entry in _all.Where(e => words.All(w => $"{e.Category} {e.Name} {e.Description}".Contains(w, StringComparison.OrdinalIgnoreCase))))
         {
-            table.Subtitle,
-            $"{table.Rows.Count:N0} row{(table.Rows.Count == 1 ? string.Empty : "s")}.",
-            TotalsText(table),
-            table.Note,
-        }.Where(s => !string.IsNullOrWhiteSpace(s)));
-    });
-
-    /// <summary>"Totals: Available 1,240 · Value Rs 2,450,000.00" from the report's totals row.</summary>
-    private static string? TotalsText(ReportTable table)
-    {
-        if (table.Totals is not { } totals)
-        {
-            return null;
+            Catalog.Add(entry);
         }
-
-        var parts = new List<string>();
-        for (var i = 0; i < Math.Min(totals.Length, table.Columns.Count); i++)
-        {
-            var text = totals[i] switch
-            {
-                null => null,
-                decimal d when table.Columns[i].Kind is ReportColumnKind.Money or ReportColumnKind.UnitCost => Amounts.Format(d),
-                int n => n.ToString("#,##0", CultureInfo.InvariantCulture),
-                IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
-                var other => other.ToString(),
-            };
-            if (!string.IsNullOrWhiteSpace(text) && i > 0)
-            {
-                parts.Add($"{table.Columns[i].Name} {text}");
-            }
-        }
-
-        return parts.Count == 0 ? null : "Totals: " + string.Join(" · ", parts) + ".";
     }
 
-    [RelayCommand]
-    private async Task ExportAsync()
+    partial void OnReportChanged(ReportEntry? value)
     {
-        StockReportQuery query;
-        try
+        Clear();
+        if (_loaded)
         {
-            query = Query();
+            _ = RunAsync(LoadPartiesAsync);
         }
-        catch (AppValidationException ex)
+    }
+
+    private async Task LoadPartiesAsync()
+    {
+        Parties.Clear();
+        Party = null;
+        if (Report is null || !UsesParty)
         {
-            ErrorMessage = ex.Message;
             return;
         }
 
-        var name = $"{Report.Name} {_today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.xlsx".Replace('/', '-');
-        var path = _dialogs.PickSpreadsheetToSave($"Save the {Report.Name.ToLowerInvariant()} report", name);
+        if (Has(ReportFilters.ChoiceOptional))
+        {
+            Parties.Add(Everything with { Name = "All customers" });
+        }
+
+        foreach (var option in await _reports.GetPartiesAsync(Report.Definition.Id))
+        {
+            Parties.Add(option);
+        }
+
+        Party = Has(ReportFilters.ChoiceOptional) ? Parties[0] : null;
+    }
+
+    partial void OnDatesChanged(Choice<ReportDates> value)
+    {
+        if (value.Value != ReportDates.Custom)
+        {
+            var (from, to) = Range(value.Value, _today);
+            (From, To) = (AsDate(from), AsDate(to));
+        }
+    }
+
+    /// <summary>The days of a quick choice; weeks start on Monday.</summary>
+    internal static (DateOnly From, DateOnly To) Range(ReportDates dates, DateOnly today) => dates switch
+    {
+        ReportDates.Today => (today, today),
+        ReportDates.Yesterday => (today.AddDays(-1), today.AddDays(-1)),
+        ReportDates.ThisWeek => (today.AddDays(-(((int)today.DayOfWeek + 6) % 7)), today),
+        ReportDates.LastSevenDays => (today.AddDays(-6), today),
+        ReportDates.ThisMonth => (new DateOnly(today.Year, today.Month, 1), today),
+        ReportDates.LastMonth => (new DateOnly(today.Year, today.Month, 1).AddMonths(-1), new DateOnly(today.Year, today.Month, 1).AddDays(-1)),
+        ReportDates.ThisYear => (new DateOnly(today.Year, 1, 1), today),
+        ReportDates.LastYear => (new DateOnly(today.Year - 1, 1, 1), new DateOnly(today.Year - 1, 12, 31)),
+        _ => (today, today),
+    };
+
+    private ReportRequest Request()
+    {
+        var definition = Report!.Definition;
+        var from = DateOnly.FromDateTime(From ?? AsDate(_today));
+        var to = DateOnly.FromDateTime(To ?? AsDate(_today));
+        if (NeedsDay)
+        {
+            var day = DateOnly.FromDateTime(Day ?? throw new AppValidationException("Choose the day."));
+            (from, to) = (day, day);
+        }
+
+        return new ReportRequest(definition.Id, from, to, Picked(Branch), UsesArticle ? Article : null, UsesCategory ? Picked(Category) : null, Picked(Party), Picked(Location));
+
+        static Guid? Picked(ReportOption? option) => option is null || option.Id == Guid.Empty ? null : option.Id;
+    }
+
+    [RelayCommand]
+    private Task ShowAsync() => Report is null ? Task.CompletedTask : RunAsync(async () =>
+    {
+        if (UsesParty && !Has(ReportFilters.ChoiceOptional) && Party is null)
+        {
+            throw new AppValidationException($"Choose the {PartyLabel.ToLowerInvariant()}.");
+        }
+
+        _result = await _reports.RunAsync(Request());
+        Heading = _result.Table.Title;
+        Details = string.Join(" · ", new[] { _result.PeriodText, _result.FilterText, $"generated by {_result.GeneratedBy} on {_result.GeneratedAtText}" }.OfType<string>());
+        FillColumns(_result.Table);
+        OnPropertyChanged(nameof(CanShape));
+        _quiet = true;
+        (Search, SortBy, GroupBy) = (null, SortColumns[0], GroupColumns[0]);
+        _quiet = false;
+        Reshape();
+    });
+
+    private void FillColumns(ReportTable table)
+    {
+        GroupColumns.Clear();
+        SortColumns.Clear();
+        GroupColumns.Add(new Choice<int>(-1, "No groups"));
+        SortColumns.Add(new Choice<int>(-1, "Sort: as the report comes"));
+        var statement = table.BoldRows is { Count: > 0 }; // a statement keeps its order and its groups
+        for (var c = 0; c < table.Columns.Count && !statement; c++)
+        {
+            var (up, down) = table.Columns[c].Kind switch
+            {
+                ReportColumnKind.Text => ("A to Z", "Z to A"),
+                ReportColumnKind.Date or ReportColumnKind.DateTime => ("oldest first", "newest first"),
+                _ => ("smallest first", "largest first"),
+            };
+            SortColumns.Add(new Choice<int>(2 * c, $"{table.Columns[c].Name}, {up}"));
+            SortColumns.Add(new Choice<int>((2 * c) + 1, $"{table.Columns[c].Name}, {down}"));
+            if (table.Columns[c].Kind is ReportColumnKind.Text or ReportColumnKind.Date)
+            {
+                GroupColumns.Add(new Choice<int>(c, "Group by " + table.Columns[c].Name.ToLowerInvariant()));
+            }
+        }
+    }
+
+    partial void OnSearchChanged(string? value) => Reshape();
+
+    partial void OnGroupByChanged(Choice<int>? value) => Reshape();
+
+    partial void OnSortByChanged(Choice<int>? value) => Reshape();
+
+    /// <summary>Sorts by a column: first ascending, then descending (a click on the column heading).</summary>
+    public void SortByColumn(int column)
+    {
+        var descending = SortColumn == column && !SortDescending;
+        SortBy = SortColumns.FirstOrDefault(c => c.Value == (2 * column) + (descending ? 1 : 0));
+    }
+
+    private void Reshape()
+    {
+        if (_result is null || _quiet)
+        {
+            return;
+        }
+
+        var table = ReportShaping.Search(_result.Table, Search);
+        if (SortColumn >= 0)
+        {
+            table = ReportShaping.Sort(table, SortColumn, SortDescending);
+        }
+
+        if (GroupBy is { Value: >= 0 } group)
+        {
+            table = ReportShaping.Group(table, group.Value);
+        }
+
+        Shown = table;
+        Note = table switch
+        {
+            { Rows.Count: 0 } when _result.Table.Rows.Count == 0 => string.Join(" ", new[] { "There is nothing to show for these days.", table.Note }.OfType<string>()),
+            { Rows.Count: 0 } => "No row has these words. Clear the search to see the whole report.",
+            _ => table.Note,
+        };
+        Page = 1;
+        ShowPage();
+    }
+
+    private void ShowPage()
+    {
+        if (Shown is not { } shown)
+        {
+            PageTable = null;
+            return;
+        }
+
+        Page = Math.Clamp(Page, 1, PageCount);
+        var first = (Page - 1) * PageSize;
+        var bold = shown.BoldRows?.Where(i => i >= first && i < first + PageSize).Select(i => i - first).ToList();
+        PageTable = shown with { Rows = ReportShaping.Page(shown, Page, PageSize), BoldRows = bold };
+    }
+
+    private bool CanGoBack() => Page > 1;
+
+    private bool CanGoOn() => Page < PageCount;
+
+    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    private void PreviousPage()
+    {
+        Page--;
+        ShowPage();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoOn))]
+    private void NextPage()
+    {
+        Page++;
+        ShowPage();
+    }
+
+    private void Clear()
+    {
+        _result = null;
+        Shown = null;
+        PageTable = null;
+        (Heading, Details, Note) = (null, null, null);
+        GroupColumns.Clear();
+        SortColumns.Clear();
+        ErrorMessage = null;
+        StatusMessage = null;
+    }
+
+    // ------------------------------------------------------------------ files and paper
+
+    private string FileName(string extension) =>
+        $"{_result!.Table.Title} {_today.ToString("yyyy-MM-dd", Invariant)}.{extension}".Replace('/', '-').Replace(':', '-');
+
+    private ReportBranding Branding => _branding ?? new ReportBranding(ReportBranding.DefaultShopName, ReportBranding.DefaultShopAddress, ReportBranding.DeveloperLines);
+
+    private static ImageSource? Logo => System.Windows.Application.Current?.TryFindResource(LogoResources.OfficialLogoKey) as ImageSource;
+
+    [RelayCommand]
+    private Task SaveExcelAsync() => SaveAsync(ReportFileFormat.Excel);
+
+    [RelayCommand]
+    private Task SaveCsvAsync() => SaveAsync(ReportFileFormat.Csv);
+
+    [RelayCommand]
+    private Task SavePdfAsync() => SaveAsync(ReportFileFormat.Pdf);
+
+    private async Task SaveAsync(ReportFileFormat format)
+    {
+        if (_result is not { } result || Shown is not { } shown)
+        {
+            return;
+        }
+
+        ReportPages? pages = null;
+        if (format == ReportFileFormat.Pdf && !await RunAsync(() =>
+            {
+                pages = new ReportPages(result, shown, Branding, Logo);
+                return Task.CompletedTask;
+            }))
+        {
+            return;
+        }
+
+        var title = $"Save the {result.Table.Title.ToLowerInvariant()} report";
+        var path = format switch
+        {
+            ReportFileFormat.Excel => _dialogs.PickSpreadsheetToSave(title, FileName("xlsx")),
+            ReportFileFormat.Csv => _dialogs.PickCsvToSave(title, FileName("csv")),
+            _ => _dialogs.PickPdfToSave(title, FileName("pdf")),
+        };
         if (path is null)
         {
             return;
         }
 
-        if (await RunAsync(async () =>
-            {
-                await using var file = File.Create(path);
-                await _reports.ExportAsync(query, file);
-            }, $"Report saved to {Path.GetFileName(path)}."))
+        var saved = await RunAsync(async () =>
         {
-            if (_dialogs.Confirm("Open the file now?", $"{Path.GetFileName(path)} is saved in {Path.GetDirectoryName(path)}.", "Open", "Not now"))
+            if (format == ReportFileFormat.Pdf)
             {
-                try
-                {
-                    DialogService.OpenFile(path);
-                }
-                catch (System.ComponentModel.Win32Exception)
-                {
-                    ErrorMessage = "The file could not be opened. Is Excel (or another spreadsheet program) installed?";
-                }
+                await _reports.AuthorizeFileAsync(result, format, shown.Rows.Count);
+                var bytes = PdfFiles.Document(pages!);
+                await File.WriteAllBytesAsync(path, bytes);
+                return;
+            }
+
+            await using var file = File.Create(path);
+            await _reports.ExportAsync(result, shown, format, file, Branding);
+        }, $"Report saved to {Path.GetFileName(path)}.");
+        if (saved && _dialogs.Confirm("Open the file now?", $"{Path.GetFileName(path)} is saved in {Path.GetDirectoryName(path)}.", "Open", "Not now"))
+        {
+            try
+            {
+                DialogService.OpenFile(path);
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                ErrorMessage = "The file could not be opened. Is a program for this kind of file installed?";
             }
         }
+    }
+
+    [RelayCommand]
+    private async Task PreviewAsync()
+    {
+        if (_result is not { } result || Shown is not { } shown)
+        {
+            return;
+        }
+
+        ReportPages? pages = null;
+        if (await RunAsync(() =>
+            {
+                pages = new ReportPages(result, shown, Branding, Logo);
+                return Task.CompletedTask;
+            }))
+        {
+            _dialogs.ShowReportPreview(result.Table.Title, pages!.ToFixedDocument(), pages.Landscape, () => PrintPagesAsync(pages), CanExport ? SavePdfAsync : null);
+        }
+    }
+
+    [RelayCommand]
+    private async Task PrintAsync()
+    {
+        if (_result is not { } result || Shown is not { } shown)
+        {
+            return;
+        }
+
+        ReportPages? pages = null;
+        if (await RunAsync(() =>
+            {
+                pages = new ReportPages(result, shown, Branding, Logo);
+                return Task.CompletedTask;
+            }))
+        {
+            await PrintPagesAsync(pages!);
+        }
+    }
+
+    private async Task PrintPagesAsync(ReportPages pages)
+    {
+        if (_result is not { } result || !pages.Print(null))
+        {
+            return;
+        }
+
+        await RunAsync(() => _reports.RecordPrintAsync(result, Shown?.Rows.Count ?? 0), $"{result.Table.Title} sent to the printer.");
     }
 }

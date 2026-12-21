@@ -250,10 +250,10 @@ scan adds one; an item not on the sheet is added). **Save counts** as you go, **
 not found, then **Send for approval**. A manager checks the differences (*Only differences*), sends it back for a
 recount, or presses **Approve and post differences**: the stock is corrected to what was counted (`CNT-000001`).
 
-**Reports.** Choose a report (article-wise, size-wise, colour-wise, location stock, movement history, valuation,
-damaged, dead stock, ageing, reorder, reconciliation), a location and, for the movement history, a period
-(`dd-mm-yyyy`), then **Show report**. **Save to Excel** saves the same report. The stock reconciliation checks that
-the stock ledger, the stock balances and the accounts agree; it lists anything that does not.
+**Reports.** The stock reports (article-wise, size-wise, colour-wise, location stock, size and colour matrix, movement history,
+valuation, ageing, dead, slow and fast-moving, low and out of stock, damaged, count differences, reorder and reconciliation) are on
+the **Reports** page under *Inventory* (section 5n). The stock reconciliation checks that the stock ledger, the stock balances and
+the accounts agree; it lists anything that does not.
 
 ## 5d. Purchases
 
@@ -587,6 +587,30 @@ Each entry is an expense in the accounts, once. Do not enter the same salary on 
 
 **Reports.** Sales by employee, attendance, targets, performance, commission to pay, commission paid, and salary expense; each can be
 saved to Excel.
+
+## 5n. Reports
+
+Open **Reports**. On the left are the reports you may open, in seven groups: Sales, Inventory, Purchases, Customers, Expenses,
+Financial and Administration. Type in **Find a report** to find one by name.
+
+1. Choose a report. Its name and what it shows are at the top.
+2. Choose the **dates** (Today, This week, This month, … or **Choose dates**) and, where the report has them, the branch, location,
+   article number, category, customer or account. Reports of how things are now (stock) and statements at a day need only that day.
+3. Press **Show report** (or Enter).
+
+On the report:
+
+- **Search in the report** keeps the rows that contain every word you type; the totals then add up only those rows.
+- **Sort** with the list or by clicking a column heading (again for the other way round). **Group** puts the rows under a heading
+  for each value of a column, with the sums of each group.
+- Long reports come in pages of 100 rows: **Previous** and **Next**. The totals are always of the whole report.
+- **Excel**, **CSV** and **PDF** save the report exactly as it is on the screen (searched, sorted, grouped), with the shop's name and
+  address, the period, the filters, who made it and when, and the developer's footer. You need "Export data" for these.
+- **Preview** shows the A4 pages; **Print** prints them. Every page has the logo heading or a short heading, the column headings,
+  and at the bottom the footer and "Page 1 of 3". Wide reports are printed turned sideways.
+
+Each saved file and each print is written in the activity log. A report you may not see is not in the list, and the program
+refuses it also if asked another way.
 
 ## 5b. Categories and Brands
 

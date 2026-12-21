@@ -22,6 +22,36 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-21 (Prompt 18, reports centre)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **702 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) |
+
+New tests:
+
+- `ReportCenterTests` (integration): all 81 reports run on a real database after two days of trading (sales with a discount and change, a
+  return, expenses, a customer, an order) and save to CSV; Excel opens; ten ways of cutting the sales (days, weeks, months, years, article,
+  product, size, colour, category, brand, cashier) give the net sales of the profit statement; an article filter; a search changes the totals and
+  the CSV carries the same figures and the footer, and is logged; a cashier is refused sales, profit, stock value, supplier and audit reports; a
+  manager may read but not save, and printing is logged; the branch filter; too long periods and missing customer or account.
+- `ReportShapingTests` (unit): which totals are sums, search, sort (numbers, empty cells last, statements keep their order), groups,
+  pages, the CSV file (UTF-8, quotes, formulas made harmless, footer), the catalogue (every report once, seven categories, real
+  permissions) and what each role sees, also in the menu.
+
+### Desktop check (Prompt 18)
+
+The real Reports page ran off-screen on a throwaway copy with 330 test sales over 45 days, at 1366 × 728 in the light theme and
+1456 × 790 dark: daily sales, article-wise sorted by clicking the heading twice, product-wise grouped by colour and searched, invoices
+page 2, the size and colour matrix, the balance sheet, the customer choice and the report search. The A4 pages of four reports were drawn
+to pictures and saved as PDF, CSV and Excel. Fixed on the way: a page past the end asked for by the PDF writer, a missing default day for
+statements, a page holding only the note (the note now stands in the heading), a cramped toolbar at 1366 pixels, two reports with the
+same name, and four stock reports of the old page that were missing.
+
+Every report took under 0.3 s on that copy. Not checked: a 4 GB computer, a real printer (the print dialog cannot be driven off-screen),
+and a real PostgreSQL server.
+
 ## Results — 2026-12-20 (Prompt 17, owner dashboard)
 
 | Step | Result |

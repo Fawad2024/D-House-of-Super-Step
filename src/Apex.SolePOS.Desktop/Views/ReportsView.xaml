@@ -6,58 +6,164 @@
              xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
              xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:ReportsViewModel}">
+    <UserControl.Resources>
+        <CollectionViewSource x:Key="GroupedReports" Source="{Binding Catalog}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Category" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+    </UserControl.Resources>
     <Grid Margin="28,16,28,20">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <controls:MessageBanners />
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <WrapPanel Grid.Row="1" Margin="0,4,0,4">
-            <HeaderedContentControl Style="{StaticResource FormField}" Header="Report" Width="260" Margin="0,0,12,8">
-                <ComboBox ItemsSource="{Binding Reports}" SelectedItem="{Binding Report}" DisplayMemberPath="Name" AutomationProperties.Name="Report" />
-            </HeaderedContentControl>
-            <HeaderedContentControl Style="{StaticResource FormField}" Header="Location" Width="200" Margin="0,0,12,8"
-                                    Visibility="{Binding UsesLocation, Converter={StaticResource BoolToVisibility}}">
-                <ComboBox ItemsSource="{Binding Locations}" SelectedItem="{Binding Location}" DisplayMemberPath="Name" AutomationProperties.Name="Location" />
-            </HeaderedContentControl>
-            <HeaderedContentControl Style="{StaticResource FormField}" Header="From (dd-mm-yyyy)" Width="140" Margin="0,0,12,8"
-                                    Visibility="{Binding NeedsPeriod, Converter={StaticResource BoolToVisibility}}">
-                <TextBox Text="{Binding FromText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="From date" />
-            </HeaderedContentControl>
-            <HeaderedContentControl Style="{StaticResource FormField}" Header="To (dd-mm-yyyy)" Width="140" Margin="0,0,12,8"
-                                    Visibility="{Binding NeedsPeriod, Converter={StaticResource BoolToVisibility}}">
-                <TextBox Text="{Binding ToText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="To date" />
-            </HeaderedContentControl>
-            <HeaderedContentControl Style="{StaticResource FormField}" Header="Article (optional)" Width="200" Margin="0,0,12,8"
-                                    Visibility="{Binding UsesLocation, Converter={StaticResource BoolToVisibility}}">
-                <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Placeholder="Article number or name" AutomationProperties.Name="Article">
-                    <TextBox.InputBindings>
-                        <KeyBinding Key="Enter" Command="{Binding ShowCommand}" />
-                    </TextBox.InputBindings>
-                </TextBox>
-            </HeaderedContentControl>
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,8">
-                <Button Content="Show report" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Report}" Command="{Binding ShowCommand}" />
-                <Button Content="Save to Excel" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
-                        Command="{Binding ExportCommand}" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibility}}" />
-            </StackPanel>
-        </WrapPanel>
+        <!-- The reports, in categories. -->
+        <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,16,0">
+            <DockPanel>
+                <TextBox DockPanel.Dock="Top" Margin="12,12,12,8" Text="{Binding FindReport, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Placeholder="Find a report"
+                         AutomationProperties.Name="Find a report" />
+                <TextBlock DockPanel.Dock="Top" Margin="14,4,14,8" Style="{StaticResource SubtleText}" TextWrapping="Wrap"
+                           Text="Your role does not include any report. Ask the owner or administrator."
+                           Visibility="{Binding HasReports, Converter={StaticResource InverseBoolToVisibility}}" />
+                <ListBox x:Name="ReportList" ItemsSource="{Binding Source={StaticResource GroupedReports}}" SelectedItem="{Binding Report}" BorderThickness="0"
+                         Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Reports"
+                         VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel">
+                    <ListBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Foreground="{DynamicResource Brand.PrimaryText}"
+                                               Margin="14,12,10,4" />
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListBox.GroupStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ReportEntry}">
+                            <TextBlock Text="{Binding Name}" ToolTip="{Binding Description}" TextTrimming="CharacterEllipsis" Margin="4,1" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
 
-        <StackPanel Grid.Row="2" Margin="0,0,0,8">
-            <TextBlock Text="{Binding Report.Description}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding TableNote}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding TableNote, Converter={StaticResource TextToVisibility}}" />
-        </StackPanel>
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <controls:MessageBanners />
 
-        <Grid Grid.Row="3">
-            <DataGrid controls:ReportTableColumns.Table="{Binding Table}" AutoGenerateColumns="False" AutomationProperties.Name="Report"
-                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" EnableRowVirtualization="True"
-                      EnableColumnVirtualization="True" Visibility="{Binding HasTable, Converter={StaticResource BoolToVisibility}}" />
-            <controls:EmptyState Glyph="{x:Static controls:Icons.Report}" Heading="Choose a report"
-                                 Message="Pick a report and press Show report. Any report can be saved to Excel."
-                                 Visibility="{Binding HasTable, Converter={StaticResource InverseBoolToVisibility}}" />
+            <!-- The report and its filters. -->
+            <TextBlock Grid.Row="1" Margin="0,0,0,6" TextWrapping="Wrap">
+                <Run Text="{Binding Report.Name, Mode=OneWay}" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource App.Text}" />
+                <Run Text="  " />
+                <Run Text="{Binding Report.Description, Mode=OneWay}" Foreground="{DynamicResource App.TextMuted}" />
+            </TextBlock>
+            <WrapPanel Grid.Row="2" Visibility="{Binding HasReports, Converter={StaticResource BoolToVisibility}}">
+                <HeaderedContentControl Style="{StaticResource FormField}" Header="Dates" Width="150" Margin="0,0,10,8"
+                                        Visibility="{Binding NeedsRange, Converter={StaticResource BoolToVisibility}}">
+                    <ComboBox ItemsSource="{Binding DateChoices}" SelectedItem="{Binding Dates}" DisplayMemberPath="Text" AutomationProperties.Name="Dates" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource FormField}" Header="From" Width="150" Margin="0,0,10,8"
+                                        Visibility="{Binding NeedsDates, Converter={StaticResource BoolToVisibility}}">
+                    <DatePicker SelectedDate="{Binding From}" AutomationProperties.Name="From" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource FormField}" Header="To" Width="150" Margin="0,0,10,8"
+                                        Visibility="{Binding NeedsDates, Converter={StaticResource BoolToVisibility}}">
+                    <DatePicker SelectedDate="{Binding To}" AutomationProperties.Name="To" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource FormField}" Header="{Binding DayLabel}" Width="200" Margin="0,0,10,8"
+                                        Visibility="{Binding NeedsDay, Converter={StaticResource BoolToVisibility}}">
+                    <DatePicker SelectedDate="{Binding Day}" AutomationProperties.Name="{Binding DayLabel}" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource FormField}" Header="Branch" Width="170" Margin="0,0,10,8"
+                                        Visibility="{Binding UsesBranch, Converter={StaticResource BoolToVisibility}}">
+                    <ComboBox ItemsSource="{Binding Branches}" SelectedItem="{Binding Branch}" DisplayMemberPath="Name" AutomationProperties.Name="Branch" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource FormField}" Header="Location" Width="170" Margin="0,0,10,8"
+                                        Visibility="{Binding UsesLocation, Converter={StaticResource BoolToVisibility}}">
+                    <ComboBox ItemsSource="{Binding Locations}" SelectedItem="{Binding Location}" DisplayMemberPath="Name" AutomationProperties.Name="Location" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource FormField}" Header="Article (optional)" Width="140" Margin="0,0,10,8"
+                                        Visibility="{Binding UsesArticle, Converter={StaticResource BoolToVisibility}}">
+                    <TextBox Text="{Binding Article, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Placeholder="Article number" AutomationProperties.Name="Article number">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding ShowCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource FormField}" Header="Category" Width="170" Margin="0,0,10,8"
+                                        Visibility="{Binding UsesCategory, Converter={StaticResource BoolToVisibility}}">
+                    <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" DisplayMemberPath="Name" AutomationProperties.Name="Category" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Style="{StaticResource FormField}" Header="{Binding PartyLabel}" Width="250" Margin="0,0,10,8"
+                                        Visibility="{Binding UsesParty, Converter={StaticResource BoolToVisibility}}">
+                    <ComboBox ItemsSource="{Binding Parties}" SelectedItem="{Binding Party}" DisplayMemberPath="Name" IsTextSearchEnabled="True"
+                              AutomationProperties.Name="{Binding PartyLabel}" />
+                </HeaderedContentControl>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,8">
+                    <Button Content="Show report" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Report}" Command="{Binding ShowCommand}"
+                            IsDefault="True" />
+                    <TextBlock Text="{Binding PeriodHint}" Style="{StaticResource SubtleText}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                </StackPanel>
+                <!-- What to do with the report on the screen: exactly the rows and totals shown are saved and printed. -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="14,0,0,8" Visibility="{Binding HasTable, Converter={StaticResource BoolToVisibility}}">
+                    <Button Content="Excel" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Command="{Binding SaveExcelCommand}"
+                            ToolTip="Save the report as an Excel workbook" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="CSV" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Command="{Binding SaveCsvCommand}"
+                            ToolTip="Save the report as a CSV file" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="PDF" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Command="{Binding SavePdfCommand}"
+                            ToolTip="Save the A4 pages as a PDF file" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Preview" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Command="{Binding PreviewCommand}"
+                            ToolTip="See the A4 pages before printing" AutomationProperties.Name="Print preview" />
+                    <Button Content="Print" Style="{StaticResource SecondaryButton}" Command="{Binding PrintCommand}" ToolTip="Print on A4 paper" />
+                </StackPanel>
+            </WrapPanel>
+
+            <!-- Search, sort and group the report on the screen. -->
+            <Border Grid.Row="3" BorderBrush="{DynamicResource App.Border}" BorderThickness="0,1,0,0" Padding="0,8,0,8"
+                    Visibility="{Binding HasTable, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBox Width="220" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" controls:Ui.Placeholder="Search in the report"
+                             AutomationProperties.Name="Search in the report" />
+                    <ComboBox Width="220" Margin="8,0,0,0" ItemsSource="{Binding SortColumns}" SelectedItem="{Binding SortBy}" DisplayMemberPath="Text"
+                              ToolTip="Sort by" AutomationProperties.Name="Sort by" Visibility="{Binding CanShape, Converter={StaticResource BoolToVisibility}}" />
+                    <ComboBox Width="200" Margin="8,0,0,0" ItemsSource="{Binding GroupColumns}" SelectedItem="{Binding GroupBy}" DisplayMemberPath="Text"
+                              ToolTip="Group by" AutomationProperties.Name="Group by" Visibility="{Binding CanShape, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </Border>
+
+            <Grid Grid.Row="4">
+                <DataGrid x:Name="Table" controls:ReportTableColumns.Table="{Binding PageTable}" controls:ReportTableColumns.AppendTotals="True" AutoGenerateColumns="False"
+                          AutomationProperties.Name="Report" CanUserSortColumns="True" MinRowHeight="30" RowHeight="30" Sorting="OnSorting"
+                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" EnableRowVirtualization="True"
+                          EnableColumnVirtualization="True" Visibility="{Binding HasTable, Converter={StaticResource BoolToVisibility}}" />
+                <controls:EmptyState Glyph="{x:Static controls:Icons.Report}" Heading="Choose a report"
+                                     Message="Pick a report on the left, choose the dates and press Show report. Then search, sort, group, save or print it."
+                                     Visibility="{Binding HasTable, Converter={StaticResource InverseBoolToVisibility}}" />
+            </Grid>
+
+            <DockPanel Grid.Row="5" Margin="0,8,0,0" Visibility="{Binding HasTable, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Visibility="{Binding CanPage, Converter={StaticResource BoolToVisibility}}">
+                    <Button Content="Previous" Style="{StaticResource SecondaryButton}" Command="{Binding PreviousPageCommand}" />
+                    <Button Content="Next" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Command="{Binding NextPageCommand}" />
+                </StackPanel>
+                <StackPanel Margin="0,0,16,0">
+                    <TextBlock TextWrapping="Wrap">
+                        <Run Text="{Binding PageText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource App.Text}" />
+                        <Run Text="  " />
+                        <Run Text="{Binding Details, Mode=OneWay}" Foreground="{DynamicResource App.TextMuted}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding Note}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Visibility="{Binding Note, Converter={StaticResource TextToVisibility}}" />
+                </StackPanel>
+            </DockPanel>
         </Grid>
     </Grid>
 </UserControl>

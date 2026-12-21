@@ -111,6 +111,24 @@ public sealed class DialogService(ThemeService themes)
         return picked == true ? dialog.FileName : null;
     }
 
+    /// <summary>Asks where to save a CSV file (opens in any spreadsheet). Returns the file path, or null when cancelled.</summary>
+    public string? PickCsvToSave(string title, string suggestedName)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = title,
+            Filter = "CSV file (*.csv)|*.csv",
+            FileName = suggestedName,
+            DefaultExt = ".csv",
+            AddExtension = true,
+            OverwritePrompt = true,
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+        };
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FileName : null;
+    }
+
     /// <summary>Asks where to save a PDF. Returns the file path, or null when cancelled.</summary>
     public string? PickPdfToSave(string title, string suggestedName)
     {
@@ -161,6 +179,23 @@ public sealed class DialogService(ThemeService themes)
     private static Window? ActiveWindow() =>
         System.Windows.Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
         ?? System.Windows.Application.Current?.MainWindow;
+
+    /// <summary>Shows the printed pages of a report; the buttons call back to the page that made them.</summary>
+    public void ShowReportPreview(string title, System.Windows.Documents.FixedDocument pages, bool landscape, Func<Task> print, Func<Task>? pdf)
+    {
+        var window = new Views.Reports.ReportPreviewWindow(title, pages, landscape, print, pdf);
+        if (ActiveWindow() is { IsVisible: true } owner)
+        {
+            window.Owner = owner;
+        }
+        else
+        {
+            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        themes.ApplyTitleBar(window);
+        window.ShowDialog();
+    }
 
     private bool Show(MessageKind kind, string heading, string message, string primary, string? secondary, bool destructive)
     {

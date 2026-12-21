@@ -10,15 +10,35 @@ public sealed class ReportExporter : IReportExporter
     public void Write(ReportTable report, Stream destination)
     {
         ArgumentNullException.ThrowIfNull(report);
+        Write(report, destination, [report.Title, report.Subtitle], [], bigLines: 1);
+    }
+
+    public void Write(ReportTable report, Stream destination, IReadOnlyList<string> heading, IReadOnlyList<string> footer)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(heading);
+        ArgumentNullException.ThrowIfNull(footer);
+        Write(report, destination, heading, footer, bigLines: Math.Min(1, heading.Count));
+    }
+
+    private static void Write(ReportTable report, Stream destination, IReadOnlyList<string> heading, IReadOnlyList<string> footer, int bigLines)
+    {
         ArgumentNullException.ThrowIfNull(destination);
         using var workbook = new XLWorkbook();
         var name = new string([.. report.Title.Where(c => c is not ('\\' or '/' or '?' or '*' or '[' or ']' or ':'))]);
         var sheet = workbook.AddWorksheet(name.Length > 31 ? name[..31] : name);
-        sheet.Cell(1, 1).Value = report.Title;
-        sheet.Cell(1, 1).Style.Font.Bold = true;
-        sheet.Cell(1, 1).Style.Font.FontSize = 14;
-        sheet.Cell(2, 1).Value = report.Subtitle;
-        const int headerRow = 4;
+        for (var i = 0; i < heading.Count; i++)
+        {
+            var cell = sheet.Cell(i + 1, 1);
+            cell.Value = heading[i];
+            if (i < bigLines || heading[i] == report.Title)
+            {
+                cell.Style.Font.Bold = true;
+                cell.Style.Font.FontSize = 14;
+            }
+        }
+
+        var headerRow = heading.Count + 2;
         for (var c = 0; c < report.Columns.Count; c++)
         {
             var cell = sheet.Cell(headerRow, c + 1);
@@ -50,6 +70,25 @@ public sealed class ReportExporter : IReportExporter
         {
             sheet.Cell(row + 1, 1).Value = report.Note;
             sheet.Cell(row + 1, 1).Style.Font.Italic = true;
+            row++;
+        }
+
+        row++;
+        foreach (var line in footer)
+        {
+            sheet.Cell(++row, 1).Value = line;
+            sheet.Cell(row, 1).Style.Font.FontColor = XLColor.FromHtml("#5E635F");
+        }
+
+        // Printed from Excel: A4, turned for wide reports, one page wide, the column headings on every page, page numbers.
+        sheet.PageSetup.PaperSize = XLPaperSize.A4Paper;
+        sheet.PageSetup.PageOrientation = report.Columns.Count > 7 ? XLPageOrientation.Landscape : XLPageOrientation.Portrait;
+        sheet.PageSetup.FitToPages(1, 0);
+        sheet.PageSetup.SetRowsToRepeatAtTop(headerRow, headerRow);
+        sheet.PageSetup.Footer.Right.AddText("Page &P of &N");
+        if (footer.Count > 0)
+        {
+            sheet.PageSetup.Footer.Left.AddText(footer[0]);
         }
 
         sheet.SheetView.FreezeRows(headerRow);

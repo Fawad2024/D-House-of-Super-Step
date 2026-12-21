@@ -215,6 +215,12 @@
 - **Dashboard** (Prompt 17): `DashboardService` and `DashboardAnalysisService` leave out every figure the person may not see; a cashier gets
   no shop sales, cost, profit or balances, only their own bills of today. Net profit and expenses need "View net profit", salespeople also
   `employees.view`; salaries are one line "Private expenses" without "View salaries". A branch the person does not work in is refused.
+- **Reports** (Prompt 18): `ReportCenterService` demands every permission a report needs before it runs (sales reports: "View all sales" and
+  "See sales on the dashboard"; stock value also "See purchase costs"; purchases: "View purchases" and supplier costs; customers, expenses,
+  books: their own; administration: "View audit log", cashier shifts "Cash reports"). The list on the page shows only allowed reports, but
+  that is a convenience. Saving to Excel, CSV or PDF needs "Export data" (`data.export`); each file (`reports.exported`) and each print
+  (`reports.printed`) is written in the audit log with the report, period and number of rows. CSV cells that begin with `=`, `+`, `-` or `@`
+  get an apostrophe so a spreadsheet never runs them as a formula.
 - **Messages to customers**: a receipt is shared only when the customer asked for it, and a reminder is prepared only for a
   customer who agreed; `ReceiptSharingService` and `CustomerService` check this, not only the screen. The program never
   sends a WhatsApp message. Each prepared message and each e-mail, sent or failed, is in the audit log.

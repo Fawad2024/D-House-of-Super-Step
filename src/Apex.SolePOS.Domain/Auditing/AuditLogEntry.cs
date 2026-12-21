@@ -206,6 +206,8 @@ public static class AuditActions
     public const string OpeningMoneyPosted = "accounts.opening_money_posted";
     public const string WarehouseCreated = "inventory.location_created";
     public const string WarehouseUpdated = "inventory.location_updated";
+    public const string ReportExported = "reports.exported";
+    public const string ReportPrinted = "reports.printed";
 
     /// <summary>Plain-language names of the actions, for display and filtering.</summary>
     public static IReadOnlyDictionary<string, string> Descriptions { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -377,6 +379,8 @@ public static class AuditActions
         [OpeningMoneyPosted] = "Opening cash and bank balance posted",
         [WarehouseCreated] = "Stock location added",
         [WarehouseUpdated] = "Stock location changed",
+        [ReportExported] = "Report saved to a file",
+        [ReportPrinted] = "Report printed",
     };
 
     /// <summary>The plain-language name of <paramref name="action"/>, or the code itself when unknown.</summary>

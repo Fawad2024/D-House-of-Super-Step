@@ -16,6 +16,22 @@ public static class ReportTableColumns
     public static readonly DependencyProperty TableProperty =
         DependencyProperty.RegisterAttached("Table", typeof(ReportTable), typeof(ReportTableColumns), new PropertyMetadata(null, OnTableChanged));
 
+    /// <summary>Shows the totals as the last row also in a grid whose sorting is done by its page (the Reports page).</summary>
+    public static readonly DependencyProperty AppendTotalsProperty =
+        DependencyProperty.RegisterAttached("AppendTotals", typeof(bool), typeof(ReportTableColumns), new PropertyMetadata(false));
+
+    public static bool GetAppendTotals(DependencyObject element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        return (bool)element.GetValue(AppendTotalsProperty);
+    }
+
+    public static void SetAppendTotals(DependencyObject element, bool value)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        element.SetValue(AppendTotalsProperty, value);
+    }
+
     public static ReportTable? GetTable(DependencyObject element)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -53,7 +69,7 @@ public static class ReportTableColumns
             grid.LoadingRow += OnLoadingRow;
         }
 
-        if (table.Totals is { } totals && table.Rows.Count > 0 && !grid.CanUserSortColumns)
+        if (table.Totals is { } totals && table.Rows.Count > 0 && (!grid.CanUserSortColumns || GetAppendTotals(grid)))
         {
             grid.LoadingRow -= OnLoadingRow;
             grid.LoadingRow += OnLoadingRow;
