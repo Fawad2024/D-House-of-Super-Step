@@ -24,8 +24,15 @@ public sealed record AuditLogItem(DateTime OccurredAtUtc, string? Username, stri
     public string? ApprovedBy { get; init; }
 }
 
+/// <summary>The operations of <see cref="AuditLogService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IAuditLogService
+{
+    Task<IReadOnlyList<AuditLogItem>> GetRecentAsync(string? search, int take = 500, string? action = null,
+            CancellationToken cancellationToken = default);
+}
+
 /// <summary>Reads the audit log. Nobody can change or delete entries: there is no such method, and the database refuses it.</summary>
-public sealed class AuditLogService(IAppDbContextFactory dbFactory, IUserContext userContext)
+public sealed class AuditLogService(IAppDbContextFactory dbFactory, IUserContext userContext) : IAuditLogService
 {
     public const int MaxRows = 1000;
     public const string Hidden = "(hidden: purchase cost)";

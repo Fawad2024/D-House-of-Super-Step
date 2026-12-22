@@ -13,6 +13,21 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Employees;
 
+/// <summary>The operations of <see cref="PayrollService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IPayrollService
+{
+    Task<IReadOnlyList<CommissionRuleItem>> GetRulesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<NamedOption>> GetCategoriesAsync(CancellationToken cancellationToken = default);
+    Task<Guid> SaveRuleAsync(CommissionRuleInput input, CancellationToken cancellationToken = default);
+    Task<PayMonth> GetMonthAsync(DateOnly month, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CommissionLine>> GetCommissionAsync(Guid employeeId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+    Task<string> RecordSalaryAsync(SalaryRequest request, CancellationToken cancellationToken = default);
+    Task<string> ApproveCommissionAsync(CommissionApprovalRequest request, CancellationToken cancellationToken = default);
+    Task<string> PayAsync(PayOutRequest request, CancellationToken cancellationToken = default);
+    Task<string> TakeBackAsync(TakeBackRequest request, CancellationToken cancellationToken = default);
+    Task CorrectCommissionAsync(Guid employeeId, decimal amount, string? reason, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Salaries and commission. Both go into the accounts as an expense (Employee Salaries, Employee Commission) in the same
 /// transaction as the row that says what it was for, and are paid and taken back through that expense. So each is in the
@@ -30,7 +45,7 @@ public sealed class PayrollService(
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
     ExpenseService expenseService,
-    ILogger<PayrollService> logger)
+    ILogger<PayrollService> logger) : IPayrollService
 {
     private const int MaxLedgerRows = 500;
 

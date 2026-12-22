@@ -26,13 +26,13 @@ public sealed record RoleRow(RoleSummary Role)
 /// </summary>
 public sealed partial class RolesViewModel : ViewModelBase
 {
-    private readonly UserManagementService _users;
-    private readonly RoleManagementService _roles;
+    private readonly IUserManagementService _users;
+    private readonly IRoleManagementService _roles;
     private readonly DialogService _dialogs;
     private readonly IReadOnlySet<string> _myPermissions;
     private HashSet<string> _savedPermissions = new(StringComparer.Ordinal);
 
-    public RolesViewModel(UserManagementService users, RoleManagementService roles, CurrentSession session, DialogService dialogs)
+    public RolesViewModel(IUserManagementService users, IRoleManagementService roles, CurrentSession session, DialogService dialogs)
     {
         _users = users;
         _roles = roles;

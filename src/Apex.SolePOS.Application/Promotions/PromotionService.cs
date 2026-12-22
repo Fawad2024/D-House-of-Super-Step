@@ -17,6 +17,25 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Promotions;
 
+/// <summary>The operations of <see cref="PromotionService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IPromotionService
+{
+    Task<IReadOnlyList<PromotionListItem>> GetOffersAsync(CancellationToken cancellationToken = default);
+    Task<PromotionDetails> GetOfferAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Guid> SaveAsync(SavePromotionRequest request, CancellationToken cancellationToken = default);
+    Task SwitchAsync(Guid id, bool active, CancellationToken cancellationToken = default);
+    Task<PromotionChoices> GetChoicesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PromotionTargetItem>> FindArticlesAsync(string? text, CancellationToken cancellationToken = default);
+    Task AddCouponAsync(Guid promotionId, string? code, int? maxUses, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<string>> MakeCouponsAsync(Guid promotionId, int count, int? maxUses, CancellationToken cancellationToken = default);
+    Task SwitchCouponAsync(Guid couponId, bool active, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CollectionItem>> GetCollectionsAsync(CancellationToken cancellationToken = default);
+    Task<Guid> SaveCollectionAsync(Guid? id, string? name, bool active, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CollectionArticleItem>> GetCollectionArticlesAsync(Guid collectionId, CancellationToken cancellationToken = default);
+    Task<int> AddArticlesAsync(Guid collectionId, string? articleNumbers, CancellationToken cancellationToken = default);
+    Task RemoveArticleAsync(Guid collectionId, Guid productId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// The shop's offers, their coupons and the seasonal collections. An offer that was used on a sale keeps what it gives and
 /// what it covers, so the history and the reports always tell the truth; to change those, copy it to a new offer.
@@ -26,7 +45,7 @@ public sealed class PromotionService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<PromotionService> logger)
+    ILogger<PromotionService> logger) : IPromotionService
 {
     public const int MaxTargets = 1_000;
     public const int MaxNewCoupons = 500;

@@ -29,6 +29,7 @@ public static class ModuleKeys
     public const string Users = "users";
     public const string AuditLogs = "audit";
     public const string Backup = "backup";
+    public const string Counters = "counters";
     public const string Settings = "settings";
     public const string Help = "help";
 }
@@ -139,6 +140,7 @@ public static class NavigationCatalog
         new(ModuleKeys.Users, "Users and Permissions", "Staff accounts and roles", Permissions.UsersView, true),
         new(ModuleKeys.AuditLogs, "Audit Logs", "Who did what, and when", Permissions.AuditLogView, true),
         new(ModuleKeys.Backup, "Backup and Restore", "Protect the shop's data", Permissions.BackupCreate, true),
+        new(ModuleKeys.Counters, "Counters and Computers", "Billing counters and the computers that use them", Permissions.SettingsView, true),
         new(ModuleKeys.Settings, "Settings", "Business details and devices", Permissions.SettingsView, true),
         new(ModuleKeys.Help, "Help and Support", "Shortcuts, support and version", null, true),
     ];

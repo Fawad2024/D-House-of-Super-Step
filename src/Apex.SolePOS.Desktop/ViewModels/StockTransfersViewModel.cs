@@ -29,14 +29,14 @@ public sealed partial class TransferLineRow(TransferLineItem line) : ObservableO
 /// </summary>
 public sealed partial class StockTransfersViewModel : PageViewModel
 {
-    private readonly StockTransferService _transfers;
-    private readonly WarehouseService _locations;
-    private readonly StockService _stock;
+    private readonly IStockTransferService _transfers;
+    private readonly IWarehouseService _locations;
+    private readonly IStockService _stock;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private IReadOnlyList<WarehouseOption> _targets = [];
 
-    public StockTransfersViewModel(StockTransferService transfers, WarehouseService locations, StockService stock, ProductService products, CurrentSession session,
+    public StockTransfersViewModel(IStockTransferService transfers, IWarehouseService locations, IStockService stock, IProductService products, CurrentSession session,
         DialogService dialogs, DisplayTimeZone timeZone)
     {
         _transfers = transfers;

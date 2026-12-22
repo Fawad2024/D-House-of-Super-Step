@@ -88,11 +88,11 @@ public sealed record AgeingLine(SupplierAgeingRow Row)
 public sealed partial class SuppliersViewModel : PageViewModel
 {
     private static readonly PayTargetOption OnAccount = new(null, "On account (oldest bills first)", null);
-    private readonly SupplierService _suppliers;
-    private readonly BusinessProfileService _business;
+    private readonly ISupplierService _suppliers;
+    private readonly IBusinessProfileService _business;
     private readonly PurchaseDocuments _documents;
     private readonly ReceiptOutput _receipts;
-    private readonly SystemSettingsService _settings;
+    private readonly ISystemSettingsService _settings;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private readonly TimeProvider _time;
@@ -101,8 +101,8 @@ public sealed partial class SuppliersViewModel : PageViewModel
     private Guid _paymentKey = Guid.CreateVersion7();
     private Guid _takeBackKey = Guid.CreateVersion7();
 
-    public SuppliersViewModel(SupplierService suppliers, BusinessProfileService business, PurchaseDocuments documents, ReceiptOutput receipts,
-        SystemSettingsService settings, CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider time)
+    public SuppliersViewModel(ISupplierService suppliers, IBusinessProfileService business, PurchaseDocuments documents, ReceiptOutput receipts,
+        ISystemSettingsService settings, CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider time)
     {
         _suppliers = suppliers;
         _business = business;

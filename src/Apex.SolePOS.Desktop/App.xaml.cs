@@ -9,6 +9,7 @@ using Apex.SolePOS.Desktop.ViewModels;
 using Apex.SolePOS.Hardware.Printing;
 using Apex.SolePOS.Infrastructure;
 using Apex.SolePOS.Infrastructure.Environment;
+using Apex.SolePOS.Infrastructure.Network;
 using Apex.SolePOS.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -84,11 +85,15 @@ public partial class App
             _host = BuildHost(e.Args);
             RegisterGlobalExceptionHandlers();
 
-            await _host.Services.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
-            if (await _host.Services.GetRequiredService<Application.Backups.RestoreService>().ReviewInterruptedRestoreAsync() is { } restoreNote)
+            // Network mode: the server keeps its own database up to date; this computer has none.
+            if (!_host.Services.GetRequiredService<DesktopDeployment>().IsNetwork)
             {
-                CloseSplash();
-                MessageBox.Show(restoreNote, ProductInfo.EngineName, MessageBoxButton.OK, MessageBoxImage.Warning);
+                await _host.Services.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+                if (await _host.Services.GetRequiredService<Application.Backups.IRestoreService>().ReviewInterruptedRestoreAsync() is { } restoreNote)
+                {
+                    CloseSplash();
+                    MessageBox.Show(restoreNote, ProductInfo.EngineName, MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
             }
 
             await _host.Services.GetRequiredService<ShellCoordinator>().StartAsync();
@@ -130,8 +135,15 @@ public partial class App
         try
         {
             _host = BuildHost(args);
+            if (_host.Services.GetRequiredService<DesktopDeployment>().IsNetwork)
+            {
+                Log.Information("Windows backup task: this computer works with the shop server, which makes the backups");
+                Shutdown(0);
+                return;
+            }
+
             await _host.Services.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
-            var result = await _host.Services.GetRequiredService<Application.Services.BackupService>().RunScheduledBackupIfDueAsync(fromWindowsTask: true);
+            var result = await _host.Services.GetRequiredService<Application.Services.IBackupService>().RunScheduledBackupIfDueAsync(fromWindowsTask: true);
             Log.Information(result is null ? "Windows backup task: no backup due" : "Windows backup task: backup saved to {Path}", result?.Path);
             Shutdown(0);
         }
@@ -218,7 +230,26 @@ public partial class App
         services.AddSingleton(new Application.Services.BackupSupportFiles([Path.Combine(AppContext.BaseDirectory, "appsettings.json")]));
         services.AddApplication(configuration["Regional:TimeZone"]);
         services.AddInfrastructure(paths);
-        services.AddSqlitePersistence(paths.DatabaseFile);
+
+        // Standalone: this computer's own database. Network mode: every service runs on the shop's server through its
+        // API; there is no database here, so a till can never post to a second, separate database.
+        var networkStore = new NetworkSettingsStore(paths.DataRoot, new Infrastructure.Security.WindowsSecretProtector());
+        var network = networkStore.Load();
+        if (network.IsNetwork)
+        {
+            var connection = new ApiConnection(network.ServerAddress!, Environment.MachineName, networkStore.LoadTerminalKey(),
+                ApiConnection.CreateHandler(network.CertificateThumbprint));
+            services.AddNetworkClient(connection, networkStore.SaveTerminalKey);
+            services.AddSingleton(new DesktopDeployment(networkStore, network, connection));
+            Log.Information("Network mode: working with the shop server at {Server}", network.ServerAddress);
+        }
+        else
+        {
+            services.AddSqlitePersistence(paths.DatabaseFile);
+            services.AddSingleton(new DesktopDeployment(networkStore, network, null));
+        }
+
+        services.AddSingleton<TillDraftStore>();
 
         services.AddSingleton<WindowsPrinterCatalog>();
         services.AddSingleton<ThemeService>();
@@ -237,6 +268,8 @@ public partial class App
         // View models are created per window / per signed-in session (pages are kept for the session by MainViewModel).
         services.AddTransient<SetupViewModel>();
         services.AddTransient<LoginViewModel>();
+        services.AddTransient<ConnectionViewModel>();
+        services.AddTransient<CountersViewModel>();
         services.AddTransient<MainViewModel>();
         services.AddTransient<StatusBarViewModel>();
         services.AddTransient<DashboardViewModel>();

@@ -58,6 +58,19 @@ public sealed record BackupStatus(
 /// <summary>Files outside the database that go into every backup (for example the program's appsettings.json).</summary>
 public sealed record BackupSupportFiles(IReadOnlyList<string> Paths);
 
+/// <summary>The operations of <see cref="BackupService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IBackupService
+{
+    string DatabaseLocation { get; }
+    Task<string> CreateBackupAsync(string destinationFolder, CancellationToken cancellationToken = default);
+    Task<BackupRunResult> BackupNowAsync(string destinationFolder, CancellationToken cancellationToken = default);
+    Task<AutomaticBackupResult?> RunScheduledBackupIfDueAsync(bool fromWindowsTask = false, CancellationToken cancellationToken = default);
+    Task<AutomaticBackupResult?> RunClosingBackupAsync(CancellationToken cancellationToken = default);
+    Task<BackupInfo> GetLastBackupAsync(CancellationToken cancellationToken = default);
+    Task<BackupStatus> GetStatusAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<BackupHistoryItem>> GetHistoryAsync(int take = 100, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Makes backups: a consistent online copy of the database (never a copy of the live file) packed with a description
 /// and checksums into a compressed .apexbak file, optionally encrypted, written to the backup folder and copied to the
@@ -75,7 +88,7 @@ public sealed class BackupService(
     MaintenanceMode maintenance,
     BackupSupportFiles supportFiles,
     ILogger<BackupService> logger,
-    IDatabaseRestore? databaseCheck = null)
+    IDatabaseRestore? databaseCheck = null) : IBackupService
 {
     public const string FilePrefix = "ApexSolePOS-backup-";
     public const string FileExtension = BackupArchive.Extension;

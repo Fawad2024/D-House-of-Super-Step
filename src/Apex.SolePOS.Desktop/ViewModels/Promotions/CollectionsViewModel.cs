@@ -24,10 +24,10 @@ public sealed record CollectionArticleRow(CollectionArticleItem Item, bool CanRe
 /// <summary>The Collections tab: Eid, Summer, Bridal and the shop's own collections, and which articles belong to them.</summary>
 public sealed partial class CollectionsViewModel : AccountsTabViewModel
 {
-    private readonly PromotionService _promotions;
+    private readonly IPromotionService _promotions;
     private bool _loading;
 
-    public CollectionsViewModel(PromotionService promotions, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
+    public CollectionsViewModel(IPromotionService promotions, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

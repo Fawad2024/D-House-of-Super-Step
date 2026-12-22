@@ -35,14 +35,14 @@ public enum GiftCardEntry
 /// <summary>The Gift cards tab. Money on a card is owed to its holder, so selling a card is not a sale yet.</summary>
 public sealed partial class GiftCardsViewModel : AccountsTabViewModel
 {
-    private readonly GiftCardService _cards;
-    private readonly CustomerAccountService _customers;
+    private readonly IGiftCardService _cards;
+    private readonly ICustomerAccountService _customers;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private Guid _key = Guid.CreateVersion7();
     private bool _loading;
 
-    public GiftCardsViewModel(GiftCardService cards, CustomerAccountService customers, CurrentSession session, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
+    public GiftCardsViewModel(IGiftCardService cards, ICustomerAccountService customers, CurrentSession session, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

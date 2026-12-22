@@ -114,6 +114,10 @@ public static class AuditActions
     public const string BackupFailed = "backup.failed";
     public const string DatabaseRestored = "backup.restored";
     public const string BackupTaskChanged = "backup.task_changed";
+    public const string ComputerRegistered = "network.computer_registered";
+    public const string ComputerChanged = "network.computer_changed";
+    public const string CounterChanged = "network.counter_changed";
+    public const string DataMigrated = "network.data_migrated";
     public const string UserUpdated = "users.updated";
     public const string UserBranchesChanged = "users.branches_changed";
     public const string UserPasswordChangeRequired = "users.password_change_required";
@@ -297,6 +301,10 @@ public static class AuditActions
         [BackupFailed] = "Backup failed",
         [DatabaseRestored] = "Data restored from a backup",
         [BackupTaskChanged] = "Backup while closed switched on or off",
+        [ComputerRegistered] = "Computer registered as a counter",
+        [ComputerChanged] = "Computer moved or switched on or off",
+        [CounterChanged] = "Counter added or changed",
+        [DataMigrated] = "Data moved to the network server",
         [UserUpdated] = "User details changed",
         [UserBranchesChanged] = "User branches changed",
         [UserPasswordChangeRequired] = "User must change password",

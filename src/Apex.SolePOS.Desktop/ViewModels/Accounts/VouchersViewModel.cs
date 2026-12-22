@@ -41,8 +41,8 @@ public sealed partial class VoucherEntryLine : ObservableObject
 /// </summary>
 public sealed partial class VouchersViewModel : AccountsTabViewModel
 {
-    private readonly VoucherService _vouchers;
-    private readonly BusinessProfileService _business;
+    private readonly IVoucherService _vouchers;
+    private readonly IBusinessProfileService _business;
     private readonly PurchaseDocuments _documents;
     private readonly DialogService _dialogs;
     private Guid _key = Guid.CreateVersion7();
@@ -50,7 +50,7 @@ public sealed partial class VouchersViewModel : AccountsTabViewModel
     private VoucherDetails? _details;
     private bool _loading;
 
-    public VouchersViewModel(VoucherService vouchers, BusinessProfileService business, PurchaseDocuments documents, CurrentSession session, DialogService dialogs,
+    public VouchersViewModel(IVoucherService vouchers, IBusinessProfileService business, PurchaseDocuments documents, CurrentSession session, DialogService dialogs,
         TimeProvider timeProvider, DisplayTimeZone timeZone)
         : base(timeZone, timeProvider)
     {

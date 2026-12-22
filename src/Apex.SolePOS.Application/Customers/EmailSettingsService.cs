@@ -18,8 +18,15 @@ public sealed record EmailSettings(string? Server, int Port, string? User, strin
     public bool IsConfigured => Server is not null && From is not null;
 }
 
+/// <summary>The operations of <see cref="EmailSettingsService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IEmailSettingsService
+{
+    Task<EmailSettings> GetAsync(CancellationToken cancellationToken = default);
+    Task SaveAsync(EmailSettings settings, string? password, CancellationToken cancellationToken = default);
+}
+
 /// <summary>Reads and saves the mail account. The password is encrypted for this computer and never logged or shown.</summary>
-public sealed class EmailSettingsService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext, ISecretProtector protector)
+public sealed class EmailSettingsService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext, ISecretProtector protector) : IEmailSettingsService
 {
     private static readonly string[] Keys =
         [AppSettingKeys.EmailServer, AppSettingKeys.EmailPort, AppSettingKeys.EmailUser, AppSettingKeys.EmailFrom, AppSettingKeys.EmailSecret];

@@ -13,6 +13,27 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Purchasing;
 
+/// <summary>The operations of <see cref="SupplierService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ISupplierService
+{
+    Task<IReadOnlyList<SupplierListItem>> GetListAsync(string? search = null, bool includeInactive = true,
+            CancellationToken cancellationToken = default);
+    Task<SupplierDetails> GetAsync(Guid supplierId, CancellationToken cancellationToken = default);
+    Task<Guid> CreateAsync(SupplierInput input, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid supplierId, SupplierInput input, CancellationToken cancellationToken = default);
+    Task<string?> SetOpeningBalanceAsync(Guid supplierId, decimal amount, DateOnly asOf, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PaymentMethodOption>> GetPaymentMethodsAsync(CancellationToken cancellationToken = default);
+    Task<SupplierPaymentResult> PayAsync(SupplierPaymentRequest request, CancellationToken cancellationToken = default);
+    Task<string> ReversePaymentAsync(Guid paymentId, string? reason, Guid idempotencyKey, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SupplierPaymentItem>> GetPaymentsAsync(Guid? supplierId = null, DateOnly? from = null, DateOnly? to = null, int take = 500,
+            CancellationToken cancellationToken = default);
+    Task<PaymentVoucher> GetVoucherAsync(Guid paymentId, CancellationToken cancellationToken = default);
+    Task<SupplierStatement> GetStatementAsync(Guid supplierId, DateOnly? from = null, DateOnly? to = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<OpenBill>> GetOpenBillsAsync(Guid supplierId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SupplierAgeingRow>> GetAgeingAsync(CancellationToken cancellationToken = default);
+    Task<(decimal Ledgers, decimal Account)> ReconcileAsync(CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Supplier profiles and accounts: the supplier list, the profile form, the opening balance, payments (also advances
 /// before any bill), the statement with running balance, open bills with due dates and the ageing of what is owed.
@@ -23,7 +44,7 @@ public sealed class SupplierService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<SupplierService> logger)
+    ILogger<SupplierService> logger) : ISupplierService
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 

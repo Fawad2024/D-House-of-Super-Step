@@ -83,6 +83,7 @@ internal sealed class TerminalConfiguration : IEntityTypeConfiguration<Terminal>
         builder.Property(t => t.Name).IsRequired();
         builder.Property(t => t.MachineName).IsRequired();
         builder.Property(t => t.NormalizedMachineName).IsRequired();
+        builder.Property(t => t.KeyHash).HasMaxLength(Terminal.KeyHashLength).IsFixedLength();
         builder.HasOne<Branch>().WithMany().HasForeignKey(t => t.BranchId);
         builder.HasOne<Counter>().WithMany().HasForeignKey(t => t.CounterId);
         builder.HasIndex(t => t.NormalizedMachineName).IsUnique();

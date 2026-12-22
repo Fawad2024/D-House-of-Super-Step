@@ -14,6 +14,28 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Purchasing;
 
+/// <summary>The operations of <see cref="PurchaseService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IPurchaseService
+{
+    Task<PurchaseResult> PostDirectPurchaseAsync(DirectPurchaseRequest request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyDictionary<Guid, VariantPrices>> GetPricesAsync(Guid productId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PurchaseListItem>> GetPurchasesAsync(PurchaseListFilter filter = PurchaseListFilter.All, Guid? supplierId = null,
+            DateOnly? from = null, DateOnly? to = null, string? search = null, int take = 500, CancellationToken cancellationToken = default);
+    Task<PurchaseDetails> GetPurchaseAsync(Guid invoiceId, CancellationToken cancellationToken = default);
+    Task<(Guid Id, string? Number)> CreateOrderAsync(PurchaseOrderRequest request, bool approve = false, CancellationToken cancellationToken = default);
+    Task<string> ApproveOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
+    Task CancelOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
+    Task CloseOrderAsync(Guid orderId, string? reason, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PurchaseOrderListItem>> GetOrdersAsync(bool openOnly = false, Guid? supplierId = null, int take = 300,
+            CancellationToken cancellationToken = default);
+    Task<PurchaseOrderDetails> GetOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
+    Task<GoodsReceiptResult> ReceiveAsync(GoodsReceiptRequest request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ReceiptItem>> GetUnbilledReceiptsAsync(Guid supplierId, CancellationToken cancellationToken = default);
+    Task<PurchaseResult> EnterBillAsync(SupplierBillRequest request, CancellationToken cancellationToken = default);
+    Task<PurchaseReturnResult> ReturnAsync(PurchaseReturnRequest request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PurchaseReturnItem>> GetReturnsAsync(Guid? supplierId = null, int take = 300, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Purchases. The default is the direct purchase: goods and the supplier's bill arrive together and are entered on
 /// one screen. The purchase order workflow stays available: approve an order, receive the goods in one or more
@@ -25,7 +47,7 @@ public sealed class PurchaseService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<PurchaseService> logger)
+    ILogger<PurchaseService> logger) : IPurchaseService
 {
     public const int MaxLines = 2000;
 

@@ -38,13 +38,13 @@ public sealed record FbrReconciliationLine(FbrReconciliationRow Item, string Pos
 /// </summary>
 public sealed partial class TaxViewModel : PageViewModel
 {
-    private readonly TaxService _tax;
-    private readonly FbrService _fbr;
+    private readonly ITaxService _tax;
+    private readonly IFbrService _fbr;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private bool _loading;
 
-    public TaxViewModel(TaxService tax, FbrService fbr, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider time, CurrentSession session)
+    public TaxViewModel(ITaxService tax, IFbrService fbr, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider time, CurrentSession session)
     {
         _tax = tax;
         _fbr = fbr;

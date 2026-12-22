@@ -25,6 +25,16 @@ public sealed record FiscalYearItem(Guid Id, string Name, DateOnly Start, DateOn
 /// <summary>One check of the books. A month cannot be closed while a check that <see cref="Blocks"/> fails.</summary>
 public sealed record AccountsCheck(string Name, bool IsOk, string Detail, decimal? Books = null, decimal? List = null, bool Blocks = true);
 
+/// <summary>The operations of <see cref="PeriodService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IPeriodService
+{
+    Task<IReadOnlyList<FiscalYearItem>> GetYearsAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<AccountsCheck>> CheckAsync(CancellationToken cancellationToken = default);
+    Task CloseMonthAsync(Guid periodId, CancellationToken cancellationToken = default);
+    Task ReopenMonthAsync(Guid periodId, string? reason, CancellationToken cancellationToken = default);
+    Task CloseYearAsync(Guid yearId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Financial years and months: checking the books, closing a month so nothing can change in it, and closing the year,
 /// which moves its profit into retained earnings.
@@ -34,7 +44,7 @@ public sealed class PeriodService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<PeriodService> logger)
+    ILogger<PeriodService> logger) : IPeriodService
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 

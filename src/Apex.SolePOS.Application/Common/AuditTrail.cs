@@ -17,7 +17,7 @@ internal static class AuditTrail
     public static AuditLogEntry Record(IAppDbContext db, DateTime nowUtc, Guid? userId, string? username, string action,
         string? entityType = null, string? entityId = null, string? details = null)
     {
-        var entry = new AuditLogEntry(nowUtc, userId, username, action, entityType, entityId, details, Environment.MachineName);
+        var entry = new AuditLogEntry(nowUtc, userId, username, action, entityType, entityId, details, Workstation.Name);
         db.AuditLogs.Add(entry);
         return entry;
     }

@@ -49,9 +49,9 @@ public sealed record ImportRow(int RowNumber, string Article, string Name, strin
 public sealed partial class ProductsViewModel : PageViewModel
 {
     private static readonly NamedOption AllCategories = new(Guid.Empty, "All categories");
-    private readonly ProductService _products;
-    private readonly CatalogService _catalog;
-    private readonly ProductImportService _import;
+    private readonly IProductService _products;
+    private readonly ICatalogService _catalog;
+    private readonly IProductImportService _import;
     private readonly DialogService _dialogs;
     private readonly DispatcherTimer _searchDelay;
     private IReadOnlyList<Application.Abstractions.ProductSheetRow> _importRows = [];
@@ -62,7 +62,7 @@ public sealed partial class ProductsViewModel : PageViewModel
     /// <summary>Opens the page with an empty article form.</summary>
     public const string AddAction = "add";
 
-    public ProductsViewModel(ShellNavigator navigator, ProductService products, CatalogService catalog, StockService stock, ProductImportService import,
+    public ProductsViewModel(ShellNavigator navigator, IProductService products, ICatalogService catalog, IStockService stock, IProductImportService import,
         CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone)
     {
         _navigator = navigator;

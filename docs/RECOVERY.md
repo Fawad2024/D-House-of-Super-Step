@@ -89,4 +89,10 @@ program does not restore a server database: the server administrator restores it
 database while every client is closed, for example
 `pg_restore --clean --if-exists --no-owner --dbname=apexsolepos apexsolepos.pgdump` after unpacking the backup.
 
+On the shop server: stop the service first (`Stop-Service ApexSolePOSServer`), restore as the `apex_api` login (it
+owns the database), start the service again and check `https://<server>:5443/health`. Counters show "Shop server not
+reachable" meanwhile and post nothing; a bill being completed stays on the counter's screen. Counters cannot restore
+a server backup (the Restore button is not offered in network mode). Automatic backups run on the server itself, in
+`<DataRoot>\Backups` (`C:\ProgramData\ApexSolePOS Server\Backups` by default).
+
 Support: WhatsApp 0371 2218055 (Apex Integrated Services (Pvt.) Ltd.).

@@ -15,13 +15,24 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Customers;
 
+/// <summary>The operations of <see cref="CustomerService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ICustomerService
+{
+    Task<IReadOnlyList<CustomerListItem>> GetListAsync(string? search = null, CustomerFilter filter = CustomerFilter.All, CancellationToken cancellationToken = default);
+    Task<CustomerProfile> GetProfileAsync(Guid customerId, CancellationToken cancellationToken = default);
+    Task<Guid> SaveAsync(SaveCustomerRequest request, CancellationToken cancellationToken = default);
+    Task SetActiveAsync(Guid customerId, bool active, CancellationToken cancellationToken = default);
+    Task<PreparedMessage> PrepareReminderAsync(Guid customerId, CancellationToken cancellationToken = default);
+    Task RecordReminderAsync(Guid customerId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>Customers of the shop: their details, what they bought and returned, and payment reminders.</summary>
 public sealed class CustomerService(
     IAppDbContextFactory dbFactory,
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<CustomerService> logger)
+    ILogger<CustomerService> logger) : ICustomerService
 {
     public const int MaxListed = 500;
     public const int MaxHistory = 300;

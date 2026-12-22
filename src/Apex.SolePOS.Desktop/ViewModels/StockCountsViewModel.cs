@@ -39,15 +39,15 @@ public sealed partial class CountSheetLine(CountLineItem line, bool editable) : 
 /// </summary>
 public sealed partial class StockCountsViewModel : PageViewModel
 {
-    private readonly StockCountService _counts;
-    private readonly StockService _stock;
-    private readonly CatalogService _catalog;
-    private readonly ProductService _products;
+    private readonly IStockCountService _counts;
+    private readonly IStockService _stock;
+    private readonly ICatalogService _catalog;
+    private readonly IProductService _products;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private string _savedSnapshot = string.Empty;
 
-    public StockCountsViewModel(StockCountService counts, StockService stock, CatalogService catalog, ProductService products, CurrentSession session,
+    public StockCountsViewModel(IStockCountService counts, IStockService stock, ICatalogService catalog, IProductService products, CurrentSession session,
         DialogService dialogs, DisplayTimeZone timeZone)
     {
         _counts = counts;

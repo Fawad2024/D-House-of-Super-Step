@@ -6,8 +6,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Apex.SolePOS.Application.Services;
 
+/// <summary>The operations of <see cref="UserPreferencesService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IUserPreferencesService
+{
+    Task<AuthenticatedUser> SaveAsync(UiTheme theme, NavigationMode navigationMode, CancellationToken cancellationToken = default);
+}
+
 /// <summary>Personal display preferences of the signed-in user (colour theme and menu mode).</summary>
-public sealed class UserPreferencesService(IAppDbContextFactory dbFactory, IUserContext userContext)
+public sealed class UserPreferencesService(IAppDbContextFactory dbFactory, IUserContext userContext) : IUserPreferencesService
 {
     /// <summary>
     /// Saves the current user's preferences and returns the refreshed session identity. The advanced menu can only

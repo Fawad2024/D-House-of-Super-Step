@@ -24,9 +24,9 @@ public sealed record TargetLine(TargetRow Row)
 /// <summary>The Sales targets tab: each person's sales of a month against the target.</summary>
 public sealed partial class SalesTargetsViewModel : AccountsTabViewModel
 {
-    private readonly EmployeeService _employees;
+    private readonly IEmployeeService _employees;
 
-    public SalesTargetsViewModel(EmployeeService employees, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
+    public SalesTargetsViewModel(IEmployeeService employees, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -97,12 +97,12 @@ public sealed partial class CategoryRateRow(Guid categoryId, string category, Op
 /// <summary>The Commission rules tab: percent of sales or rupees per pair, other rates for some categories, and a bonus for reaching the target.</summary>
 public sealed partial class CommissionRulesViewModel : AccountsTabViewModel
 {
-    private readonly PayrollService _payroll;
+    private readonly IPayrollService _payroll;
     private readonly DialogService _dialogs;
     private string _original = string.Empty;
     private Guid? _editing;
 
-    public CommissionRulesViewModel(PayrollService payroll, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
+    public CommissionRulesViewModel(IPayrollService payroll, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

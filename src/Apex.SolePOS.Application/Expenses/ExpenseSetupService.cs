@@ -10,6 +10,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Apex.SolePOS.Application.Expenses;
 
+/// <summary>The operations of <see cref="ExpenseSetupService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IExpenseSetupService
+{
+    Task<IReadOnlyList<ExpenseCategoryItem>> GetCategoriesAsync(CancellationToken cancellationToken = default);
+    Task<Guid> SaveCategoryAsync(Guid? id, string? name, ExpensePrivacy privacy, bool isActive, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RecurringExpenseItem>> GetDueAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RecurringExpenseItem>> GetRecurringAsync(CancellationToken cancellationToken = default);
+    Task<Guid> SaveRecurringAsync(RecurringExpenseInput input, CancellationToken cancellationToken = default);
+    Task SkipAsync(Guid recurringExpenseId, DateOnly dueDate, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<BudgetLine>> GetBudgetAsync(DateOnly month, CancellationToken cancellationToken = default);
+    Task SaveBudgetAsync(DateOnly month, IReadOnlyDictionary<Guid, decimal> amounts, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// The set-up of expenses: categories (each with its own account), regular expenses and monthly budgets. A regular
 /// expense never posts anything: it only reminds that it is due, and each due date is entered or skipped once.
@@ -18,7 +31,7 @@ public sealed class ExpenseSetupService(
     IAppDbContextFactory dbFactory,
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
-    IUserContext userContext)
+    IUserContext userContext) : IExpenseSetupService
 {
     /// <summary>A regular expense is offered this many days before it is due.</summary>
     public const int DueSoonDays = 5;

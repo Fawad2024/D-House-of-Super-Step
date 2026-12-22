@@ -15,11 +15,22 @@ namespace Apex.SolePOS.Application.Inventory;
 public sealed record WarehouseItem(Guid Id, string Name, Guid BranchId, string Branch, bool IsDefault, bool IsActive, bool IsThisBranch, int Pieces,
     int InTransit);
 
+/// <summary>The operations of <see cref="WarehouseService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IWarehouseService
+{
+    Task<IReadOnlyList<WarehouseItem>> GetAllAsync(bool includeInactive = false, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<WarehouseOption>> GetTransferTargetsAsync(CancellationToken cancellationToken = default);
+    Task<WarehouseItem> CreateAsync(string name, CancellationToken cancellationToken = default);
+    Task RenameAsync(Guid warehouseId, string name, CancellationToken cancellationToken = default);
+    Task SetActiveAsync(Guid warehouseId, bool active, CancellationToken cancellationToken = default);
+    Task SetDefaultAsync(Guid warehouseId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Stock locations (the shop floor, a store room, a godown). Every branch has one main location; stock balances,
 /// adjustments, counts and transfers are per location.
 /// </summary>
-public sealed class WarehouseService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext, ILogger<WarehouseService> logger)
+public sealed class WarehouseService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext, ILogger<WarehouseService> logger) : IWarehouseService
 {
     /// <summary>Every location of every branch: this branch's first, the main one first.</summary>
     public async Task<IReadOnlyList<WarehouseItem>> GetAllAsync(bool includeInactive = false, CancellationToken cancellationToken = default)

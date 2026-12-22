@@ -27,10 +27,10 @@ public sealed record BrandRow(BrandItem Item)
 /// </summary>
 public sealed partial class CategoriesViewModel : PageViewModel
 {
-    private readonly CatalogService _catalog;
+    private readonly ICatalogService _catalog;
     private readonly DialogService _dialogs;
 
-    public CategoriesViewModel(CatalogService catalog, CurrentSession session, DialogService dialogs)
+    public CategoriesViewModel(ICatalogService catalog, CurrentSession session, DialogService dialogs)
     {
         _catalog = catalog;
         _dialogs = dialogs;

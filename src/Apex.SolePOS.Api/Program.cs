@@ -18,7 +18,13 @@ using Serilog;
 // certificate: NetworkSecurity refuses to start with plain HTTP on a network address, or with an unencrypted
 // connection to a PostgreSQL server on another computer.
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    // As a Windows service the working folder is System32: settings and logs are found next to the program.
+    ContentRootPath = Microsoft.Extensions.Hosting.WindowsServices.WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null,
+});
+builder.Host.UseWindowsService(options => options.ServiceName = "Apex SolePOS Server");
 var unsafeSetup = NetworkSecurity.Check(builder.Configuration);
 if (unsafeSetup.Count > 0)
 {
@@ -27,6 +33,13 @@ if (unsafeSetup.Count > 0)
 
 var paths = new AppPaths(builder.Configuration["Storage:DataRoot"]);
 paths.EnsureCreated();
+
+// One-time move of a standalone shop's SQLite data into this server's empty PostgreSQL database.
+if (args.Length > 0 && args[0] == MigrationCommand.Name)
+{
+    Environment.ExitCode = await MigrationCommand.RunAsync(args, builder.Configuration, paths);
+    return;
+}
 
 builder.Host.UseSerilog((context, configuration) => configuration
     .MinimumLevel.Information()
@@ -42,6 +55,11 @@ builder.Services.AddSingleton<RequestUserContext>();
 builder.Services.AddSingleton<IUserContext>(sp => sp.GetRequiredService<RequestUserContext>());
 builder.Services.AddApplication(builder.Configuration["Regional:TimeZone"]);
 builder.Services.AddInfrastructure(paths);
+builder.Services.AddSingleton(new BackupSupportFiles([Path.Combine(builder.Environment.ContentRootPath, "appsettings.json")]));
+if (builder.Configuration.GetValue("Server:AutomaticBackups", true))
+{
+    builder.Services.AddHostedService<ServerBackupScheduler>();
+}
 
 // Database: the local SQLite file by default. A network installation sets Database:Provider to "PostgreSql" and
 // supplies ConnectionStrings:Apex through the environment (ConnectionStrings__Apex) or user secrets, never in this
@@ -51,7 +69,8 @@ if (provider.Equals("PostgreSql", StringComparison.OrdinalIgnoreCase))
 {
     var connectionString = builder.Configuration.GetConnectionString("Apex")
         ?? throw new InvalidOperationException("Database:Provider is PostgreSql but no ConnectionStrings:Apex is configured.");
-    builder.Services.AddPostgreSqlPersistence(connectionString);
+    // Central backups run PostgreSQL's pg_dump; the installer writes its full path (it is not on the PATH).
+    builder.Services.AddPostgreSqlPersistence(connectionString, builder.Configuration["Database:PgDumpPath"]);
 }
 else if (provider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
 {
@@ -72,15 +91,24 @@ if (!app.Environment.IsDevelopment())
 
 app.UseSerilogRequestLogging();
 app.UseMiddleware<ApiErrors>();
+app.UseMiddleware<WorkstationIdentity>();
 app.UseMiddleware<ApiAuthentication>();
 
-app.MapGet("/health", async (IAppDbContextFactory dbFactory, CancellationToken ct) =>
+var started = DateTime.UtcNow;
+app.MapGet("/health", async (IAppDbContextFactory dbFactory, TimeProvider clock, CancellationToken ct) =>
 {
     await using var db = dbFactory.CreateDbContext();
     var canConnect = await db.Database.CanConnectAsync(ct);
-    return canConnect
-        ? Results.Ok(new { status = "Healthy", database = "Connected" })
-        : Results.Json(new { status = "Unhealthy", database = "Unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    var body = new
+    {
+        status = canConnect ? "Healthy" : "Unhealthy",
+        database = canConnect ? "Connected" : "Unavailable",
+        provider = provider,
+        version = ProductInfo.Version,
+        serverTimeUtc = clock.GetUtcNow().UtcDateTime,
+        upSince = started,
+    };
+    return canConnect ? Results.Ok(body) : Results.Json(body, statusCode: StatusCodes.Status503ServiceUnavailable);
 });
 
 app.MapGet("/api/version", () => Results.Ok(new
@@ -119,6 +147,8 @@ app.MapDelete("/api/sessions/{id:guid}", async (Guid id, UserManagementService u
     await users.TerminateSessionAsync(id, ct);
     return Results.NoContent();
 });
+
+app.MapRemoteServices();
 
 await app.RunAsync();
 

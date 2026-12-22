@@ -9,7 +9,7 @@ checked by a test.
 | Mode | Engine | Status |
 |---|---|---|
 | Standalone (one PC) | SQLite 3 through EF Core 10 (`Apex.SolePOS.Persistence`) | In use |
-| Network (later) | PostgreSQL through Npgsql 10 (`Apex.SolePOS.Persistence.PostgreSql`) | Schema, migrations and tests ready; the desktop still uses SQLite |
+| Network (optional) | PostgreSQL through Npgsql 10 (`Apex.SolePOS.Persistence.PostgreSql`) | Used by the shop server (the API); counters reach it only through the API, never directly |
 
 One model (`AppDbContext`) serves both. Storage differences are handled by `Conventions/StoreConventions.cs`, and each
 provider has its own migrations:
@@ -25,7 +25,22 @@ provider has its own migrations:
 
 The API chooses the provider with `Database:Provider` (`Sqlite` by default, or `PostgreSql`). The connection string
 comes from `ConnectionStrings:Apex` in the environment (`ConnectionStrings__Apex`) or user secrets, never from the
-repository. On PostgreSQL, backups are the server's job (`pg_dump` or the host's snapshots).
+repository (the shop server's installer writes it to `appsettings.Production.json`, see DEPLOYMENT.md). On
+PostgreSQL the server makes the backups with `pg_dump` (`Database:PgDumpPath`).
+
+The PostgreSQL connection does **not** use `EnableRetryOnFailure`: a retrying strategy cannot run the program's own
+transactions, and a posting must never be repeated without the user's knowledge. A failed request comes back to the
+counter, which keeps the bill and its idempotency key so the user can try again safely.
+
+### Moving a standalone shop to the server (`Persistence/Transfer`)
+
+`Apex.SolePOS.Api.exe migrate-sqlite --source <apexsolepos.db>` (DEPLOYMENT.md, network mode step 2):
+
+| Part | What it does |
+|---|---|
+| `SqliteDataMigration` | refuses a missing file or one still in use (unfinished `-wal`); hashes the original (SHA-256), copies it once with SQLite's backup API to a working copy, brings the copy up to this version's migrations, migrates the target, copies, compares, hashes the original again, writes `<DataRoot>\Migration\migration-report-<time>.txt`, deletes the working copy and records `network.data_migrated` only when every check passed |
+| `DatabaseTransfer` | orders the model's tables so every table follows those it refers to (refuses database-generated keys and reference circles), refuses a target that is not empty, then copies each table in key order in batches of 1,000 through EF Core with `AppDbContext.CopyMode` (rows inserted exactly as read: times, row versions, shadow and owned values, audit details; nothing can be updated or deleted in that mode). The protection triggers are read from the target and suspended only for the copy (SQLite: dropped and re-created from their stored SQL; PostgreSQL: `DISABLE`/`ENABLE TRIGGER USER` by the table owner), and their count is checked afterwards |
+| `TransferValidation` | rows per table; products and the set of article numbers; stock on hand and value per warehouse and variant; every sale's total; customer balances (the same formula as the program: credit at the till − payments − store-credit returns + account entries); supplier ledger balances; every account's journal balance and debits = credits. Sums are made in memory, exact on both engines |
 
 ### SQLite settings
 
@@ -348,6 +363,7 @@ dotnet dotnet-ef migrations add <Name> -p src/Apex.SolePOS.Persistence.PostgreSq
 | `BackupRecovery` | `BackupHistories` gains `Destination` and `Encrypted`, and the kinds `OnClose` and `ScheduledTask` |
 | `BackupRecoveryTriggers` | recreates the append-only triggers of `BackupHistories` that SQLite dropped when it rebuilt the table |
 | `AuditDetails` | `AuditLogs` gains `BranchId` (indexed), `Counter`, `OldValues`, `NewValues`, `Reason`, `ApprovedByUserId` and `ApprovedBy` (all optional, so earlier entries stay as they were). Columns are only added, so SQLite does not rebuild the table and its append-only triggers stay |
+| `NetworkTerminals` | `Terminals` gains `KeyHash` (fixed 64 characters, the SHA-256 of the counter's key; optional). A column is only added, so no table is rebuilt and no triggers migration is needed |
 
 PostgreSQL starts at `InitialCreate`, which creates the same schema and triggers.
 

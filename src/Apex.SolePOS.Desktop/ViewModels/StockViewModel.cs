@@ -42,9 +42,9 @@ public sealed record AlertRow(StockAlert Alert, string Value);
 /// </summary>
 public sealed partial class StockViewModel : PageViewModel
 {
-    private readonly StockService _stock;
-    private readonly StockAlertService _alerts;
-    private readonly WarehouseService _locations;
+    private readonly IStockService _stock;
+    private readonly IStockAlertService _alerts;
+    private readonly IWarehouseService _locations;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private ArticleStock? _article;
@@ -60,7 +60,7 @@ public sealed partial class StockViewModel : PageViewModel
     /// <summary>Asks the page to put the cursor into the search box.</summary>
     public event EventHandler? SearchRequested;
 
-    public StockViewModel(StockService stock, StockAlertService alerts, WarehouseService locations, CurrentSession session, DialogService dialogs,
+    public StockViewModel(IStockService stock, IStockAlertService alerts, IWarehouseService locations, CurrentSession session, DialogService dialogs,
         DisplayTimeZone timeZone, ShellNavigator navigator)
     {
         _navigator = navigator;

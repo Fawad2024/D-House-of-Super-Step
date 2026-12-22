@@ -11,7 +11,9 @@ step; nothing is saved until the last step.
 
 1. **Welcome**: the software and developer, and what to have ready (shop contact details, NTN/STRN if registered,
    a password only the owner knows, today's cash, paper and a pen). Press **Get started**.
-2. **Installation**: keep **Standalone PC** (one computer runs the shop). The network choices are marked **Soon**.
+2. **Installation**: keep **Standalone PC** (one computer runs the shop; the normal choice). Only if the shop has a
+   shop server for several counters, press **Connect to the shop server…** (see section 12); the program restarts
+   connected to the server, and setup then saves everything on the server.
 3. **Business**: name and address are filled in (D House of Super Steps, BA Mall, Airport Road, Quetta); currency
    PKR and time zone Asia/Karachi are fixed. Optionally enter the **shop's own** telephone, WhatsApp and e-mail.
    These are printed for customers. The developer's support number is shown separately and never printed. Choose
@@ -838,6 +840,11 @@ it. No shop or customer information is sent: you write the message yourself. Sup
 
 Messages say what happened and what to do, for example:
 
+- *The server cannot be reached. Nothing was saved* (counters of a shop server only) → check the network cable or
+  Wi-Fi and that the server computer is on, then press the button again. A bill stays on the screen.
+- *… may or may not have been saved. Try again: a sale or payment is never posted twice* → simply press the same
+  button again when the server is back; the bill or payment is posted once at most.
+
 - *There is not enough free space on the disk* → empty the Recycle Bin or move old files to a USB drive, then
   try again.
 - *The data is busy with another task* → wait a few seconds and try again.
@@ -847,3 +854,28 @@ Messages say what happened and what to do, for example:
   backup.
 
 If the message continues, contact support with the exact words of the message.
+
+## 12. Several counters with a shop server (optional)
+
+Most shops need none of this: one computer works on its own. A shop with several billing counters can have one
+**shop server** (set up by the support team, see the deployment guide) that keeps the stock, customers and accounts
+for all counters. Each counter then works through the server; nothing is kept in a separate database on the
+counter.
+
+- **Server connection** (link at the bottom of the sign-in window, or on the first setup step): choose **Counter of
+  the shop server**, type the server's address (for example `shop-server:5443`) and press **Test connection**. If
+  the server uses its own certificate, a fingerprint appears: compare it with the one written down when the server
+  was installed, and tick the box only if they are the same. **Save and restart**. Choosing **Work on its own** goes
+  back to this computer's own database.
+- **Counters and Computers** (Advanced menu; Owner and Administrator change it, others with Settings access can
+  look): the shop's billing counters and the computers that use them. **Use this computer for the counter**
+  registers the computer you are on; **Add counter**, **Rename** and **Switch on or off** manage counters; a
+  computer can be moved to another counter or switched off (it can no longer work as a counter, and whoever was
+  signed in there is signed out). The first counter is registered by itself when the owner first signs in.
+- The status bar shows **Shop server connected** or **Shop server not reachable**, checked every 30 seconds.
+- **If the server cannot be reached** while you complete a bill, nothing is posted, a message says so, and the bill
+  stays on the screen. It is also kept on the counter: if the program is closed, it offers the bill again the next
+  time (**Put it back** or **Throw it away**). Press **Complete** again once the server is back. The bill is posted
+  once at most.
+- **Backups** are made on the server. **Back up now** works from any counter with backup rights; restoring is done
+  on the server by the support team.

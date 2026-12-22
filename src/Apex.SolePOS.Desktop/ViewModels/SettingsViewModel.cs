@@ -27,11 +27,11 @@ namespace Apex.SolePOS.Desktop.ViewModels;
 /// </summary>
 public sealed partial class SettingsViewModel : PageViewModel
 {
-    private readonly BusinessProfileService _profileService;
-    private readonly SystemSettingsService _systemSettings;
+    private readonly IBusinessProfileService _profileService;
+    private readonly ISystemSettingsService _systemSettings;
     private readonly WindowsPrinterCatalog _printerCatalog;
     private readonly DeviceTester _deviceTester;
-    private readonly LabelService _labels;
+    private readonly ILabelService _labels;
     private readonly CustomerDisplay _customerDisplay;
     private readonly bool _canPrintLabels;
     private readonly ScanDetector _scanTest = new();
@@ -41,9 +41,9 @@ public sealed partial class SettingsViewModel : PageViewModel
     private BusinessDetails? _saved;
     private HardwareSettings? _savedHardware;
 
-    public SettingsViewModel(BusinessProfileService profileService, SystemSettingsService systemSettings, CurrentSession session,
+    public SettingsViewModel(IBusinessProfileService profileService, ISystemSettingsService systemSettings, CurrentSession session,
         WindowsPrinterCatalog printerCatalog, DeviceTester deviceTester, DialogService dialogs, DisplayTimeZone timeZone, AppPaths paths, EmailSettingsViewModel email,
-        LabelService labels, CustomerDisplay customerDisplay)
+        ILabelService labels, CustomerDisplay customerDisplay)
     {
         _labels = labels;
         _customerDisplay = customerDisplay;

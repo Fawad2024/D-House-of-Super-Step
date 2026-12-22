@@ -16,6 +16,20 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Reports;
 
+/// <summary>The operations of <see cref="ReportCenterService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IReportCenterService
+{
+    IReadOnlyList<ReportDefinition> GetCatalog();
+    bool CanExport { get; }
+    Task<ReportChoices> GetChoicesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ReportOption>> GetPartiesAsync(ReportId id, CancellationToken cancellationToken = default);
+    Task<ReportResult> RunAsync(ReportRequest request, CancellationToken cancellationToken = default);
+    Task ExportAsync(ReportResult report, ReportTable shown, ReportFileFormat format, Stream destination, ReportBranding branding,
+            CancellationToken cancellationToken = default);
+    Task AuthorizeFileAsync(ReportResult report, ReportFileFormat format, int rows, CancellationToken cancellationToken = default);
+    Task RecordPrintAsync(ReportResult report, int rows, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// The Reports page: one catalog of every report. Reports that existed on other pages are read from their own
 /// services (so the figures are the same everywhere); the others are built here. Every report checks the permissions
@@ -37,7 +51,7 @@ public sealed class ReportCenterService(
     CustomerService customers,
     ExpenseReportService expenseReports,
     FinancialReportService financialReports,
-    ILogger<ReportCenterService> logger)
+    ILogger<ReportCenterService> logger) : IReportCenterService
 {
     /// <summary>The longest period of most reports.</summary>
     public const int MaxDays = 366;

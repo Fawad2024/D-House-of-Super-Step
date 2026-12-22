@@ -42,16 +42,18 @@ public sealed partial class SetupViewModel : ViewModelBase
     public const int BackupStep = 6;
     public const int FinishStep = 7;
 
-    private readonly SetupService _setupService;
+    private readonly ISetupService _setupService;
     private readonly WindowsPrinterCatalog _printerCatalog;
     private readonly DeviceTester _deviceTester;
     private readonly DialogService _dialogs;
     private readonly AppPaths _paths;
     private bool _printersLoaded;
+    private readonly DesktopDeployment _deployment;
 
-    public SetupViewModel(SetupService setupService, WindowsPrinterCatalog printerCatalog, DeviceTester deviceTester, DialogService dialogs,
-        AppPaths paths, BrandingOptions branding, DisplayTimeZone displayTimeZone)
+    public SetupViewModel(ISetupService setupService, WindowsPrinterCatalog printerCatalog, DeviceTester deviceTester, DialogService dialogs,
+        AppPaths paths, BrandingOptions branding, DisplayTimeZone displayTimeZone, DesktopDeployment deployment)
     {
+        _deployment = deployment;
         _setupService = setupService;
         _printerCatalog = printerCatalog;
         _deviceTester = deviceTester;
@@ -72,6 +74,21 @@ public sealed partial class SetupViewModel : ViewModelBase
     }
 
     public event EventHandler? Completed;
+
+    /// <summary>The person wants this computer to be a counter of the shop server instead (the connection window).</summary>
+    public event EventHandler? ConnectionRequested;
+
+    /// <summary>Network mode: the shop is set up on the server this computer is connected to.</summary>
+    public bool IsNetworkSetup => _deployment.IsNetwork;
+    public bool IsStandaloneSetup => !IsNetworkSetup;
+    public string ServerText => $"This computer is connected to the shop server at {_deployment.Settings.ServerAddress}. The shop is set up on the server, " +
+        "and every counter connected to it shares the same stock and accounts. After setup, this computer becomes Counter 1.";
+    public string WelcomeDataText => IsNetworkSetup
+        ? "The shop's data is kept on the shop server. This computer keeps no database of its own."
+        : "All data stays on this computer. The system works without internet.";
+
+    [RelayCommand]
+    private void OpenConnection() => ConnectionRequested?.Invoke(this, EventArgs.Empty);
 
     public string ApplicationName { get; }
     public string EngineText => $"{ProductInfo.EngineName} {ProductInfo.Version}";
@@ -521,7 +538,7 @@ public sealed partial class SetupViewModel : ViewModelBase
 
     /// <summary>A backup on the same drive as the database is lost together with it if the drive fails.</summary>
     public bool BackupOnDatabaseDrive =>
-        Path.IsPathFullyQualified(BackupFolder) &&
+        IsStandaloneSetup && Path.IsPathFullyQualified(BackupFolder) &&
         string.Equals(Path.GetPathRoot(BackupFolder), Path.GetPathRoot(_paths.DatabaseFile), StringComparison.OrdinalIgnoreCase);
 
     [RelayCommand]
@@ -674,7 +691,7 @@ public sealed partial class SetupViewModel : ViewModelBase
             : new HardwareSettings(SelectedReceiptPrinter.Value, SelectedLabelPrinter.Value, BarcodeScanner, CashDrawer && HasReceiptPrinter);
         var backup = new BackupSettings(BackupFolder.Trim(), AutomaticBackup ? BackupSchedule.Daily : BackupSchedule.Off,
             SelectedBackupTime.Value, SelectedRetention.Value);
-        return new SetupRequest(InstallationMode.Standalone, details, LogoData,
+        return new SetupRequest(IsNetworkSetup ? InstallationMode.NetworkServer : InstallationMode.Standalone, details, LogoData,
             new AdministratorAccount(OwnerName, AdminUsername, Password, ConfirmPassword),
             new OpeningSetup(WarehouseName, cash, bank), hardware, backup);
     }

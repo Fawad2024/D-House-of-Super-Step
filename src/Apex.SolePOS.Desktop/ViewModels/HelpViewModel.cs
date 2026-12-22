@@ -11,10 +11,10 @@ namespace Apex.SolePOS.Desktop.ViewModels;
 /// <summary>Help and Support: about the software, developer and support contact, keyboard shortcuts, troubleshooting.</summary>
 public sealed partial class HelpViewModel : PageViewModel
 {
-    private readonly BusinessProfileService _profileService;
+    private readonly IBusinessProfileService _profileService;
     private readonly AppPaths _paths;
 
-    public HelpViewModel(BrandingOptions branding, BusinessProfileService profileService, AppPaths paths)
+    public HelpViewModel(BrandingOptions branding, IBusinessProfileService profileService, AppPaths paths)
     {
         _profileService = profileService;
         _paths = paths;

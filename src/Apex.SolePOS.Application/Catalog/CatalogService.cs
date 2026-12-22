@@ -29,8 +29,24 @@ public sealed record CatalogLookups(
     public IReadOnlyList<NamedOption> TaxGroups { get; init; } = [];
 }
 
+/// <summary>The operations of <see cref="CatalogService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ICatalogService
+{
+    Task<CatalogLookups> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CategoryItem>> GetCategoriesAsync(CancellationToken cancellationToken = default);
+    Task<Guid> CreateCategoryAsync(string name, CancellationToken cancellationToken = default);
+    Task RenameCategoryAsync(Guid categoryId, string name, CancellationToken cancellationToken = default);
+    Task SetCategoryActiveAsync(Guid categoryId, bool active, CancellationToken cancellationToken = default);
+    Task SetCategoryAccessoryAsync(Guid categoryId, bool isAccessory, CancellationToken cancellationToken = default);
+    Task MoveCategoryAsync(Guid categoryId, int direction, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<BrandItem>> GetBrandsAsync(CancellationToken cancellationToken = default);
+    Task<Guid> CreateBrandAsync(string name, CancellationToken cancellationToken = default);
+    Task RenameBrandAsync(Guid brandId, string name, CancellationToken cancellationToken = default);
+    Task SetBrandActiveAsync(Guid brandId, bool active, CancellationToken cancellationToken = default);
+}
+
 /// <summary>Product categories and brands, and the names offered when adding products.</summary>
-public sealed class CatalogService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext)
+public sealed class CatalogService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext) : ICatalogService
 {
     public async Task<CatalogLookups> GetLookupsAsync(CancellationToken cancellationToken = default)
     {

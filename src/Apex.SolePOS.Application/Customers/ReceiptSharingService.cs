@@ -17,6 +17,14 @@ namespace Apex.SolePOS.Application.Customers;
 /// <param name="EmailReady">A mail account is set up in Settings.</param>
 public sealed record ReceiptShare(ReceiptData Receipt, string? Number, string? Email, bool CustomerAgreed, string Text, string FileName, bool EmailReady);
 
+/// <summary>The operations of <see cref="ReceiptSharingService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IReceiptSharingService
+{
+    Task<ReceiptShare> PrepareAsync(Guid saleId, CancellationToken cancellationToken = default);
+    Task<Uri> OpenWhatsAppAsync(Guid saleId, string? number, string? text, bool customerAsked, CancellationToken cancellationToken = default);
+    Task SendEmailAsync(Guid saleId, string? email, string? text, byte[] pdf, bool customerAsked, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Sharing a receipt with the customer who asked for it. WhatsApp only opens with the text (a person attaches the PDF
 /// and sends it); an e-mail goes out only when somebody presses the button, and "sent" means the mail server took it.
@@ -28,7 +36,7 @@ public sealed class ReceiptSharingService(
     IUserContext userContext,
     IEmailSender emailSender,
     ISecretProtector protector,
-    ILogger<ReceiptSharingService> logger)
+    ILogger<ReceiptSharingService> logger) : IReceiptSharingService
 {
     public const int MaxAttachmentBytes = 10 * 1024 * 1024;
 

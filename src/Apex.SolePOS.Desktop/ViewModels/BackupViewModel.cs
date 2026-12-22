@@ -46,9 +46,9 @@ public sealed record RestoreCheckRow(string Text, bool Passed)
 
 public sealed partial class BackupViewModel : PageViewModel
 {
-    private readonly BackupService _backupService;
-    private readonly RestoreService _restoreService;
-    private readonly SystemSettingsService _systemSettings;
+    private readonly IBackupService _backupService;
+    private readonly IRestoreService _restoreService;
+    private readonly ISystemSettingsService _systemSettings;
     private readonly WindowsBackupTask _windowsTask;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
@@ -60,9 +60,11 @@ public sealed partial class BackupViewModel : PageViewModel
     /// <summary>Opens the page and makes a backup straight away.</summary>
     public const string NowAction = "now";
 
-    public BackupViewModel(BackupService backupService, RestoreService restoreService, SystemSettingsService systemSettings, WindowsBackupTask windowsTask,
-        CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider, AppPaths paths, ShellNavigator navigator)
+    public BackupViewModel(IBackupService backupService, IRestoreService restoreService, ISystemSettingsService systemSettings, WindowsBackupTask windowsTask,
+        CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider, AppPaths paths, ShellNavigator navigator,
+        DesktopDeployment deployment)
     {
+        IsNetwork = deployment.IsNetwork;
         _navigator = navigator;
         _backupService = backupService;
         _restoreService = restoreService;
@@ -74,7 +76,7 @@ public sealed partial class BackupViewModel : PageViewModel
         _paths = paths;
         _backupFolder = paths.BackupsDirectory;
         CanEditSchedule = session.HasPermission(Permissions.SettingsManage);
-        CanRestore = session.HasPermission(Permissions.BackupRestore);
+        CanRestore = session.HasPermission(Permissions.BackupRestore) && !IsNetwork;
         _selectedSchedule = Schedules[1];
         _selectedWeekday = Weekdays[0];
         _selectedMonthDay = MonthDays[0];
@@ -97,6 +99,15 @@ public sealed partial class BackupViewModel : PageViewModel
 
     public bool CanEditSchedule { get; }
     public bool CanRestore { get; }
+
+    /// <summary>
+    /// Network mode: backups of the central database are made on the server, into folders on the server computer
+    /// (typed, not browsed from this computer); restoring is done on the server by its administrator.
+    /// </summary>
+    public bool IsNetwork { get; }
+    public bool IsLocal => !IsNetwork;
+    public bool CanEditWindowsTask => CanEditSchedule && IsLocal;
+    public string RestoreUnavailableText => IsNetwork ? Infrastructure.Network.NetworkRestoreService.Message : "Only the owner or an administrator can restore a backup.";
     public string DefaultFolder => _paths.BackupsDirectory;
     public string SupportText => $"WhatsApp {ProductInfo.DeveloperWhatsApp}";
     public string ConfirmationWord => RestoreService.ConfirmationWord;

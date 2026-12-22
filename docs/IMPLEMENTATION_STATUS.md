@@ -713,6 +713,45 @@ reason, approver, record, event ID). Migration `AuditDetails` (both providers).
   claim to be tamper-proof (SECURITY.md).
 - The API's HTTPS certificate is provided and renewed by the shop's IT; the program only refuses an unsafe setup.
 
+## Prompt 25 — Optional multi-counter deployment (phase 13, network) ✅
+
+Standalone stays the default and is unchanged: one PC, SQLite, no server, no internet. Network mode is chosen per
+computer and needs the shop server described in DEPLOYMENT.md.
+
+| Requirement | Status | Where |
+|---|---|---|
+| Standalone mode unchanged | ✅ | Default `network.json` absent → `AddSqlitePersistence`; all earlier tests run in this mode |
+| Central PostgreSQL, ASP.NET Core API as a Windows service | ✅ | `Apex.SolePOS.Api` (`UseWindowsService`, `/health`), `build/server/create-database.sql`, `Install-ApexServer.ps1`, `publish.ps1 -Server` |
+| All desktop clients communicate through the API | ✅ | 56 service contracts, `RemoteServiceProxy` → `POST /api/rpc/{contract}/{Method}.{n}` (`RemoteEndpoint`); a counter registers no database at all |
+| Central authentication, inventory, accounting | ✅ | The same services run on the server; sign-in tokens per session; one stock and one set of books |
+| No PostgreSQL administrator credentials distributed | ✅ | Least-privilege login `apex_api`; its password only in the server's protected `appsettings.Production.json`; counters hold none |
+| HTTPS and proper authentication | ✅ | https only (http refused except loopback), certificate fingerprint check and pinning, bearer tokens, permission checks in services, terminal keys |
+| Server connection configuration and connection test | ✅ | Server connection window (setup, sign-in, problem screen): address, *Test connection*, fingerprint |
+| Terminal registration, counter and branch assignment | ✅ | `TerminalService`, *Counters and Computers* page (register this computer, add/rename/switch counters, move/switch off computers); keys SHA-256 hashed (`Terminals.KeyHash`, migration `NetworkTerminals`) |
+| User session management | ✅ | Sessions per counter (Users page, existing); switching a computer off ends its sessions; session checks over the API |
+| Shared inventory, concurrent sale protection | ✅ | One central stock; idempotency keys and row versions; test: two counters selling the last pair at once → one sale |
+| Central backup | ✅ | `ServerBackupScheduler` runs the scheduled backups on the server with `pg_dump` (`Database:PgDumpPath`); *Back up now* from any counter runs there; restore only on the server |
+| Health monitoring | ✅ | `/health` (status, database, version, server time, up since); counters check every 30 s, status bar *Shop server connected / not reachable* |
+| No shared SQLite file on a network drive | ✅ | Documented; the server refuses SQLite on a network address (`NetworkSecurity`) |
+| Server unreachable: keep the draft, notify, no unsafe posting, retry, no second database | ✅ | `ServerUnavailableException` (with "may have been saved"); the bill stays on screen and in `Drafts/till-draft.json` with its idempotency key and is offered again after a restart; problem screen with *Try again*; no fallback database exists in network mode; PostgreSQL retries disabled |
+| Controlled SQLite-to-PostgreSQL migration tool | ✅ | `migrate-sqlite` command; `SqliteDataMigration`, `DatabaseTransfer`, `TransferValidation` |
+| Validate product counts, article numbers, inventory quantities, sale history, customer, supplier and accounting balances | ✅ | `TransferValidation` + row counts of every table; report file; exit code; audit entry only when all pass |
+| Preserve the original SQLite database | ✅ | Read-only backup-API copy, SHA-256 before and after, refused while in use |
+| Multi-branch prepared, no incomplete offline sync | ✅ documented | ARCHITECTURE.md and DEPLOYMENT.md: branch-local stock ownership, GUID v7, outbox/inbox, conflict resolution; nothing of it shipped |
+| Advanced deployment optional | ✅ | Nothing above is needed or visible on a standalone PC except the *Server connection* link and the *Counters and Computers* page |
+
+### Known limitations / follow-ups from Prompt 25
+
+- The server install script and certificate setup are written and checked for syntax but were not run on a real
+  server during development (no services, firewall rules or certificates were created on the development PC).
+- Real-PostgreSQL tests (schema rules and the full SQLite → PostgreSQL move) run only when `APEX_TEST_POSTGRES` is set;
+  the move is otherwise tested SQLite → SQLite through the same engine.
+- Restoring a server backup is a manual `pg_restore` on the server (RECOVERY.md); there is no restore button for it.
+- A counter works only while the server is reachable (no offline selling in network mode, by design).
+- Receipts and labels print on the counter's own Windows printers, but the chosen printer names are shop settings
+  shared by every counter: give the printers the same Windows name on each counter (per-counter device settings are a
+  possible follow-up).
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -731,7 +770,7 @@ reason, approver, record, event ID). Migration `AuditDetails` (both providers).
 | 10. Expenses & accounting | Chart of accounts, double-entry journal, vouchers, expenses, cash and bank books, reconciliation, closing, statements, profit | ✅ Prompts 11–13 |
 | 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; dashboards; PDF and Excel (ClosedXML) export | ✅ Dashboard in Prompt 17, reports centre in Prompt 18 |
 | 12. Backup, security and data protection | Backups (daily, weekly, monthly, on closing, extra copies, encryption, history), in-app restore with checks, recovery guide; audit history with before/after values, log redaction, network HTTPS guard | ✅ Prompts 23 and 24 (data import from Excel: product import/export in Prompt 06) |
-| 13. Licensing (optional) | Offline signed licence file, machine binding | ⬜ |
+| 13. Network and future expansion | Optional multi-counter deployment: shop server (API + PostgreSQL), counters through the API, terminal registration, central backup and health, SQLite → PostgreSQL move; multi-branch prepared | ✅ Prompt 25 |
+| 13a. Licensing (optional) | Offline signed licence file, machine binding | ⬜ |
 | 14. Release hardening | Installer build in CI, code signing, start-up performance, accessibility review | ⬜ |
-| 15. Local network mode | Desktop client over HTTP, HTTPS (API token authentication was done in Prompt 05; the PostgreSQL provider and migrations in Prompt 04) | ⬜ |
-| 16. Multi-branch | Controlled offline synchronisation | ⬜ |
+| 16. Multi-branch | Controlled offline synchronisation (design in ARCHITECTURE.md; not implemented) | ⬜ |

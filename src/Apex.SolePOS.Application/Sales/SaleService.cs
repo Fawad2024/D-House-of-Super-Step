@@ -24,6 +24,29 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Sales;
 
+/// <summary>The operations of <see cref="SaleService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ISaleService
+{
+    Task<TillInfo> GetTillAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PromotionRule>> GetOffersAsync(CancellationToken cancellationToken = default);
+    Task<TillCustomer?> GetCustomerAsync(Guid customerId, CancellationToken cancellationToken = default);
+    Task<TillCoupon> CheckCouponAsync(string? code, CancellationToken cancellationToken = default);
+    Task<TillLookup> LookupAsync(string? text, CancellationToken cancellationToken = default);
+    Task<TillArticle> GetArticleAsync(Guid productId, CancellationToken cancellationToken = default);
+    Task<SaleResult> CompleteAsync(CompleteSaleRequest request, CancellationToken cancellationToken = default);
+    Task<Guid> HoldAsync(HoldRequest request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<HeldBillItem>> GetHeldAsync(CancellationToken cancellationToken = default);
+    Task<ResumedBill> ResumeAsync(Guid heldSaleId, CancellationToken cancellationToken = default);
+    Task DiscardHeldAsync(Guid heldSaleId, ManagerApprovalRequest? approval, CancellationToken cancellationToken = default);
+    Task CancelDraftAsync(int pieces, decimal total, ManagerApprovalRequest? approval, CancellationToken cancellationToken = default);
+    Task<ReceiptData> GetReceiptAsync(Guid saleId, bool again, CancellationToken cancellationToken = default);
+    Task<Guid?> GetLastSaleIdAsync(CancellationToken cancellationToken = default);
+    Task<SaleHistory> GetSalesAsync(SaleQuery query, CancellationToken cancellationToken = default);
+    Task<SaleDetails> GetSaleAsync(Guid saleId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TillCustomer>> SearchCustomersAsync(string? text, CancellationToken cancellationToken = default);
+    Task<TillCustomer> AddCustomerAsync(NewCustomerRequest request, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// The point of sale. A sale is completed in one database transaction: the invoice with its items and payments, the
 /// stock taken out (at average cost, kept on each item as its historical cost), gift card and customer credit, and
@@ -37,7 +60,7 @@ public sealed class SaleService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<SaleService> logger)
+    ILogger<SaleService> logger) : ISaleService
 {
     public const int MaxLines = 200;
     public const int MaxPayments = 10;
@@ -909,7 +932,7 @@ public sealed class SaleService(
     /// <summary>The counter of this computer (if registered) and the stock location it sells from.</summary>
     internal static async Task<(Counter? Counter, Warehouse Warehouse)> TillAsync(IAppDbContext db, Branch branch, CancellationToken cancellationToken)
     {
-        var machine = Check.NormalizeKey(BranchContext.MachineName);
+        var machine = Workstation.TerminalMatch;
         var counterId = await db.Terminals.AsNoTracking().Where(t => t.NormalizedMachineName == machine && t.IsActive && t.BranchId == branch.Id)
             .Select(t => t.CounterId).FirstOrDefaultAsync(cancellationToken);
         var counter = counterId is { } id ? await db.Counters.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id && c.IsActive, cancellationToken) : null;
@@ -1343,9 +1366,12 @@ public sealed class SaleService(
     internal static async Task<decimal> CustomerBalanceAsync(IAppDbContext db, Guid customerId, CancellationToken cancellationToken) =>
         (await CustomerBalancesAsync(db, [customerId], cancellationToken)).GetValueOrDefault(customerId);
 
-    internal static async Task<Dictionary<Guid, decimal>> CustomerBalancesAsync(IAppDbContext db, IReadOnlyCollection<Guid> customerIds,
+    /// <summary>What each of these customers owes (see <see cref="CustomerBalanceAsync"/>); also used to check moved data.</summary>
+    public static async Task<Dictionary<Guid, decimal>> CustomerBalancesAsync(IAppDbContext db, IReadOnlyCollection<Guid> customerIds,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(customerIds);
         // Summed here: money is stored in minor units on SQLite.
         var credit = await db.SalePayments.AsNoTracking().Where(p => p.Kind == PaymentKind.CustomerAccount)
             .Join(db.Sales.Where(s => s.Status == DocumentStatus.Posted && s.CustomerId != null && customerIds.Contains(s.CustomerId.Value)),

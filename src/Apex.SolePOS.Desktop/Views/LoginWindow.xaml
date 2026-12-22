@@ -181,6 +181,11 @@
             </ScrollViewer>
 
             <StackPanel Grid.Row="1" Margin="48,0,48,18">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                    <TextBlock Text="{Binding DataLocationText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                    <Button Content="Server connection" Style="{StaticResource LinkButton}" Margin="12,0,0,0" Command="{Binding OpenConnectionCommand}"
+                            AutomationProperties.Name="Server connection settings" ToolTip="Work on its own, or as a counter of the shop server" />
+                </StackPanel>
                 <TextBlock Text="{Binding VersionText, StringFormat='Powered by {0}'}" Style="{StaticResource CaptionText}" />
                 <TextBlock Style="{StaticResource CaptionText}">
                     <Run Text="{Binding DeveloperText, Mode=OneWay}" /><LineBreak /><Run Text="{Binding SupportText, Mode=OneWay}" />

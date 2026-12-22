@@ -46,8 +46,8 @@ public sealed partial class ReportsViewModel : PageViewModel
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
     private static readonly ReportOption Everything = new(Guid.Empty, "All");
 
-    private readonly ReportCenterService _reports;
-    private readonly BusinessProfileService _business;
+    private readonly IReportCenterService _reports;
+    private readonly IBusinessProfileService _business;
     private readonly DialogService _dialogs;
     private readonly DateOnly _today;
     private readonly List<ReportEntry> _all;
@@ -56,7 +56,7 @@ public sealed partial class ReportsViewModel : PageViewModel
     private bool _loaded;
     private bool _quiet;
 
-    public ReportsViewModel(ReportCenterService reports, BusinessProfileService business, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
+    public ReportsViewModel(IReportCenterService reports, IBusinessProfileService business, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(timeZone);

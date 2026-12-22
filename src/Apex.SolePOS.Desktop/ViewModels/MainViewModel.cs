@@ -63,6 +63,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
         [ModuleKeys.Suppliers] = typeof(SuppliersViewModel),
         [ModuleKeys.Reports] = typeof(ReportsViewModel),
         [ModuleKeys.AuditLogs] = typeof(AuditLogViewModel),
+        [ModuleKeys.Counters] = typeof(CountersViewModel),
         [ModuleKeys.Backup] = typeof(BackupViewModel),
         [ModuleKeys.Settings] = typeof(SettingsViewModel),
         [ModuleKeys.Help] = typeof(HelpViewModel),
@@ -71,13 +72,13 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
 
     private readonly IServiceProvider _services;
     private readonly CurrentSession _session;
-    private readonly AuthenticationService _authenticationService;
-    private readonly UserPreferencesService _preferencesService;
-    private readonly BusinessProfileService _businessProfileService;
+    private readonly IAuthenticationService _authenticationService;
+    private readonly IUserPreferencesService _preferencesService;
+    private readonly IBusinessProfileService _businessProfileService;
     private readonly ThemeService _themes;
     private readonly DialogService _dialogs;
     private readonly ShellNavigator _navigator;
-    private readonly SystemSettingsService _settingsService;
+    private readonly ISystemSettingsService _settingsService;
     private readonly TimeProvider _clock;
     private readonly DispatcherTimer _securityTimer;
     private readonly Dictionary<string, PageViewModel> _pages = new(StringComparer.Ordinal);
@@ -90,10 +91,10 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
     private bool _syncingSelection;
     private bool _disposed;
 
-    public MainViewModel(IServiceProvider services, CurrentSession session, AuthenticationService authenticationService,
-        UserPreferencesService preferencesService, BusinessProfileService businessProfileService, ThemeService themes,
+    public MainViewModel(IServiceProvider services, CurrentSession session, IAuthenticationService authenticationService,
+        IUserPreferencesService preferencesService, IBusinessProfileService businessProfileService, ThemeService themes,
         DialogService dialogs, ShellNavigator navigator, StatusBarViewModel statusBar, BrandingOptions branding,
-        SystemSettingsService settingsService, TimeProvider clock, UiLanguage language)
+        ISystemSettingsService settingsService, TimeProvider clock, UiLanguage language)
     {
         _language = language;
         _services = services;

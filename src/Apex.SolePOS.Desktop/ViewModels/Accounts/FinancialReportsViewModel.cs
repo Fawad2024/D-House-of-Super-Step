@@ -33,15 +33,15 @@ public enum QuickPeriod
 /// </summary>
 public sealed partial class FinancialReportsViewModel : AccountsTabViewModel
 {
-    private readonly FinancialReportService _reports;
-    private readonly BusinessProfileService _business;
+    private readonly IFinancialReportService _reports;
+    private readonly IBusinessProfileService _business;
     private readonly DialogService _dialogs;
     private int _yearStart = BusinessProfile.DefaultFinancialYearStartMonth;
     private Guid? _wantedAccount;
     private bool _prepared;
     private bool _changing;
 
-    public FinancialReportsViewModel(FinancialReportService reports, BusinessProfileService business, CurrentSession session, DialogService dialogs, TimeProvider timeProvider,
+    public FinancialReportsViewModel(IFinancialReportService reports, IBusinessProfileService business, CurrentSession session, DialogService dialogs, TimeProvider timeProvider,
         DisplayTimeZone timeZone)
         : base(timeZone, timeProvider)
     {

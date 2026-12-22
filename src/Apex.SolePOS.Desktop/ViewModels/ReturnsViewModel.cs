@@ -101,23 +101,23 @@ public sealed record ReturnTotalRow(string Group, ReturnTotal Total)
 /// Returns and exchanges: find the original sale (invoice number or its receipt barcode, article, customer phone or
 /// name, date), choose the pieces brought back with their condition and reason, then either pay back (cash, transfer,
 /// wallet, card or customer credit) or exchange them for other sizes, colours or articles. The original invoice is never
-/// changed: every return is its own document. <see cref="ReturnService"/> checks the policy, quantities, refund limits
+/// changed: every return is its own document. <see cref="IReturnService"/> checks the policy, quantities, refund limits
 /// and permissions again when the return is completed.
 /// </summary>
 public sealed partial class ReturnsViewModel : PageViewModel
 {
     private readonly DialogService _dialogs;
-    private readonly ReturnService _returns;
-    private readonly SaleService _sales;
-    private readonly BusinessProfileService _business;
-    private readonly SystemSettingsService _settings;
+    private readonly IReturnService _returns;
+    private readonly ISaleService _sales;
+    private readonly IBusinessProfileService _business;
+    private readonly ISystemSettingsService _settings;
     private readonly ReceiptOutput _receipts;
     private readonly DisplayTimeZone _timeZone;
     private Guid _key = Guid.CreateVersion7();
     private Guid? _printedReturn;
     private ReceiptPrinting _printing = ReceiptPrinting.Ask;
 
-    public ReturnsViewModel(ReturnService returns, SaleService sales, BusinessProfileService business, SystemSettingsService settings, ReceiptOutput receipts,
+    public ReturnsViewModel(IReturnService returns, ISaleService sales, IBusinessProfileService business, ISystemSettingsService settings, ReceiptOutput receipts,
         DisplayTimeZone timeZone, TimeProvider timeProvider, DialogService dialogs)
     {
         _dialogs = dialogs;

@@ -28,13 +28,26 @@ internal static class FbrQueue
     }
 }
 
+/// <summary>The operations of <see cref="FbrService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IFbrService
+{
+    Task<FbrOverview> GetOverviewAsync(CancellationToken cancellationToken = default);
+    Task SaveAsync(FbrSettings settings, string? secret, CancellationToken cancellationToken = default);
+    Task<FbrTestResult> TestConnectionAsync(CancellationToken cancellationToken = default);
+    Task<int> SendDueAsync(CancellationToken cancellationToken = default);
+    Task SendAgainAsync(Guid submissionId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<FbrQueueItem>> GetQueueAsync(FbrSubmissionStatus? status, int take = 200, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<FbrAttemptItem>> GetAttemptsAsync(Guid submissionId, CancellationToken cancellationToken = default);
+    Task<FbrReconciliation> ReconcileAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// The optional FBR reporting module: setup with a checklist that must be complete before going live, the encrypted
 /// credential, the submission queue with retries, the error history and the reconciliation report. Local billing never
 /// depends on it: a sale is complete whether or not FBR has been reached. FBR invoice numbers come only from FBR.
 /// </summary>
 public sealed class FbrService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext, ISecretProtector protector,
-    IFbrInvoiceClient client, ILogger<FbrService> logger)
+    IFbrInvoiceClient client, ILogger<FbrService> logger) : IFbrService
 {
     /// <summary>How many documents one run of the queue sends.</summary>
     public const int BatchSize = 20;

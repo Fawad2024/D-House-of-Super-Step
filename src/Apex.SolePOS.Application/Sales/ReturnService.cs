@@ -22,6 +22,18 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Sales;
 
+/// <summary>The operations of <see cref="ReturnService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IReturnService
+{
+    Task<ReturnDesk> GetDeskAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ReturnSaleMatch>> FindSalesAsync(ReturnSearch search, CancellationToken cancellationToken = default);
+    Task<ReturnableSale> GetSaleAsync(Guid saleId, CancellationToken cancellationToken = default);
+    Task<ReturnResult> ReturnAsync(ReturnRequest request, CancellationToken cancellationToken = default);
+    Task<ReturnResult> ExchangeAsync(ExchangeRequest request, CancellationToken cancellationToken = default);
+    Task<ReturnReceiptData> GetReceiptAsync(Guid returnId, bool again, CancellationToken cancellationToken = default);
+    Task<ReturnReport> GetReturnsAsync(ReturnQuery query, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Returns, refunds and exchanges against posted sales. The original sale is never changed: a return is its own
 /// posted document (<c>SR-</c>) whose lines point to the sold lines, so what is left to return is always worked out
@@ -43,7 +55,7 @@ public sealed class ReturnService(
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
     SaleService saleService,
-    ILogger<ReturnService> logger)
+    ILogger<ReturnService> logger) : IReturnService
 {
     public const int MaxLines = SaleService.MaxLines;
     public const int MaxMatches = 50;

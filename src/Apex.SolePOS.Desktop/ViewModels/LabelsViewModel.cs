@@ -74,7 +74,7 @@ public sealed partial class LabelsViewModel : PageViewModel
     public const string VariantAction = "variant:";
     public const string ReceiptAction = "receipt:";
 
-    private readonly LabelService _labels;
+    private readonly ILabelService _labels;
     private readonly ReceiptOutput _output;
     private readonly ShellNavigator _navigator;
     private readonly DialogService _dialogs;
@@ -85,7 +85,7 @@ public sealed partial class LabelsViewModel : PageViewModel
     private string? _reference;
     private bool _loadingSetup;
 
-    public LabelsViewModel(LabelService labels, ReceiptOutput output, ShellNavigator navigator, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider time,
+    public LabelsViewModel(ILabelService labels, ReceiptOutput output, ShellNavigator navigator, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider time,
         CurrentSession session)
     {
         _labels = labels;

@@ -85,6 +85,14 @@ internal static class ExpenseFigures
     }
 }
 
+/// <summary>The operations of <see cref="ExpenseReportService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IExpenseReportService
+{
+    Task<ReportTable> RunAsync(ExpenseReportKind kind, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+    Task ExportAsync(ExpenseReportKind kind, DateOnly from, DateOnly to, Stream destination, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<(string Category, decimal Amount)>> GetCategoryTotalsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Expense reports, read from the recorded vouchers. Private categories are left out (with a note) for people who may
 /// not see them, so totals never give a salary away.
@@ -95,7 +103,7 @@ public sealed class ExpenseReportService(
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
     IReportExporter exporter,
-    ILogger<ExpenseReportService> logger)
+    ILogger<ExpenseReportService> logger) : IExpenseReportService
 {
     public const int MaxDays = 366;
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;

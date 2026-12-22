@@ -34,17 +34,17 @@ public sealed record AlertCard(DashboardAlert Alert, string Glyph, QuickAction? 
 /// new sale, shift, held bills, what they sold today and the stock. The services leave out what a person may not see.
 /// </summary>
 public sealed partial class DashboardViewModel(
-    DashboardService dashboard,
-    DashboardAnalysisService analysis,
-    BusinessProfileService businessProfile,
+    IDashboardService dashboard,
+    IDashboardAnalysisService analysis,
+    IBusinessProfileService businessProfile,
     CurrentSession session,
     DisplayTimeZone timeZone,
     TimeProvider timeProvider,
     ShellNavigator navigator,
-    ExpenseService expenses,
-    ShiftService shifts,
-    SaleService sales,
-    StockService stock) : PageViewModel
+    IExpenseService expenses,
+    IShiftService shifts,
+    ISaleService sales,
+    IStockService stock) : PageViewModel
 {
     private bool _showingBranches;
 

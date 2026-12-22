@@ -50,13 +50,13 @@ public sealed partial class PaymentAccountRow(PaymentMethodAccount method, IRead
 /// </summary>
 public sealed partial class BanksViewModel : AccountsTabViewModel
 {
-    private readonly BankService _banks;
+    private readonly IBankService _banks;
     private readonly DialogService _dialogs;
     private decimal _matchedBefore;
     private decimal _bookBalance;
     private bool _loading;
 
-    public BanksViewModel(BankService banks, CurrentSession session, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
+    public BanksViewModel(IBankService banks, CurrentSession session, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

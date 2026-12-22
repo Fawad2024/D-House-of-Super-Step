@@ -13,6 +13,25 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Employees;
 
+/// <summary>The operations of <see cref="EmployeeService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IEmployeeService
+{
+    Task<EmployeeDesk> GetDeskAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<EmployeeItem>> GetListAsync(string? search = null, bool includeLeft = false, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<NamedOption>> GetUserOptionsAsync(Guid? employeeId, CancellationToken cancellationToken = default);
+    Task<string> SuggestCodeAsync(CancellationToken cancellationToken = default);
+    Task<Guid> SaveAsync(EmployeeInput input, CancellationToken cancellationToken = default);
+    Task DeactivateAsync(Guid employeeId, DateOnly lastDay, CancellationToken cancellationToken = default);
+    Task ActivateAsync(Guid employeeId, CancellationToken cancellationToken = default);
+    Task<AttendanceSheet> GetSheetAsync(Guid branchId, DateOnly day, CancellationToken cancellationToken = default);
+    Task<int> SaveSheetAsync(Guid branchId, DateOnly day, IReadOnlyList<AttendanceInput> rows, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeaveItem>> GetLeavesAsync(Guid branchId, DateOnly from, CancellationToken cancellationToken = default);
+    Task AddLeaveAsync(Guid employeeId, DateOnly firstDay, DateOnly lastDay, LeaveKind kind, string? reason, CancellationToken cancellationToken = default);
+    Task CancelLeaveAsync(Guid leaveId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TargetRow>> GetTargetsAsync(DateOnly month, CancellationToken cancellationToken = default);
+    Task SetTargetAsync(Guid employeeId, DateOnly month, decimal amount, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Staff records, attendance, leave and sales targets. People see the staff of the branches they work in. Salaries and
 /// commission are given out, and accepted, only with "View salaries"; the activity log names the change but no amounts.
@@ -22,7 +41,7 @@ public sealed class EmployeeService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<EmployeeService> logger)
+    ILogger<EmployeeService> logger) : IEmployeeService
 {
     /// <summary>Attendance can be marked or corrected this many days back.</summary>
     public const int AttendanceDaysBack = 92;

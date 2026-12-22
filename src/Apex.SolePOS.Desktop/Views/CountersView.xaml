@@ -1,0 +1,108 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.CountersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:CountersViewModel}">
+    <Grid Margin="28,16,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <controls:MessageBanners />
+
+        <!-- Where the data is, and this computer -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource SubtleButton}" controls:Ui.Glyph="{x:Static controls:Icons.Refresh}"
+                        Command="{Binding RefreshCommand}" VerticalAlignment="Top" />
+                <StackPanel>
+                    <TextBlock Text="{Binding ThisComputerText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding ConnectionText}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Counters -->
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Counters" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+                    <WrapPanel>
+                        <Button Content="Use this computer for the counter" Style="{StaticResource PrimaryButton}" Margin="0,0,8,8"
+                                Command="{Binding RegisterThisComputerCommand}" AutomationProperties.Name="Use this computer for the selected counter" />
+                        <Button Content="Switch on or off" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8" Command="{Binding SwitchCounterCommand}"
+                                AutomationProperties.Name="Switch the selected counter on or off" />
+                    </WrapPanel>
+                    <Grid Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding RenameText, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Placeholder="Name of the selected counter"
+                                 AutomationProperties.Name="Name of the selected counter" />
+                        <Button Grid.Column="1" Content="Rename" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Command="{Binding RenameCounterCommand}" />
+                    </Grid>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding NewCounterName, UpdateSourceTrigger=PropertyChanged}" controls:Ui.Placeholder="New counter's name, e.g. Counter 2"
+                                 AutomationProperties.Name="New counter name" />
+                        <Button Grid.Column="1" Content="Add counter" Style="{StaticResource SecondaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Add}"
+                                Margin="8,0,0,0" Command="{Binding AddCounterCommand}" />
+                    </Grid>
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding Counters}" SelectedItem="{Binding SelectedCounter}" AutomationProperties.Name="Counters">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="70" />
+                        <DataGridTextColumn Header="Counter" Binding="{Binding Name}" Width="*" />
+                        <DataGridTextColumn Header="Computer" Binding="{Binding Computer}" Width="*" />
+                        <DataGridTextColumn Header="State" Binding="{Binding State}" Width="100" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+
+            <!-- Computers -->
+            <DockPanel Grid.Column="2">
+                <TextBlock DockPanel.Dock="Top" Text="Computers" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox ItemsSource="{Binding CounterChoices}" SelectedItem="{Binding CounterForComputer}"
+                                  AutomationProperties.Name="Counter for the selected computer" ToolTip="Leave empty to take the computer off its counter" />
+                        <Button Grid.Column="1" Content="Move to counter" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                                Command="{Binding AssignComputerCommand}" AutomationProperties.Name="Move the selected computer to the chosen counter" />
+                    </Grid>
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Content="Switch on or off" Style="{StaticResource SecondaryButton}" Command="{Binding SwitchComputerCommand}"
+                                AutomationProperties.Name="Switch the selected computer on or off" />
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="Switch off a computer that is lost, sold or replaced: it is signed out and can no longer work as a counter." />
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding Computers}" SelectedItem="{Binding SelectedComputer}" AutomationProperties.Name="Computers">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Computer" Binding="{Binding Name}" Width="*" />
+                        <DataGridTextColumn Header="Counter" Binding="{Binding Counter}" Width="*" />
+                        <DataGridTextColumn Header="Last seen" Binding="{Binding LastSeen}" Width="150" />
+                        <DataGridTextColumn Header="State" Binding="{Binding State}" Width="100" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</UserControl>

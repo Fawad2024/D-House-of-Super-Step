@@ -24,12 +24,15 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>Options for the PostgreSQL provider with this assembly's migrations.</summary>
+    /// <summary>
+    /// Options for the PostgreSQL provider with this assembly's migrations. No automatic retry: postings run in their
+    /// own transactions (which a retrying strategy refuses), and a posting must never be repeated blindly. A failed call
+    /// reaches the counter, which sends the same bill again with its posting key.
+    /// </summary>
     public static DbContextOptions<AppDbContext> CreateOptions(string connectionString) =>
         new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(connectionString, npgsql => npgsql
                 .MigrationsAssembly(typeof(DependencyInjection).Assembly.GetName().Name)
-                .EnableRetryOnFailure(maxRetryCount: 3)
                 .CommandTimeout(30))
             .Options;
 }

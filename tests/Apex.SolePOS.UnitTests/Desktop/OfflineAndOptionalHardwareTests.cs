@@ -4,11 +4,16 @@ namespace Apex.SolePOS.UnitTests.Desktop;
 
 /// <summary>
 /// The program runs on a plain Windows PC with no internet and no devices. These checks read the source: only the
-/// optional e-mail sender opens a network connection, and the device code is reached only through guarded calls.
+/// optional e-mail sender and the optional shop-server connection open a network connection (and a standalone PC never
+/// creates the latter), and the device code is reached only through guarded calls.
 /// </summary>
 public sealed partial class OfflineAndOptionalHardwareTests
 {
-    private static readonly string[] Allowed = [Path.Combine("Infrastructure", "Email", "SmtpEmailSender.cs")];
+    private static readonly string[] Allowed =
+    [
+        Path.Combine("Infrastructure", "Email", "SmtpEmailSender.cs"),
+        Path.Combine("Infrastructure", "Network", "ApiConnection.cs"), // only for a counter of a shop server
+    ];
 
     [GeneratedRegex(@"\b(HttpClient|WebClient|WebRequest|TcpClient|UdpClient|SmtpClient|Socket|Ping|Dns\.)\b")]
     private static partial Regex NetworkApi();
@@ -22,6 +27,21 @@ public sealed partial class OfflineAndOptionalHardwareTests
             .Select(f => Path.GetRelativePath(RepositoryFiles.Path("src"), f))
             .ToList();
         Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void A_standalone_pc_never_connects_to_a_server()
+    {
+        // The connection to the shop server is made in one place only, and only after a person chose the shop server
+        // on the Server connection window (network.json); otherwise the program uses its own SQLite database.
+        var creators = Sources().Where(f => File.ReadAllText(f).Contains("new ApiConnection(", StringComparison.Ordinal))
+            .Select(f => Path.GetFileName(f)).ToList();
+        Assert.Equal(["App.xaml.cs"], creators);
+        var app = File.ReadAllText(RepositoryFiles.Path("src", "Apex.SolePOS.Desktop", "App.xaml.cs"));
+        var choice = app.IndexOf("if (network.IsNetwork)", StringComparison.Ordinal);
+        Assert.True(choice > 0 && choice < app.IndexOf("new ApiConnection(", StringComparison.Ordinal), "The server connection must only be made in network mode.");
+        Assert.Contains("AddSqlitePersistence", app, StringComparison.Ordinal);
+        Assert.False(Apex.SolePOS.Infrastructure.Network.NetworkSettings.Standalone.IsNetwork);
     }
 
     [Fact]

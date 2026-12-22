@@ -30,12 +30,12 @@ public sealed record SessionRow(Guid Id, string Computer, string Started, string
 /// </summary>
 public sealed partial class UsersViewModel : PageViewModel
 {
-    private readonly UserManagementService _userService;
+    private readonly IUserManagementService _userService;
     private readonly DisplayTimeZone _timeZone;
     private readonly DialogService _dialogs;
     private readonly TimeProvider _clock;
 
-    public UsersViewModel(UserManagementService userService, RoleManagementService roleService, CurrentSession session,
+    public UsersViewModel(IUserManagementService userService, IRoleManagementService roleService, CurrentSession session,
         DisplayTimeZone timeZone, DialogService dialogs, TimeProvider clock)
     {
         _userService = userService;

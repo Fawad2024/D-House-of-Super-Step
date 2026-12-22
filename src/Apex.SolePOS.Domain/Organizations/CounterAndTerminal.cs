@@ -45,6 +45,7 @@ public sealed class Terminal : SoftDeletableEntity
 {
     public const int NameMaxLength = 50;
     public const int MachineNameMaxLength = 64;
+    public const int KeyHashLength = 64;
 
     private Terminal()
     {
@@ -72,9 +73,23 @@ public sealed class Terminal : SoftDeletableEntity
     public DateTime? LastSeenAtUtc { get; private set; }
     public bool IsActive { get; private set; }
 
+    /// <summary>SHA-256 (hex) of the secret key a computer proves itself with in network mode; null on a standalone PC.</summary>
+    public string? KeyHash { get; private set; }
+
     public void Touch(DateTime nowUtc) => LastSeenAtUtc = nowUtc;
 
     public void AssignCounter(Guid? counterId) => CounterId = Check.OptionalId(counterId);
+
+    /// <summary>Moves the computer to another branch (its counter must then be one of that branch's).</summary>
+    public void MoveTo(Guid branchId, Guid? counterId)
+    {
+        BranchId = Check.Id(branchId, "branch");
+        CounterId = Check.OptionalId(counterId);
+    }
+
+    /// <summary>A new key replaces the old one, so a computer that was replaced or lost cannot connect any more.</summary>
+    public void SetKeyHash(string? keyHash) =>
+        KeyHash = keyHash is null ? null : keyHash.Length == KeyHashLength ? keyHash : throw new DomainException("A terminal key hash has 64 characters.");
 
     public void SetActive(bool active) => IsActive = active;
 }

@@ -10,7 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace Apex.SolePOS.Desktop.ViewModels;
 
 /// <summary>The mail account in Settings. The saved password is never read back; an empty box keeps it.</summary>
-public sealed partial class EmailSettingsViewModel(EmailSettingsService mail, CurrentSession session, DialogService dialogs) : ViewModelBase
+public sealed partial class EmailSettingsViewModel(IEmailSettingsService mail, CurrentSession session, DialogService dialogs) : ViewModelBase
 {
     private EmailSettings _saved = EmailSettings.None;
 

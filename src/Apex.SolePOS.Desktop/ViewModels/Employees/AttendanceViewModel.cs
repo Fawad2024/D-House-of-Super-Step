@@ -62,13 +62,13 @@ public sealed record LeaveRow(LeaveItem Item, bool CanCancel)
 /// <summary>The Attendance tab: mark a day on one sheet, and record leave ahead or afterwards.</summary>
 public sealed partial class AttendanceViewModel : AccountsTabViewModel
 {
-    private readonly EmployeeService _employees;
+    private readonly IEmployeeService _employees;
     private readonly DialogService _dialogs;
     private bool _changing;
     private DateOnly _shownDay;
     private Guid _shownBranch;
 
-    public AttendanceViewModel(EmployeeService employees, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider)
+    public AttendanceViewModel(IEmployeeService employees, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider)
         : base(timeZone, timeProvider)
     {
         (_employees, _dialogs) = (employees, dialogs);

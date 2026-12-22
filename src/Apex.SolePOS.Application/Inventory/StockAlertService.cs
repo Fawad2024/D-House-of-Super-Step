@@ -52,8 +52,14 @@ public sealed record StockAlerts(IReadOnlyList<StockAlert> Items, StockAlertSett
     public int Count(StockAlertKind kind) => Items.Count(a => a.Kind == kind);
 }
 
+/// <summary>The operations of <see cref="StockAlertService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IStockAlertService
+{
+    Task<StockAlerts> GetAlertsAsync(Guid? warehouseId = null, StockAlertSettings? settings = null, CancellationToken cancellationToken = default);
+}
+
 /// <summary>Stock that needs attention: low, out of stock, slow-moving, dead, overstock, broken size runs and what to reorder.</summary>
-public sealed class StockAlertService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext)
+public sealed class StockAlertService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext) : IStockAlertService
 {
     public static string Describe(StockAlertKind kind) => kind switch
     {

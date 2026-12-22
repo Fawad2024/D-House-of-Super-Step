@@ -11,6 +11,35 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Catalog;
 
+/// <summary>The operations of <see cref="ProductService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IProductService
+{
+    bool CanSeeCost { get; }
+    Task<ProductPage> SearchAsync(ProductQuery query, CancellationToken cancellationToken = default);
+    Task<Guid?> FindExactAsync(string code, CancellationToken cancellationToken = default);
+    Task<ProductDetails> GetDetailsAsync(Guid productId, CancellationToken cancellationToken = default);
+    Task<Guid> CreateAsync(ProductInput input, VariantPlan? variants = null, IReadOnlyList<PhotoInput>? photos = null,
+            CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid productId, ProductInput input, CancellationToken cancellationToken = default);
+    Task SetActiveAsync(Guid productId, bool active, CancellationToken cancellationToken = default);
+    Task<Guid> DuplicateAsync(Guid sourceProductId, string newArticleNumber, string? newName = null, CancellationToken cancellationToken = default);
+    Task<VariantsAdded> AddVariantsAsync(Guid productId, VariantPlan plan, CancellationToken cancellationToken = default);
+    Task UpdateVariantAsync(Guid variantId, VariantUpdate update, CancellationToken cancellationToken = default);
+    Task<BulkPriceResult> BulkChangeRetailPricesAsync(IReadOnlyCollection<Guid> productIds, PriceChange change, string? reason,
+            CancellationToken cancellationToken = default);
+    Task<BulkPriceResult> BulkChangeCostsAsync(IReadOnlyCollection<Guid> productIds, PriceChange change, string? reason,
+            CancellationToken cancellationToken = default);
+    Task AddBarcodeAsync(Guid variantId, string barcode, CancellationToken cancellationToken = default);
+    Task<int> GenerateBarcodesAsync(Guid productId, CancellationToken cancellationToken = default);
+    Task RemoveBarcodeAsync(Guid barcodeId, CancellationToken cancellationToken = default);
+    Task AddPhotoAsync(Guid productId, PhotoInput photo, CancellationToken cancellationToken = default);
+    Task RemovePhotoAsync(Guid photoId, CancellationToken cancellationToken = default);
+    Task SetMainPhotoAsync(Guid photoId, CancellationToken cancellationToken = default);
+    Task<byte[]> GetPhotoAsync(Guid photoId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PriceHistoryItem>> GetPriceHistoryAsync(Guid productId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ProductExportRow>> GetExportRowsAsync(ProductQuery filter, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Footwear articles, identified by their article number. Staff never need the SKU or database id: they search and
 /// pick articles by article number (exact match first, then partial matches, then names), or scan a barcode.
@@ -20,7 +49,7 @@ public sealed class ProductService(
     IAppDbContextFactory dbFactory,
     TimeProvider timeProvider,
     IUserContext userContext,
-    ILogger<ProductService> logger)
+    ILogger<ProductService> logger) : IProductService
 {
     private const int SkuRetries = 3;
 

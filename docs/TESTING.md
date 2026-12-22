@@ -22,6 +22,43 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-22 (Prompt 25, optional multi-counter deployment)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **895 passed**, 0 failed, **2 skipped** (`PostgreSql_server_enforces_the_same_rules` and `A_shop_moves_to_a_real_postgresql_server`: no `APEX_TEST_POSTGRES` server configured) — 897 in all. In the full run one earlier setup test still expected the shop-server choice to be refused; it was rewritten for this version's rule (`A_standalone_pc_is_set_up_as_standalone_and_a_shop_server_only_from_a_connected_counter`) and its class re-run: 21/21 passed |
+| `dotnet list package --vulnerable --include-transitive` | No known vulnerable packages in any project |
+| Off-screen screenshots (light and dark) | Counters and Computers page, Server connection window (with a certificate to compare, and with "server cannot be reached"), sign-in window with its *Server connection* link |
+| Not run | The server install script (parsed only; no service, firewall rule or certificate was created on the development PC); a real PostgreSQL server |
+
+New tests:
+
+- `NetworkModeTests` (integration, in-memory API with the real services and a SQLite file; the desktop's own proxies
+  over the test server's handler): the desktop reaches every service through the API with the same rules (only the
+  sign-in screen's calls before sign-in; the first counter sets the shop up as a shop server and becomes Counter 1,
+  with only its key's hash on the server; permissions checked per person; server-only operations and restoring
+  unreachable); two counters share one stock and never sell the
+  same last pair twice (concurrent completion → one sale and one clear refusal), a retried bill with the same key is
+  posted once, a computer without its key is not treated as the counter, and sales carry the counter; the central
+  PostgreSQL connection never retries a posting by itself; reports and Excel files come from the central database
+  unchanged; `/health` reports the database.
+- `DataMigrationTests` (integration): a shop with sales, a credit sale, a supplier bill and stock is moved exactly
+  (rows per table, every check, times, row versions and audit details unchanged, one "Data moved" audit entry), the
+  original's SHA-256 is unchanged and the working copy removed; every protection trigger is back on the copy and
+  still refuses changes; a second move into a non-empty database is refused; a copy that differs is reported with the
+  difference; a database still in use or a missing file is refused; the `migrate-sqlite` command needs a source and a
+  PostgreSQL server; a move to a real PostgreSQL server runs when `APEX_TEST_POSTGRES` is set.
+- `NetworkClientTests` (unit): an unreachable server, a lost answer after a change was sent ("may or may not have been
+  saved"), the computer and key headers, server errors mapped back to the same exceptions, the sign-in token kept
+  and cleared, server address rules (https, no http to the network), the settings file with the key encrypted.
+- `RemoteContractTests` (unit): every contract method has one wire name and only supported types; the anonymous and
+  server-only lists name real methods; report cells and tuples keep their exact types; server errors carry no
+  internal details.
+- `SecurityAuditTests`: a server reachable from other computers refuses SQLite; the shop-server settings template is
+  safe and holds no password. `OfflineAndOptionalHardwareTests`: only the e-mail sender and the shop-server
+  connection use the network, and only network mode creates the connection.
+
 ## Results — 2026-12-22 (Prompt 24, security and audit history)
 
 | Step | Result |

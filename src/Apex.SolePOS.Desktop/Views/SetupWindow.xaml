@@ -120,7 +120,7 @@
                             </StackPanel>
                         </Border>
                         <TextBlock Style="{StaticResource CaptionText}" Margin="0,14,0,0" TextWrapping="Wrap"
-                                   Text="All data stays on this computer. The system works without internet." />
+                                   Text="{Binding WelcomeDataText}" />
                     </StackPanel>
 
                     <!-- 2. Installation mode -->
@@ -128,38 +128,36 @@
                         <TextBlock Text="{Binding StepCaption}" Style="{StaticResource CaptionText}" />
                         <TextBlock Text="How will this computer be used?" Style="{StaticResource StepTitle}" />
                         <TextBlock Text="Choose how this installation works." Style="{StaticResource StepIntro}" />
-                        <RadioButton Style="{StaticResource ChoiceCard}" GroupName="Mode" IsChecked="True" AutomationProperties.Name="Standalone PC"
-                                     controls:Ui.FocusOnLoad="{Binding IsModeStep}">
+                        <!-- Network mode: the shop is set up on the server this computer is connected to. -->
+                        <Border Style="{StaticResource InfoBanner}" Margin="0,0,0,12" Visibility="{Binding IsNetworkSetup, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel>
-                                <TextBlock Text="Standalone PC" FontWeight="SemiBold" FontSize="15" />
-                                <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                           Text="One computer runs the shop. The database is kept on this computer. Recommended for a single counter." />
+                                <TextBlock Text="Shop server" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="{Binding ServerText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                <Button Content="Change the server connection" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                        Command="{Binding OpenConnectionCommand}" />
                             </StackPanel>
-                        </RadioButton>
-                        <RadioButton Style="{StaticResource ChoiceCard}" GroupName="Mode" IsEnabled="False" AutomationProperties.Name="Network client, available in a later version">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Network client" FontWeight="SemiBold" FontSize="15" />
-                                    <Border Style="{StaticResource SoonBadge}" Margin="8,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="Soon" />
-                                    </Border>
+                        </Border>
+                        <StackPanel Visibility="{Binding IsStandaloneSetup, Converter={StaticResource BoolToVisibility}}">
+                            <RadioButton Style="{StaticResource ChoiceCard}" GroupName="Mode" IsChecked="True" AutomationProperties.Name="Standalone PC"
+                                         controls:Ui.FocusOnLoad="{Binding IsModeStep}">
+                                <StackPanel>
+                                    <TextBlock Text="Standalone PC" FontWeight="SemiBold" FontSize="15" />
+                                    <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Text="One computer runs the shop. The database is kept on this computer. Recommended for a single counter." />
                                 </StackPanel>
-                                <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                           Text="A second counter that uses the database of the shop's server computer. Available in a later version." />
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Style="{StaticResource ChoiceCard}" GroupName="Mode" IsEnabled="False" AutomationProperties.Name="Network server, available in a later version">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Network server" FontWeight="SemiBold" FontSize="15" />
-                                    <Border Style="{StaticResource SoonBadge}" Margin="8,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="Soon" />
-                                    </Border>
+                            </RadioButton>
+                            <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Counter of the shop server" FontWeight="SemiBold" FontSize="15" />
+                                    <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Text="For shops with several billing counters: this computer uses the database of the shop's server computer, through its secure connection." />
+                                    <Button Content="Connect to the shop server…" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                            Command="{Binding OpenConnectionCommand}" AutomationProperties.Name="Connect this computer to the shop server" />
                                 </StackPanel>
-                                <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                           Text="This computer keeps the database for several counters on the shop network. Available in a later version." />
-                            </StackPanel>
-                        </RadioButton>
+                            </Border>
+                            <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                       Text="The shop server itself (its database and connection service) is installed on the server computer; see the network deployment guide." />
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- 3. Business information -->
@@ -464,11 +462,13 @@
                         <HeaderedContentControl Style="{StaticResource FormField}" Header="Backup folder *">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="Browse…" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"
-                                        Command="{Binding BrowseBackupFolderCommand}" />
+                                        Command="{Binding BrowseBackupFolderCommand}" Visibility="{Binding IsStandaloneSetup, Converter={StaticResource BoolToVisibility}}" />
                                 <TextBox Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Backup folder"
                                          controls:Ui.FocusOnLoad="{Binding IsBackupStep}" />
                             </DockPanel>
                         </HeaderedContentControl>
+                        <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,-4,0,12" Visibility="{Binding IsNetworkSetup, Converter={StaticResource BoolToVisibility}}"
+                                   Text="This folder is on the server computer: the server makes the backups of the shop's central database." />
                         <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,14" Visibility="{Binding BackupOnDatabaseDrive, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock TextWrapping="Wrap"
                                        Text="This folder is on the same drive as the shop's data. If that drive fails, the backups are lost too. Choose a USB drive or another drive when you can." />

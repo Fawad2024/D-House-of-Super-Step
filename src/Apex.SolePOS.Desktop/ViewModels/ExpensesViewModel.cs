@@ -54,7 +54,7 @@ public sealed record ExpenseFact(string Label, string Value);
 /// <summary>
 /// The Expenses page. On the first tab the form is always ready: amount, what for, how paid, Save. The list shows what
 /// was entered; choosing a line opens the voucher to print, pay, approve or reverse it. The other tabs hold the reports,
-/// the monthly budget, the owner's money (which is never an expense) and the set-up. <see cref="ExpenseService"/> checks
+/// the monthly budget, the owner's money (which is never an expense) and the set-up. <see cref="IExpenseService"/> checks
 /// every rule and permission again.
 /// </summary>
 public sealed partial class ExpensesViewModel : PageViewModel
@@ -65,9 +65,9 @@ public sealed partial class ExpensesViewModel : PageViewModel
     /// <summary>Opens the page on the owner's capital and drawings.</summary>
     public const string OwnerMoneyAction = "owner-money";
 
-    private readonly ExpenseService _expenses;
-    private readonly ExpenseSetupService _setup;
-    private readonly BusinessProfileService _business;
+    private readonly IExpenseService _expenses;
+    private readonly IExpenseSetupService _setup;
+    private readonly IBusinessProfileService _business;
     private readonly PurchaseDocuments _documents;
     private readonly CurrentSession _session;
     private readonly DialogService _dialogs;
@@ -76,7 +76,7 @@ public sealed partial class ExpensesViewModel : PageViewModel
     private readonly TimeProvider _timeProvider;
     private bool _loadingList;
 
-    public ExpensesViewModel(ExpenseService expenses, ExpenseSetupService setup, BusinessProfileService business, PurchaseDocuments documents, CurrentSession session,
+    public ExpensesViewModel(IExpenseService expenses, IExpenseSetupService setup, IBusinessProfileService business, PurchaseDocuments documents, CurrentSession session,
         DialogService dialogs, ShellNavigator navigator, DisplayTimeZone timeZone, TimeProvider timeProvider, ExpenseReportsViewModel reports, ExpenseBudgetViewModel budget,
         OwnerMoneyViewModel ownerMoney, ExpenseSetupViewModel setupTab)
     {

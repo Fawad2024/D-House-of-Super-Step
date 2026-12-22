@@ -22,6 +22,7 @@ namespace Apex.SolePOS.IntegrationTests;
 /// same application services as the desktop, and sessions that end when access changes or when idle.
 /// All API tests are in this one class so they run one after another (the data folder is set per test).
 /// </summary>
+[Collection(ApiCollection.Name)]
 public sealed class ApiAuthorizationTests
 {
     private const string StaffPassword = "Staff12345";

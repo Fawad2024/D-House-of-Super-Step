@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using Apex.SolePOS.Application.Common;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Desktop.ViewModels;
@@ -15,33 +16,101 @@ namespace Apex.SolePOS.Desktop.Services;
 /// Closing any window with the title-bar button exits the application (after asking about unsaved changes).
 /// The sign-in and setup windows always use the light theme; the main window uses the signed-in user's theme.
 /// </summary>
-public sealed class ShellCoordinator(IServiceProvider services, SetupService setupService, ThemeService themes, DialogService dialogs,
-    CurrentSession session, AutomaticBackupScheduler backupScheduler)
+public sealed class ShellCoordinator(IServiceProvider services, ISetupService setupService, ThemeService themes, DialogService dialogs,
+    CurrentSession session, AutomaticBackupScheduler backupScheduler, DesktopDeployment deployment)
 {
     private Window? _current;
     private bool _switching;
     private bool _exiting;
+    private bool _registerAfterSignIn;
 
     public async Task StartAsync()
     {
-        if (await setupService.IsSetupRequiredAsync())
+        // Network mode: nothing works without the server, and nothing is ever saved anywhere else instead.
+        if (deployment.Connection is { } connection && await connection.CheckHealthAsync() is { Healthy: false } health)
         {
-            ShowSetup();
+            ShowConnection(health.Message, back: null);
+            return;
         }
-        else
+
+        try
         {
-            await ShowLoginAsync();
+            if (await setupService.IsSetupRequiredAsync())
+            {
+                ShowSetup();
+            }
+            else
+            {
+                await ShowLoginAsync();
+            }
+        }
+        catch (ServerUnavailableException ex)
+        {
+            ShowConnection(ex.Message, back: null);
+            return;
         }
 
         // Automatic backups run whenever the application is open (they do nothing until an administrator sets them up).
-        backupScheduler.Start();
+        // In network mode the server makes the backups of the central database.
+        if (!deployment.IsNetwork)
+        {
+            backupScheduler.Start();
+        }
+    }
+
+    /// <summary>
+    /// The server connection window: from the sign-in or setup window (<paramref name="back"/> returns there), or at
+    /// start-up when the server cannot be reached (<paramref name="problem"/>; "Try again" continues when it answers).
+    /// Saving a new connection restarts the program with it.
+    /// </summary>
+    private void ShowConnection(string? problem, Func<Task>? back)
+    {
+        themes.Apply(UiTheme.Light);
+        var vm = services.GetRequiredService<ConnectionViewModel>();
+        if (problem is not null)
+        {
+            vm.ShowProblem(problem);
+        }
+
+        var window = new ConnectionWindow { DataContext = vm };
+        vm.RetryRequested += async (_, _) =>
+        {
+            if (deployment.Connection is { } connection && await connection.CheckHealthAsync() is { Healthy: false } again)
+            {
+                vm.ShowProblem(again.Message);
+                return;
+            }
+
+            await StartAsync();
+        };
+        if (back is not null)
+        {
+            vm.BackRequested += async (_, _) => await back();
+        }
+
+        vm.Saved += (_, _) =>
+        {
+            _exiting = true;
+            App.Restart();
+        };
+        Show(window);
     }
 
     private void ShowSetup()
     {
         var vm = services.GetRequiredService<SetupViewModel>();
         var window = new SetupWindow { DataContext = vm };
-        vm.Completed += async (_, _) => await ShowLoginAsync();
+        vm.Completed += async (_, _) =>
+        {
+            // A computer that set the shop up on the server becomes its first counter at the owner's first sign-in.
+            _registerAfterSignIn = deployment.IsNetwork;
+            await ShowLoginAsync();
+        };
+        vm.ConnectionRequested += (_, _) => ShowConnection(null, () =>
+        {
+            ShowSetup();
+            return Task.CompletedTask;
+        });
         window.Closing += (_, e) =>
         {
             if (_switching || !vm.HasUnsavedChanges)
@@ -70,6 +139,7 @@ public sealed class ShellCoordinator(IServiceProvider services, SetupService set
         var vm = services.GetRequiredService<LoginViewModel>();
         var window = new LoginWindow { DataContext = vm };
         vm.LoggedIn += async (_, _) => await ShowMainAsync();
+        vm.ConnectionRequested += (_, _) => ShowConnection(null, () => ShowLoginAsync());
         Show(window);
         await vm.LoadAsync();
         if (signedOutReason is not null)
@@ -87,6 +157,31 @@ public sealed class ShellCoordinator(IServiceProvider services, SetupService set
         window.Closing += (_, e) => OnMainWindowClosing(window, vm, e);
         Show(window);
         await vm.InitializeAsync();
+        if (_registerAfterSignIn)
+        {
+            _registerAfterSignIn = false;
+            await RegisterFirstCounterAsync();
+        }
+    }
+
+    /// <summary>Network mode, right after setup: this computer becomes Counter 1 (with its own key from the server).</summary>
+    private async Task RegisterFirstCounterAsync()
+    {
+        try
+        {
+            var terminals = services.GetRequiredService<Application.Network.ITerminalService>();
+            var overview = await terminals.GetOverviewAsync();
+            if (overview.ThisComputerCounter is null && overview.Counters.FirstOrDefault(c => c.IsActive && c.Computer is null) is { } counter)
+            {
+                var registration = await terminals.RegisterThisComputerAsync(counter.Id);
+                dialogs.ShowSuccess($"This computer is now {registration.Counter}. Other counters are added on the Counters and Computers page.", "Counter registered");
+            }
+        }
+        catch (Exception ex) when (ex is AppValidationException or PermissionDeniedException or ServerUnavailableException)
+        {
+            Log.Warning(ex, "This computer could not be registered as the first counter");
+            dialogs.ShowError($"{ex.Message} Register this computer on the Counters and Computers page.", "Counter not registered");
+        }
     }
 
     private async void OnMainWindowClosing(Window window, MainViewModel vm, CancelEventArgs e)
@@ -113,7 +208,8 @@ public sealed class ShellCoordinator(IServiceProvider services, SetupService set
             string? backupProblem;
             try
             {
-                backupProblem = await backupScheduler.RunClosingBackupAsync();
+                // Network mode: the server backs up the central database; this computer has no data of its own.
+                backupProblem = deployment.IsNetwork ? null : await backupScheduler.RunClosingBackupAsync();
             }
             finally
             {

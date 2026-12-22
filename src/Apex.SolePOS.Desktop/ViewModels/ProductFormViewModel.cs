@@ -54,11 +54,11 @@ public sealed record PhotoDraft(PhotoInput Photo, ImageSource? Preview);
 /// </summary>
 public sealed partial class ProductFormViewModel : ViewModelBase
 {
-    private readonly ProductService _products;
+    private readonly IProductService _products;
     private readonly DialogService _dialogs;
     private string _savedSnapshot = string.Empty;
 
-    public ProductFormViewModel(ProductService products, DialogService dialogs, bool canSeeCost)
+    public ProductFormViewModel(IProductService products, DialogService dialogs, bool canSeeCost)
     {
         _products = products;
         _dialogs = dialogs;

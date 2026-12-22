@@ -58,10 +58,10 @@ public sealed partial class CustomersViewModel : PageViewModel
     public const int GiftCardsTab = 3;
     public const int ReportsTab = 4;
 
-    private readonly CustomerService _customers;
-    private readonly CustomerAccountService _accounts;
-    private readonly LoyaltyService _loyalty;
-    private readonly BusinessProfileService _business;
+    private readonly ICustomerService _customers;
+    private readonly ICustomerAccountService _accounts;
+    private readonly ILoyaltyService _loyalty;
+    private readonly IBusinessProfileService _business;
     private readonly PurchaseDocuments _documents;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
@@ -69,7 +69,7 @@ public sealed partial class CustomersViewModel : PageViewModel
     private Guid _adjustKey = Guid.CreateVersion7();
     private bool _loading;
 
-    public CustomersViewModel(CustomerService customers, CustomerAccountService accounts, LoyaltyService loyalty, BusinessProfileService business, PurchaseDocuments documents,
+    public CustomersViewModel(ICustomerService customers, ICustomerAccountService accounts, ILoyaltyService loyalty, IBusinessProfileService business, PurchaseDocuments documents,
         DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider, CurrentSession session, CustomerAccountsViewModel payments, LoyaltyViewModel rules,
         GiftCardsViewModel giftCards, CustomerReportsViewModel reports)
     {

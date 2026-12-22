@@ -8,11 +8,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Apex.SolePOS.Application.Sales;
 
+/// <summary>The operations of <see cref="CashReportService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ICashReportService
+{
+    Task<CashReport> GetReportAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Cash reports for a period: the shifts, the daily cash collection, the takings by way of paying, cashier performance
 /// and cash differences. Everything is read from the posted sales, returns, cash movements and counts; nothing is stored.
 /// </summary>
-public sealed class CashReportService(IAppDbContextFactory dbFactory, IUserContext userContext)
+public sealed class CashReportService(IAppDbContextFactory dbFactory, IUserContext userContext) : ICashReportService
 {
     public const int MaxDays = 366;
 

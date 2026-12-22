@@ -18,7 +18,7 @@ public sealed record StaffRow(EmployeeItem Item)
 public sealed record DetailLine(string Name, string Value);
 
 /// <summary>The Employees tab: the list of staff, one person's details, and the form to register or change them.</summary>
-public sealed partial class StaffViewModel(EmployeeService employees, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider) : AccountsTabViewModel(timeZone, timeProvider)
+public sealed partial class StaffViewModel(IEmployeeService employees, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider) : AccountsTabViewModel(timeZone, timeProvider)
 {
     private static readonly Option<Guid?> NoRule = new(null, "No commission");
     private static readonly Option<Guid?> NoUser = new(null, "Does not sign in");

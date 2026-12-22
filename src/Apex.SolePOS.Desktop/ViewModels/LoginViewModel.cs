@@ -26,14 +26,15 @@ public enum LoginMode
 /// </summary>
 public sealed partial class LoginViewModel : ViewModelBase
 {
-    private readonly AuthenticationService _authenticationService;
-    private readonly BusinessProfileService _businessProfileService;
+    private readonly IAuthenticationService _authenticationService;
+    private readonly IBusinessProfileService _businessProfileService;
     private readonly LoginPreferencesStore _loginPreferences;
     private readonly CurrentSession _session;
 
-    public LoginViewModel(AuthenticationService authenticationService, BusinessProfileService businessProfileService,
-        LoginPreferencesStore loginPreferences, CurrentSession session, BrandingOptions branding)
+    public LoginViewModel(IAuthenticationService authenticationService, IBusinessProfileService businessProfileService,
+        LoginPreferencesStore loginPreferences, CurrentSession session, BrandingOptions branding, DesktopDeployment deployment)
     {
+        DataLocationText = $"Data: {deployment.DataLocationText}";
         _authenticationService = authenticationService;
         _businessProfileService = businessProfileService;
         _loginPreferences = loginPreferences;
@@ -44,6 +45,14 @@ public sealed partial class LoginViewModel : ViewModelBase
     }
 
     public event EventHandler? LoggedIn;
+
+    /// <summary>The person wants to change how this computer connects (on its own, or to the shop server).</summary>
+    public event EventHandler? ConnectionRequested;
+
+    public string DataLocationText { get; }
+
+    [RelayCommand]
+    private void OpenConnection() => ConnectionRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Asks the window to put keyboard focus on the named field ("UsernameBox", "PasswordInput", …).</summary>
     public event EventHandler<string>? FocusRequested;

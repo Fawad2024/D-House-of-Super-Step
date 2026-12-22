@@ -10,7 +10,7 @@ namespace Apex.SolePOS.Desktop.ViewModels;
 /// The signed-in user's own sign-in details: password, an optional 6-digit PIN (when an administrator turned PIN sign-in
 /// on, and never for administrators) and, for administrators, a new owner recovery key.
 /// </summary>
-public sealed partial class ChangePasswordViewModel(AuthenticationService authenticationService, SystemSettingsService systemSettings,
+public sealed partial class ChangePasswordViewModel(IAuthenticationService authenticationService, ISystemSettingsService systemSettings,
     CurrentSession session) : PageViewModel
 {
     public event EventHandler? PasswordChanged;

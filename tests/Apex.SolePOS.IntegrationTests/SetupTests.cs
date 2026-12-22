@@ -279,11 +279,18 @@ public sealed class SetupTests
     }
 
     [Fact]
-    public void The_wizard_offers_only_standalone_mode_in_this_version()
+    public async Task A_standalone_pc_is_set_up_as_standalone_and_a_shop_server_only_from_a_connected_counter()
     {
+        // "Network client" is not a kind of shop; standalone and shop server are.
         Assert.Throws<AppValidationException>(() => SetupService.Validate(RequestWithMode(InstallationMode.NetworkClient)));
-        Assert.Throws<AppValidationException>(() => SetupService.Validate(RequestWithMode(InstallationMode.NetworkServer)));
+        SetupService.Validate(RequestWithMode(InstallationMode.NetworkServer));
         SetupService.Validate(RequestWithMode(InstallationMode.Standalone));
+
+        // On a standalone PC (not connected to a server) the shop cannot be set up as a shop server, and nothing is saved.
+        await using var host = await TestHost.CreateAsync();
+        var refused = await Assert.ThrowsAsync<AppValidationException>(() => host.CompleteSetupAsync(host.SetupRequest() with { Mode = InstallationMode.NetworkServer }));
+        Assert.Contains("connected to the server", refused.Message, StringComparison.Ordinal);
+        Assert.True(await host.Get<SetupService>().IsSetupRequiredAsync());
     }
 
     /// <summary>A valid request that needs no database (for <see cref="SetupService.Validate"/>).</summary>

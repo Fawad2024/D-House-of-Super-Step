@@ -14,12 +14,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Apex.SolePOS.Application.Dashboard;
 
+/// <summary>The operations of <see cref="DashboardAnalysisService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IDashboardAnalysisService
+{
+    (DateOnly From, DateOnly To) Range(DashboardPeriod period, DateOnly? from = null, DateOnly? to = null);
+    Task<DashboardAnalysis> GetAsync(DashboardFilter filter, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// The dashboard's charts and article analysis. Profit comes from the posted journal entries, as in the accounts. Sales
 /// by article, size, colour and so on are added up by the database: one row for each size and colour sold comes back,
 /// never the single sales. Sales are after discounts and returns and without sales tax everywhere.
 /// </summary>
-public sealed class DashboardAnalysisService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, DisplayTimeZone displayTimeZone, IUserContext userContext)
+public sealed class DashboardAnalysisService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, DisplayTimeZone displayTimeZone, IUserContext userContext) : IDashboardAnalysisService
 {
     /// <summary>Bars in a ranking; the rest is added up as "Others" where shares matter.</summary>
     public const int RankingSize = 8;

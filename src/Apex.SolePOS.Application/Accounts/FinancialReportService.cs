@@ -68,6 +68,15 @@ public sealed record FinancialReportInfo(FinancialReportKind Kind, string Name, 
     public override string ToString() => Name;
 }
 
+/// <summary>The operations of <see cref="FinancialReportService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IFinancialReportService
+{
+    Task<IReadOnlyList<AccountOption>> GetLedgerAccountsAsync(CancellationToken cancellationToken = default);
+    Task<ReportTable> RunAsync(FinancialReportKind kind, DateOnly from, DateOnly to, Guid? accountId = null, CancellationToken cancellationToken = default);
+    Task ExportAsync(FinancialReportKind kind, DateOnly from, DateOnly to, Guid? accountId, Stream destination, CancellationToken cancellationToken = default);
+    Task<ProfitFigures> GetProfitAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// The statements, profit reports and books. Every figure is read from the posted journal entries; product profit is
 /// read from the sale lines and the cost each piece had when it was sold.
@@ -78,7 +87,7 @@ public sealed class FinancialReportService(
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
     IReportExporter exporter,
-    ILogger<FinancialReportService> logger)
+    ILogger<FinancialReportService> logger) : IFinancialReportService
 {
     public const int MaxDays = 366;
     public const int MaxLines = 5_000;

@@ -33,6 +33,13 @@ public sealed record EmployeeReportInfo(EmployeeReportKind Kind, string Name, st
     public override string ToString() => Name;
 }
 
+/// <summary>The operations of <see cref="EmployeeReportService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IEmployeeReportService
+{
+    Task<ReportTable> RunAsync(EmployeeReportKind kind, DateOnly from, DateOnly to, Guid? employeeId = null, CancellationToken cancellationToken = default);
+    Task ExportAsync(EmployeeReportKind kind, DateOnly from, DateOnly to, Guid? employeeId, Stream destination, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Reports about the staff of the branches a person works in. Sales are without sales tax and count for the salesperson
 /// chosen on the bill; returned items are taken off on the day they came back.
@@ -43,7 +50,7 @@ public sealed class EmployeeReportService(
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
     IReportExporter exporter,
-    ILogger<EmployeeReportService> logger)
+    ILogger<EmployeeReportService> logger) : IEmployeeReportService
 {
     /// <summary>The longest period of a report by month.</summary>
     private const int MaxMonths = 36;

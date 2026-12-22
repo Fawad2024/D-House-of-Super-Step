@@ -129,6 +129,18 @@ public sealed record StockMovementItem(DateTime OccurredAtUtc, string Movement, 
     public decimal? Value { get; init; }
 }
 
+/// <summary>The operations of <see cref="StockService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IStockService
+{
+    Task<IReadOnlyList<WarehouseOption>> GetWarehousesAsync(CancellationToken cancellationToken = default);
+    Task<StockMatrix> GetMatrixAsync(Guid productId, Guid? warehouseId = null, CancellationToken cancellationToken = default);
+    Task<ArticleStock> GetArticleStockAsync(Guid productId, Guid? warehouseId = null, CancellationToken cancellationToken = default);
+    Task<StockPage> SearchStockAsync(StockQuery query, CancellationToken cancellationToken = default);
+    Task<OpeningStockResult> PostOpeningStockAsync(OpeningStockRequest request, ManagerApprovalRequest? approval = null,
+            CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<StockMovementItem>> GetMovementsAsync(Guid productId, int take = 500, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Stock of articles by size and colour, the stock list, and opening stock. Stock is never typed over: every change
 /// is a posted document with ledger rows (<c>InventoryTransactions</c>), updated balances and a journal entry, in one
@@ -140,7 +152,7 @@ public sealed class StockService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<StockService> logger)
+    ILogger<StockService> logger) : IStockService
 {
     public const int MaxPairsPerLine = 100_000;
 

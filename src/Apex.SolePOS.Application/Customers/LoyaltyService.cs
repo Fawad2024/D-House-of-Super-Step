@@ -16,13 +16,25 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Customers;
 
+/// <summary>The operations of <see cref="LoyaltyService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ILoyaltyService
+{
+    Task<LoyaltyOverview> GetOverviewAsync(CancellationToken cancellationToken = default);
+    Task SaveSettingsAsync(LoyaltySettings settings, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MembershipLevelItem>> GetLevelsAsync(CancellationToken cancellationToken = default);
+    Task SaveLevelAsync(SaveLevelRequest request, CancellationToken cancellationToken = default);
+    Task<int> AdjustAsync(Guid customerId, int points, string? reason, Guid idempotencyKey, CancellationToken cancellationToken = default);
+    Task<(int Customers, int Points)> ExpireDueAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PointsHistoryRow>> GetHistoryAsync(Guid customerId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>The loyalty programme: its rules, the membership levels, corrections by hand, expiry and the history of points.</summary>
 public sealed class LoyaltyService(
     IAppDbContextFactory dbFactory,
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<LoyaltyService> logger)
+    ILogger<LoyaltyService> logger) : ILoyaltyService
 {
     private const string Busy = "Someone else saved at the same moment. Nothing was recorded; please try again.";
 

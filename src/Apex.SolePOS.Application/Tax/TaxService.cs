@@ -41,12 +41,25 @@ public sealed record TaxOverview(TaxRegistrationStatus Status, string? Ntn, stri
 /// <summary>A new tax group or a change to one. <paramref name="RatePercent"/> is only used when a group is created.</summary>
 public sealed record TaxGroupInput(string Name, decimal RatePercent, bool PricesIncludeTax, bool IsExempt, bool IsActive = true);
 
+/// <summary>The operations of <see cref="TaxService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ITaxService
+{
+    Task<TaxOverview> GetOverviewAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Catalog.NamedOption>> GetGroupChoicesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Catalog.NamedOption>> GetCategoryChoicesAsync(CancellationToken cancellationToken = default);
+    Task SaveSettingsAsync(TaxSettings settings, CancellationToken cancellationToken = default);
+    Task<Guid> AddGroupAsync(TaxGroupInput input, CancellationToken cancellationToken = default);
+    Task ChangeGroupAsync(Guid id, TaxGroupInput input, CancellationToken cancellationToken = default);
+    Task AddRateAsync(Guid groupId, decimal ratePercent, DateOnly effectiveFrom, CancellationToken cancellationToken = default);
+    Task<int> AssignCategoryAsync(Guid categoryId, Guid? groupId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Sales tax setup: tax groups (each article belongs to one or none), their rates by date, and the shop's rules
 /// (rounding, discounts). There is no built-in rate; the till charges sales tax only when the business is registered for
 /// sales tax. Past sales keep the tax they were made with: a change applies from its day on.
 /// </summary>
-public sealed class TaxService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext, DisplayTimeZone timeZone)
+public sealed class TaxService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext, DisplayTimeZone timeZone) : ITaxService
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 

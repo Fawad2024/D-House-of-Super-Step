@@ -15,12 +15,12 @@ namespace Apex.SolePOS.Desktop.ViewModels;
 public sealed partial class EmployeeReportsViewModel : AccountsTabViewModel
 {
     private static readonly Option<Guid?> Everyone = new(null, "Everyone");
-    private readonly EmployeeReportService _reports;
-    private readonly EmployeeService _employees;
+    private readonly IEmployeeReportService _reports;
+    private readonly IEmployeeService _employees;
     private readonly DialogService _dialogs;
     private bool _changing;
 
-    public EmployeeReportsViewModel(EmployeeReportService reports, EmployeeService employees, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
+    public EmployeeReportsViewModel(IEmployeeReportService reports, IEmployeeService employees, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

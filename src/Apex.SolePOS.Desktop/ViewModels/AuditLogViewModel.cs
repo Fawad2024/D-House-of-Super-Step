@@ -25,7 +25,7 @@ public sealed record ActivityOption(string? Code, string Name)
     public override string ToString() => Name;
 }
 
-public sealed partial class AuditLogViewModel(AuditLogService auditLogService, DisplayTimeZone timeZone) : PageViewModel
+public sealed partial class AuditLogViewModel(IAuditLogService auditLogService, DisplayTimeZone timeZone) : PageViewModel
 {
     public const int PageSize = 500;
 

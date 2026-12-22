@@ -19,9 +19,9 @@ public sealed record ChartAccountRow(ChartAccount Item)
 /// <summary>The Chart of accounts tab: every account with its balance; the shop can add accounts of its own.</summary>
 public sealed partial class ChartOfAccountsViewModel : AccountsTabViewModel
 {
-    private readonly ChartOfAccountsService _chart;
+    private readonly IChartOfAccountsService _chart;
 
-    public ChartOfAccountsViewModel(ChartOfAccountsService chart, CurrentSession session, TimeProvider timeProvider, DisplayTimeZone timeZone)
+    public ChartOfAccountsViewModel(IChartOfAccountsService chart, CurrentSession session, TimeProvider timeProvider, DisplayTimeZone timeZone)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -122,10 +122,10 @@ public sealed record MonthRow(PeriodItem Period)
 /// <summary>The Closing tab: the checks of the books, the months and the financial years.</summary>
 public sealed partial class ClosingViewModel : AccountsTabViewModel
 {
-    private readonly PeriodService _periods;
+    private readonly IPeriodService _periods;
     private readonly DialogService _dialogs;
 
-    public ClosingViewModel(PeriodService periods, CurrentSession session, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
+    public ClosingViewModel(IPeriodService periods, CurrentSession session, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

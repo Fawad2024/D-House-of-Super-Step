@@ -43,6 +43,21 @@ public sealed record CountEntry(Guid VariantId, int? Counted);
 /// <summary>The item a scanned or typed code belongs to; <see cref="Added"/> when it was not on the sheet before.</summary>
 public sealed record CountItemFound(CountLineItem Line, bool Added);
 
+/// <summary>The operations of <see cref="StockCountService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IStockCountService
+{
+    Task<Guid> StartAsync(CountRequest request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CountListItem>> GetListAsync(bool openOnly = false, int take = 200, CancellationToken cancellationToken = default);
+    Task<CountSheet> GetSheetAsync(Guid countId, CancellationToken cancellationToken = default);
+    Task SaveCountsAsync(Guid countId, IReadOnlyList<CountEntry> entries, CancellationToken cancellationToken = default);
+    Task<CountItemFound> FindOrAddAsync(Guid countId, string code, CancellationToken cancellationToken = default);
+    Task<CountItemFound> AddItemAsync(Guid countId, Guid variantId, CancellationToken cancellationToken = default);
+    Task SubmitAsync(Guid countId, IReadOnlyList<CountEntry> entries, CancellationToken cancellationToken = default);
+    Task ReopenAsync(Guid countId, CancellationToken cancellationToken = default);
+    Task<string> ApproveAsync(Guid countId, IReadOnlyList<CountEntry>? entries = null, CancellationToken cancellationToken = default);
+    Task CancelAsync(Guid countId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Physical stock counts. A sheet is made for a location (or a category, brand or article in it) with the good stock
 /// the system expects; staff type or scan what they count; a manager approves and the differences are posted as
@@ -54,7 +69,7 @@ public sealed class StockCountService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<StockCountService> logger)
+    ILogger<StockCountService> logger) : IStockCountService
 {
     public const int MaxLines = 20_000;
 

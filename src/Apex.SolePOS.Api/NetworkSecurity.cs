@@ -15,6 +15,7 @@ public static class NetworkSecurity
     {
         ArgumentNullException.ThrowIfNull(configuration);
         var problems = new List<string>();
+        var networkReachable = false;
         foreach (var url in EndpointUrls(configuration))
         {
             if (!Uri.TryCreate(url.Replace("://*", "://0.0.0.0", StringComparison.Ordinal).Replace("://+", "://0.0.0.0", StringComparison.Ordinal),
@@ -22,10 +23,20 @@ public static class NetworkSecurity
             {
                 problems.Add($"The address '{url}' is not valid.");
             }
-            else if (uri.Scheme == Uri.UriSchemeHttp && !IsLoopback(uri.Host))
+            else if (!IsLoopback(uri.Host))
             {
-                problems.Add($"'{url}' would serve the API over plain HTTP to the network. Use an https:// address with a certificate, or listen on localhost only.");
+                networkReachable = true;
+                if (uri.Scheme == Uri.UriSchemeHttp)
+                {
+                    problems.Add($"'{url}' would serve the API over plain HTTP to the network. Use an https:// address with a certificate, or listen on localhost only.");
+                }
             }
+        }
+
+        // Several computers never share one SQLite file: a server that other computers reach must use PostgreSQL.
+        if (networkReachable && !(configuration["Database:Provider"] ?? "Sqlite").Equals("PostgreSql", StringComparison.OrdinalIgnoreCase))
+        {
+            problems.Add("A server that other computers connect to must use PostgreSQL (Database:Provider = PostgreSql). SQLite is only for one computer.");
         }
 
         if ((configuration["Database:Provider"] ?? "Sqlite").Equals("PostgreSql", StringComparison.OrdinalIgnoreCase)

@@ -20,7 +20,17 @@ public sealed record BusinessProfileDto(BusinessDetails Details, string Currency
     public string? ReceiptFooter => Details.ReceiptFooter;
 }
 
-public sealed class BusinessProfileService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext)
+/// <summary>The operations of <see cref="BusinessProfileService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IBusinessProfileService
+{
+    Task<BusinessProfileDto?> GetAsync(CancellationToken cancellationToken = default);
+    Task<BusinessProfileDto?> GetPublicAsync(CancellationToken cancellationToken = default);
+    Task UpdateAsync(BusinessDetails details, CancellationToken cancellationToken = default);
+    Task<byte[]?> GetLogoAsync(CancellationToken cancellationToken = default);
+    Task SetLogoAsync(byte[]? imageData, CancellationToken cancellationToken = default);
+}
+
+public sealed class BusinessProfileService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext) : IBusinessProfileService
 {
     /// <summary>Returns the business profile, or null before first-run setup. Available to every signed-in user.</summary>
     public async Task<BusinessProfileDto?> GetAsync(CancellationToken cancellationToken = default)

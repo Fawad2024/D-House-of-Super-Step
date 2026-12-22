@@ -68,8 +68,8 @@ public sealed record MovementRow(string When, string Movement, string Document, 
 /// </summary>
 public sealed partial class ProductDetailsViewModel : ViewModelBase
 {
-    private readonly ProductService _products;
-    private readonly StockService _stock;
+    private readonly IProductService _products;
+    private readonly IStockService _stock;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private bool _historyLoaded;
@@ -77,7 +77,7 @@ public sealed partial class ProductDetailsViewModel : ViewModelBase
 
     private readonly ShellNavigator _navigator;
 
-    public ProductDetailsViewModel(ProductService products, StockService stock, CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone,
+    public ProductDetailsViewModel(IProductService products, IStockService stock, CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone,
         ShellNavigator navigator)
     {
         _navigator = navigator;

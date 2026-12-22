@@ -302,8 +302,36 @@ public static class BackupPlanner
     }
 }
 
+/// <summary>The operations of <see cref="SystemSettingsService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ISystemSettingsService
+{
+    Task<HardwareSettings> GetHardwareAsync(CancellationToken cancellationToken = default);
+    Task SaveHardwareAsync(HardwareSettings settings, CancellationToken cancellationToken = default);
+    Task<Localization.RegionalSettings> GetRegionalAsync(CancellationToken cancellationToken = default);
+    Task SaveRegionalAsync(Localization.RegionalSettings settings, CancellationToken cancellationToken = default);
+    Task<Receipts.ReceiptSettings> GetReceiptsAsync(CancellationToken cancellationToken = default);
+    Task SaveReceiptsAsync(Receipts.ReceiptSettings settings, CancellationToken cancellationToken = default);
+    Task<SalesSettings> GetSalesAsync(CancellationToken cancellationToken = default);
+    Task SaveSalesAsync(SalesSettings settings, CancellationToken cancellationToken = default);
+    Task<ReturnPolicy> GetReturnPolicyAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<(Guid Id, string Name)>> GetReturnLocationsAsync(CancellationToken cancellationToken = default);
+    Task SaveReturnPolicyAsync(ReturnPolicy policy, CancellationToken cancellationToken = default);
+    Task<CashPolicy> GetCashPolicyAsync(CancellationToken cancellationToken = default);
+    Task SaveCashPolicyAsync(CashPolicy policy, CancellationToken cancellationToken = default);
+    Task<decimal> GetExpenseApprovalLimitAsync(CancellationToken cancellationToken = default);
+    Task SaveExpenseApprovalLimitAsync(decimal limit, CancellationToken cancellationToken = default);
+    Task<BackupSettings?> GetBackupSettingsAsync(CancellationToken cancellationToken = default);
+    Task SaveBackupSettingsAsync(BackupSettings settings, string? newPassword = null, CancellationToken cancellationToken = default);
+    Task SetBackupWindowsTaskAsync(bool enabled, string description, CancellationToken cancellationToken = default);
+    Task<bool> GetPinSignInEnabledAsync(CancellationToken cancellationToken = default);
+    Task SetPinSignInEnabledAsync(bool enabled, CancellationToken cancellationToken = default);
+    Task<SecurityPolicy> GetSecurityPolicyAsync(CancellationToken cancellationToken = default);
+    Task SaveSecurityPolicyAsync(SecurityPolicy policy, CancellationToken cancellationToken = default);
+    Task<InstallationMode> GetInstallationModeAsync(CancellationToken cancellationToken = default);
+}
+
 /// <summary>System settings stored in the database: devices, automatic backups, PIN sign-in, installation mode.</summary>
-public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext, ISecretProtector secrets)
+public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext, ISecretProtector secrets) : ISystemSettingsService
 {
     internal static readonly string[] HardwareKeys =
     [

@@ -51,3 +51,20 @@ public sealed class BillChangedException : AppValidationException
     public BillChangedException(string message) : base(message) { }
     public BillChangedException(string message, Exception innerException) : base(message, innerException) { }
 }
+
+/// <summary>
+/// Network mode: the server could not be reached or did not answer. Nothing is saved anywhere else; the screen keeps
+/// what was entered so the person can try again. When <see cref="MayHaveCompleted"/> is true the request reached the
+/// server but no answer came back: trying again is safe, because sales and payments carry a key that is posted only once.
+/// </summary>
+public sealed class ServerUnavailableException : Exception
+{
+    public ServerUnavailableException() { }
+    public ServerUnavailableException(string message) : base(message) { }
+    public ServerUnavailableException(string message, Exception innerException) : base(message, innerException) { }
+
+    public ServerUnavailableException(string message, bool mayHaveCompleted, Exception innerException) : base(message, innerException) =>
+        MayHaveCompleted = mayHaveCompleted;
+
+    public bool MayHaveCompleted { get; }
+}

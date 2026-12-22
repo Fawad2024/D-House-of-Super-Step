@@ -174,17 +174,17 @@ public sealed record CompletedSaleInfo(Guid SaleId, string Number, decimal Total
 
 /// <summary>
 /// The till: find an article (article number, barcode or name), choose its size and colour, add it to the bill, take
-/// the payment and complete the sale. Everything is checked again by <see cref="SaleService"/> when the sale is
+/// the payment and complete the sale. Everything is checked again by <see cref="ISaleService"/> when the sale is
 /// completed, and the sale is saved before the receipt is printed: a printer problem never loses or repeats a sale.
 /// </summary>
 public sealed partial class PointOfSaleViewModel : PageViewModel
 {
-    private readonly SaleService _sales;
-    private readonly BusinessProfileService _business;
+    private readonly ISaleService _sales;
+    private readonly IBusinessProfileService _business;
     private readonly CustomerDisplay _display;
     private string? _shopName;
     private readonly ReceiptOutput _receipts;
-    private readonly SystemSettingsService _settings;
+    private readonly ISystemSettingsService _settings;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
     private readonly ShellNavigator _navigator;
@@ -194,11 +194,16 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     private bool _calculating;
     private readonly HashSet<Guid> _printed = [];
     private Guid _billKey = Guid.CreateVersion7();
+    private readonly TillDraftStore _drafts;
+    private readonly CurrentSession _session;
     private Guid? _discardHeldId;
 
-    public PointOfSaleViewModel(SaleService sales, BusinessProfileService business, ReceiptOutput receipts, SystemSettingsService settings, ShareReceiptViewModel share,
-        DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider, ShellNavigator navigator, CurrentSession session, CustomerDisplay display)
+    public PointOfSaleViewModel(ISaleService sales, IBusinessProfileService business, ReceiptOutput receipts, ISystemSettingsService settings, ShareReceiptViewModel share,
+        DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider, ShellNavigator navigator, CurrentSession session, CustomerDisplay display,
+        TillDraftStore drafts)
     {
+        _drafts = drafts;
+        _session = session;
         ArgumentNullException.ThrowIfNull(display);
         _display = display;
         ArgumentNullException.ThrowIfNull(share);
@@ -552,6 +557,11 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     {
         var held = _navigator.TakeAction(ModuleKeys.PointOfSale) == HeldAction;
         await LoadTillAsync();
+        if (Cart.Count == 0 && _drafts.Load() is { } draft)
+        {
+            OfferKeptBill(draft);
+        }
+
         if (held && !IsPanelOpen)
         {
             await OpenResumeAsync();
@@ -1246,6 +1256,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         SaleResult? result = null;
         ManagerApprovalRequiredException? approvalNeeded = null;
         var changed = false;
+        var kept = false;
         await RunAsync(async () =>
         {
             try
@@ -1261,7 +1272,19 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
                 changed = true;
                 throw;
             }
+            catch (ServerUnavailableException)
+            {
+                // Network mode: the bill stays on the screen and a copy is kept on this computer. It is never posted
+                // anywhere else; "Complete" again sends the same key, so it cannot be recorded twice.
+                KeepBill();
+                kept = true;
+                throw;
+            }
         });
+        if (kept && ErrorMessage is { } problem)
+        {
+            ErrorMessage = problem + " The bill stays on the screen and is kept on this computer until it is saved.";
+        }
         if (changed)
         {
             await ReadOffersAgainAsync();
@@ -1573,7 +1596,47 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
         ClosePanel();
         ClearBill();
-        IsWholesale = bill!.PriceLevel == SalePriceLevel.Wholesale;
+        PutOnScreen(bill!);
+        StatusMessage = bill!.Notes.Count == 0 ? $"\"{row.Item.Label}\" is back on the screen." : string.Join(" ", bill.Notes);
+        RequestFocus("article");
+    }
+
+    /// <summary>Network mode: asks whether to bring back the bill kept when the server did not answer.</summary>
+    private void OfferKeptBill(TillDraft draft)
+    {
+        var when = _timeZone.ToLocal(draft.SavedAtUtc).ToString("dd-MMM-yyyy h:mm tt", CultureInfo.CurrentCulture);
+        if (!_dialogs.Confirm("Bring back the unsaved bill?",
+                $"A bill of {draft.Pieces} {(draft.Pieces == 1 ? "pair" : "pairs")} ({TillMath.Rs(draft.Total)}) could not be saved on {when} because the server did not answer. " +
+                "Put it back on the screen to complete it? If it was in fact saved, completing it again shows the saved sale and nothing is recorded twice.",
+                "Put it back", "Throw it away"))
+        {
+            _drafts.Clear();
+            StatusMessage = "The unsaved bill was thrown away.";
+            return;
+        }
+
+        ClearBill();
+        PutOnScreen(draft.Bill);
+        _billKey = draft.BillKey;
+        _drafts.Save(draft); // ClearBill removed the file; it stays until the bill is saved
+        StatusMessage = "The unsaved bill is back on the screen. Check it and press Complete.";
+        RequestFocus("article");
+    }
+
+    private void KeepBill()
+    {
+        var bill = new ResumedBill([.. Cart.Select(l => new ResumedLine(l.Article, l.Variant, l.Quantity, l.UnitPrice, l.Discount))], BillDiscount, Customer, PriceLevel, [])
+        {
+            Coupon = Coupon,
+            LeftOutOffers = [.. _leftOut],
+            SalespersonId = Salesperson?.Id,
+        };
+        _drafts.Save(new TillDraft(_billKey, bill, Cart.Sum(l => l.Quantity), Total, _time.GetUtcNow().UtcDateTime, _session.CurrentUser?.Username ?? string.Empty));
+    }
+
+    private void PutOnScreen(ResumedBill bill)
+    {
+        IsWholesale = bill.PriceLevel == SalePriceLevel.Wholesale;
         _leftOut.UnionWith(bill.LeftOutOffers);
         Coupon = bill.Coupon;
         foreach (var line in bill.Lines)
@@ -1590,8 +1653,6 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         Customer = bill.Customer;
         ChooseSalesperson(bill.SalespersonId);
         SelectedLine = Cart.LastOrDefault();
-        StatusMessage = bill.Notes.Count == 0 ? $"\"{row.Item.Label}\" is back on the screen." : string.Join(" ", bill.Notes);
-        RequestFocus("article");
     }
 
     [RelayCommand]
@@ -1808,6 +1869,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
     private void ClearBill()
     {
+        _drafts.Clear();
         foreach (var line in Cart)
         {
             line.PropertyChanged -= OnLineChanged;

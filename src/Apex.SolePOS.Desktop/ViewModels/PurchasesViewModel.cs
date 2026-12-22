@@ -77,11 +77,11 @@ public sealed partial class PurchasesViewModel : PageViewModel
     public const int ReturnsTab = 4;
 
     private static readonly PayTargetOption NoBill = new(null, "Not for one bill", null);
-    private readonly PurchaseService _purchases;
-    private readonly SupplierService _suppliers;
-    private readonly StockService _stock;
-    private readonly CatalogService _catalog;
-    private readonly BusinessProfileService _business;
+    private readonly IPurchaseService _purchases;
+    private readonly ISupplierService _suppliers;
+    private readonly IStockService _stock;
+    private readonly ICatalogService _catalog;
+    private readonly IBusinessProfileService _business;
     private readonly PurchaseDocuments _documents;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
@@ -93,8 +93,8 @@ public sealed partial class PurchasesViewModel : PageViewModel
     /// <summary>Opens the page on the form for a new purchase.</summary>
     public const string AddAction = "add";
 
-    public PurchasesViewModel(PurchaseService purchases, SupplierService suppliers, StockService stock, ProductService products, CatalogService catalog,
-        BusinessProfileService business, PurchaseDocuments documents, CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider time,
+    public PurchasesViewModel(IPurchaseService purchases, ISupplierService suppliers, IStockService stock, IProductService products, ICatalogService catalog,
+        IBusinessProfileService business, PurchaseDocuments documents, CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider time,
         ShellNavigator navigator)
     {
         _navigator = navigator;

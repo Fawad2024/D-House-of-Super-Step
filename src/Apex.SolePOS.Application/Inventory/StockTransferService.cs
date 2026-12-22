@@ -43,6 +43,20 @@ public sealed record TransferLineItem(Guid LineId, Guid VariantId, string Articl
 public sealed record TransferDetails(TransferListItem Summary, IReadOnlyList<TransferLineItem> Lines, string? ApprovedBy, DateTime? ApprovedAtUtc,
     string? DispatchedBy, DateTime? DispatchedAtUtc, string? ReceivedBy, DateTime? ReceivedAtUtc, decimal? Value, decimal? ShortValue);
 
+/// <summary>The operations of <see cref="StockTransferService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IStockTransferService
+{
+    Task<Guid> CreateAsync(TransferRequest request, CancellationToken cancellationToken = default);
+    Task<string> ApproveAsync(Guid transferId, CancellationToken cancellationToken = default);
+    Task DispatchAsync(Guid transferId, CancellationToken cancellationToken = default);
+    Task<TransferStage> ReceiveAsync(Guid transferId, IReadOnlyList<TransferReceiptLine> received, CancellationToken cancellationToken = default);
+    Task CompleteAsync(Guid transferId, CancellationToken cancellationToken = default);
+    Task CancelAsync(Guid transferId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TransferListItem>> GetListAsync(TransferListFilter filter = TransferListFilter.Open, int take = 300,
+            CancellationToken cancellationToken = default);
+    Task<TransferDetails> GetDetailsAsync(Guid transferId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Stock transfers between locations, also between branches: Draft → Approved → Dispatched → Received → Completed.
 /// Approving reserves the pieces at the source; dispatching takes them out of the source and holds them as
@@ -54,7 +68,7 @@ public sealed class StockTransferService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<StockTransferService> logger)
+    ILogger<StockTransferService> logger) : IStockTransferService
 {
     public const int MaxLines = 2000;
 

@@ -171,11 +171,53 @@ public sealed class SecurityAuditTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Kestrel:Endpoints:Main:Url"] = url,
+            ["Database:Provider"] = "PostgreSql",
+            ["ConnectionStrings:Apex"] = "Host=localhost;Database=apex;Username=apex",
         }).Build();
         Assert.Equal(safe, NetworkSecurity.Check(configuration).Count == 0);
 
-        var urls = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["urls"] = $"http://localhost:5080;{url}" }).Build();
+        var urls = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["urls"] = $"http://localhost:5080;{url}",
+            ["Database:Provider"] = "PostgreSql",
+            ["ConnectionStrings:Apex"] = "Host=localhost;Database=apex;Username=apex",
+        }).Build();
         Assert.Equal(safe, NetworkSecurity.Check(urls).Count == 0);
+    }
+
+    [Theory]
+    [InlineData("http://localhost:5080", null, true)]
+    [InlineData("https://0.0.0.0:5443", null, false)]
+    [InlineData("https://shop-server:5443", "Sqlite", false)]
+    [InlineData("https://shop-server:5443", "PostgreSql", true)]
+    public void A_server_other_computers_reach_never_shares_a_sqlite_file(string url, string? provider, bool safe)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Kestrel:Endpoints:Main:Url"] = url,
+            ["Database:Provider"] = provider,
+            ["ConnectionStrings:Apex"] = provider == "PostgreSql" ? "Host=localhost;Database=apex;Username=apex" : null,
+        }).Build();
+        var problems = NetworkSecurity.Check(configuration);
+        Assert.Equal(safe, problems.Count == 0);
+        Assert.True(safe || problems.Any(p => p.Contains("PostgreSQL", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void The_shop_server_settings_template_is_safe_and_holds_no_password()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(folder.FullName, "ApexSolePOS.sln")))
+        {
+            folder = folder.Parent!;
+        }
+
+        var path = Path.Combine(folder.FullName, "build", "server", "appsettings.Server.json");
+        Assert.DoesNotContain("Password", File.ReadAllText(path), StringComparison.OrdinalIgnoreCase);
+        var configuration = new ConfigurationBuilder().AddJsonFile(path, optional: false)
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Apex"] = "Host=localhost;Database=apexsolepos;Username=apex_api" })
+            .Build();
+        Assert.Empty(NetworkSecurity.Check(configuration));
     }
 
     [Theory]

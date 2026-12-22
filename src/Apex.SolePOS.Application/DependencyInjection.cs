@@ -19,8 +19,10 @@ public static class DependencyInjection
         services.TryAddSingleton<Abstractions.MaintenanceMode>();
         services.TryAddSingleton(new Services.BackupSupportFiles([]));
         services.AddSingleton(new DisplayTimeZone(displayTimeZoneId));
+        AddContracts(services);
 
         services.AddTransient<SetupService>();
+        services.AddTransient<Network.TerminalService>();
         services.AddTransient<AuthenticationService>();
         services.AddTransient<UserManagementService>();
         services.AddTransient<RoleManagementService>();
@@ -76,5 +78,14 @@ public static class DependencyInjection
         services.AddTransient<Employees.PayrollService>();
         services.AddTransient<Employees.EmployeeReportService>();
         return services;
+    }
+
+    /// <summary>Each service is also reachable through its interface (<see cref="Remote.ServiceContracts"/>), which the desktop uses.</summary>
+    private static void AddContracts(IServiceCollection services)
+    {
+        foreach (var (contract, implementation) in Remote.ServiceContracts.All)
+        {
+            services.AddTransient(contract, sp => sp.GetRequiredService(implementation));
+        }
     }
 }

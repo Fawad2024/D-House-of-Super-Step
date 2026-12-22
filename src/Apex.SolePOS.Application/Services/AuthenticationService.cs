@@ -47,12 +47,36 @@ public sealed record SessionCheck(SessionState State, string? Message = null)
     public bool IsActive => State == SessionState.Active;
 }
 
+/// <summary>The operations of <see cref="AuthenticationService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IAuthenticationService
+{
+    Task<LoginResult> LoginAsync(string username, string password, CancellationToken cancellationToken = default);
+    Task<LoginResult> LoginForApiAsync(string username, string password, string clientAddress, CancellationToken cancellationToken = default);
+    Task<LoginResult> LoginWithPinAsync(string username, string pin, CancellationToken cancellationToken = default);
+    Task<bool> IsPinSignInEnabledAsync(CancellationToken cancellationToken = default);
+    Task LogoutAsync(CancellationToken cancellationToken = default);
+    Task LogoutAsync(SessionEndReason reason, CancellationToken cancellationToken = default);
+    Task<AuthenticatedUser> ChangePasswordAsync(string currentPassword, string newPassword, string confirmPassword,
+            CancellationToken cancellationToken = default);
+    Task<AuthenticatedUser> SetPinAsync(string currentPassword, string pin, string confirmPin, CancellationToken cancellationToken = default);
+    Task<AuthenticatedUser> RemovePinAsync(CancellationToken cancellationToken = default);
+    Task<string> CreateRecoveryKeyAsync(string currentPassword, CancellationToken cancellationToken = default);
+    Task<string> RecoverAccountAsync(string username, string recoveryKey, string newPassword, string confirmPassword,
+            CancellationToken cancellationToken = default);
+    Task<SessionCheck> CheckSessionAsync(CancellationToken cancellationToken = default);
+    Task RecordScreenLockedAsync(bool automatic, CancellationToken cancellationToken = default);
+    Task<LoginResult> UnlockScreenAsync(string secret, bool usePin, CancellationToken cancellationToken = default);
+    Task UnlockAccountWithApprovalAsync(string lockedUsername, string managerUsername, string managerPassword, string? reason,
+            CancellationToken cancellationToken = default);
+    Task<AuthenticatedUser?> ResolveApiSessionAsync(string? token, CancellationToken cancellationToken = default);
+}
+
 public sealed class AuthenticationService(
     IAppDbContextFactory dbFactory,
     IPasswordHasher passwordHasher,
     TimeProvider timeProvider,
     IUserContext userContext,
-    ILogger<AuthenticationService> logger)
+    ILogger<AuthenticationService> logger) : IAuthenticationService
 {
     private const string InvalidCredentialsMessage = "The username or password is incorrect.";
     private const string InvalidPinMessage = "The username or PIN is incorrect, or this account has no PIN. Use your password instead.";
@@ -407,11 +431,12 @@ public sealed class AuthenticationService(
 
         var policy = await SecurityPolicy.ReadAsync(db, cancellationToken);
         var branch = await BranchContext.FindAsync(db, tracking: false, cancellationToken);
-        var terminalMachine = Domain.Common.Check.NormalizeKey(BranchContext.MachineName);
+        var terminalMachine = Workstation.TerminalMatch;
         var terminalId = apiClient is null
             ? await db.Terminals.Where(t => t.NormalizedMachineName == terminalMachine).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(cancellationToken)
             : null;
-        var token = apiClient is null ? null : NewToken();
+        // A desktop in network mode signs in through the API: its desktop session gets a token for the following requests.
+        var token = apiClient is null && !Workstation.IsRemote ? null : NewToken();
         var expires = now + policy.SessionLifetime;
         var session = new UserSession(user.Id, Truncate(machine, UserSession.MachineNameMaxLength), now, branch?.Branch.Id, terminalId, expires,
             apiClient is null ? SessionClient.Desktop : SessionClient.Api, token is null ? null : HashToken(token));
@@ -623,7 +648,7 @@ public sealed class AuthenticationService(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var hash = HashToken(token.Trim());
         await using var db = dbFactory.CreateDbContext();
-        var session = await db.UserSessions.SingleOrDefaultAsync(s => s.TokenHash == hash && s.Client == SessionClient.Api, cancellationToken);
+        var session = await db.UserSessions.SingleOrDefaultAsync(s => s.TokenHash == hash, cancellationToken);
         if (session is not { IsOpen: true })
         {
             return null;
@@ -638,10 +663,12 @@ public sealed class AuthenticationService(
             return null;
         }
 
-        if (session.HasExpired(now) || now - session.LastActivityAtUtc >= SecurityPolicy.ApiIdleTimeout)
+        // Desktop sessions of network computers follow the desktop rules (screen lock, session length); API sessions also end when idle.
+        if (session.HasExpired(now) || (session.Client == SessionClient.Api && now - session.LastActivityAtUtc >= SecurityPolicy.ApiIdleTimeout))
         {
             session.End(now, SessionEndReason.Expired);
-            AuditTrail.Record(db, now, user.Id, user.Username, AuditActions.SessionExpired, nameof(UserSession), session.Id.ToString(), "Network API session.");
+            AuditTrail.Record(db, now, user.Id, user.Username, AuditActions.SessionExpired, nameof(UserSession), session.Id.ToString(),
+                session.Client == SessionClient.Api ? "Network API session." : "Network desktop session.");
             await db.SaveChangesAsync(cancellationToken);
             return null;
         }

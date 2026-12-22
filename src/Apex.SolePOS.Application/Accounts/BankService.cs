@@ -37,13 +37,26 @@ public sealed record FinishReconciliationRequest(Guid AccountId, DateOnly Statem
 public sealed record ReconciliationItem(Guid Id, DateOnly StatementDate, decimal StatementBalance, decimal BookBalance, int Entries, string? Notes, DateTime CompletedAtUtc, string By,
     bool CanUndo);
 
+/// <summary>The operations of <see cref="BankService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IBankService
+{
+    Task<IReadOnlyList<MoneyAccountItem>> GetAccountsAsync(CancellationToken cancellationToken = default);
+    Task AddAsync(NewBankAccount request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PaymentMethodAccount>> GetPaymentMethodsAsync(CancellationToken cancellationToken = default);
+    Task SetPaymentMethodAccountAsync(Guid methodId, Guid accountId, CancellationToken cancellationToken = default);
+    Task<ReconciliationSheet> GetSheetAsync(Guid accountId, DateOnly statementDate, CancellationToken cancellationToken = default);
+    Task FinishAsync(FinishReconciliationRequest request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ReconciliationItem>> GetHistoryAsync(Guid accountId, CancellationToken cancellationToken = default);
+    Task UndoLastAsync(Guid accountId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>The shop's bank accounts and wallets, where each way of paying goes, and matching them with the bank's statements.</summary>
 public sealed class BankService(
     IAppDbContextFactory dbFactory,
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<BankService> logger)
+    ILogger<BankService> logger) : IBankService
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 

@@ -45,7 +45,7 @@ public sealed class AutomaticBackupScheduler(IServiceProvider services) : IDispo
         _running = true;
         try
         {
-            var result = await services.GetRequiredService<BackupService>().RunScheduledBackupIfDueAsync();
+            var result = await services.GetRequiredService<IBackupService>().RunScheduledBackupIfDueAsync();
             if (result is not null)
             {
                 WeakReferenceMessenger.Default.Send(new BackupCreatedMessage(result.Path));
@@ -54,7 +54,7 @@ public sealed class AutomaticBackupScheduler(IServiceProvider services) : IDispo
         }
         catch (Exception ex)
         {
-            // Already logged and audited by BackupService (or a database problem): try again at the next tick.
+            // Already logged and audited by IBackupService (or a database problem): try again at the next tick.
             Log.Warning(ex, "Automatic backup attempt failed");
             BackupFinished?.Invoke(this, new AutomaticBackupEventArgs(null, ex));
         }
@@ -79,7 +79,7 @@ public sealed class AutomaticBackupScheduler(IServiceProvider services) : IDispo
         _running = true;
         try
         {
-            var result = await services.GetRequiredService<BackupService>().RunClosingBackupAsync();
+            var result = await services.GetRequiredService<IBackupService>().RunClosingBackupAsync();
             var failed = result?.Copies.FirstOrDefault(c => !c.Succeeded);
             return failed is null ? null : $"The backup was saved, but the copy on {failed.Destination} failed: {failed.Error}";
         }

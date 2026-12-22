@@ -96,14 +96,14 @@ public sealed record CashDiscrepancyRow(CashDiscrepancyLine Line, string When)
 /// deposits, owner's cash), see the cash expected now, close the shift with the counted cash (or hand it over to the next
 /// cashier) and print the shift report; the Reports tab gives daily collection, payment methods, cashier performance and
 /// cash differences. Everything works by hand: a cash drawer, if one is set up in Settings, is only opened as a help.
-/// <see cref="ShiftService"/> checks every rule and permission again.
+/// <see cref="IShiftService"/> checks every rule and permission again.
 /// </summary>
 public sealed partial class CashViewModel : PageViewModel
 {
     private readonly DialogService _dialogs;
-    private readonly ShiftService _shifts;
-    private readonly CashReportService _reports;
-    private readonly BusinessProfileService _business;
+    private readonly IShiftService _shifts;
+    private readonly ICashReportService _reports;
+    private readonly IBusinessProfileService _business;
     private readonly SaleReceipts _receipts;
     private readonly DisplayTimeZone _timeZone;
     private Guid _cashKey = Guid.CreateVersion7();
@@ -114,9 +114,14 @@ public sealed partial class CashViewModel : PageViewModel
     /// <summary>Opens the page with today's cash report.</summary>
     public const string TodayReportAction = "today";
 
-    public CashViewModel(ShiftService shifts, CashReportService reports, BusinessProfileService business, SaleReceipts receipts, DisplayTimeZone timeZone,
-        TimeProvider timeProvider, DialogService dialogs, ShellNavigator navigator)
+    private readonly Application.Network.ITerminalService _terminals;
+    private readonly DesktopDeployment _deployment;
+
+    public CashViewModel(IShiftService shifts, ICashReportService reports, IBusinessProfileService business, SaleReceipts receipts, DisplayTimeZone timeZone,
+        TimeProvider timeProvider, DialogService dialogs, ShellNavigator navigator, Application.Network.ITerminalService terminals, DesktopDeployment deployment)
     {
+        _terminals = terminals;
+        _deployment = deployment;
         _navigator = navigator;
         _timeProvider = timeProvider;
         _dialogs = dialogs;
@@ -458,10 +463,20 @@ public sealed partial class CashViewModel : PageViewModel
     {
         var counter = string.Empty;
         if (Confirm($"{BecomeCounterText}?", $"Do this only on the computer with the cash drawer. If another computer was {Desk?.CounterToUse} before, it no longer is.", "Use this computer")
-            && await RunAsync(async () => counter = await _shifts.UseThisComputerAsCounterAsync()))
+            && await RunAsync(async () => counter = _deployment.IsNetwork ? await RegisterWithServerAsync() : await _shifts.UseThisComputerAsCounterAsync()))
         {
             await ReloadAsync($"This computer is now {counter}. Count the cash to open a shift.");
         }
+    }
+
+    /// <summary>Network mode: registers this computer with the server for the counter offered (it gets its own key).</summary>
+    private async Task<string> RegisterWithServerAsync()
+    {
+        var overview = await _terminals.GetOverviewAsync();
+        var counter = overview.Counters.FirstOrDefault(c => c.IsActive && c.Name == Desk?.CounterToUse)
+            ?? overview.Counters.FirstOrDefault(c => c.IsActive && c.Computer is null)
+            ?? throw new AppValidationException("Every counter already has a computer. Add a counter on the Counters and Computers page.");
+        return (await _terminals.RegisterThisComputerAsync(counter.Id)).Counter;
     }
 
     [RelayCommand]

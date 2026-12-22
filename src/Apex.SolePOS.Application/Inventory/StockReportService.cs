@@ -72,6 +72,14 @@ public sealed record InventoryReconciliation(int BalancesChecked, int LedgerRows
     public bool IsBalanced => Issues.Count == 0;
 }
 
+/// <summary>The operations of <see cref="StockReportService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IStockReportService
+{
+    Task<ReportTable> RunAsync(StockReportQuery query, CancellationToken cancellationToken = default);
+    Task ExportAsync(StockReportQuery query, Stream destination, CancellationToken cancellationToken = default);
+    Task<InventoryReconciliation> ReconcileAsync(CancellationToken cancellationToken = default);
+}
+
 /// <summary>Stock reports for this branch (one location or all), and the reconciliation of the stock ledger.</summary>
 public sealed class StockReportService(
     IAppDbContextFactory dbFactory,
@@ -79,7 +87,7 @@ public sealed class StockReportService(
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
     IReportExporter exporter,
-    ILogger<StockReportService> logger)
+    ILogger<StockReportService> logger) : IStockReportService
 {
     public const int MaxMovementRows = 20_000;
 

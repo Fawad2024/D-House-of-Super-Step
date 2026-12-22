@@ -13,11 +13,27 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Apex.SolePOS.Application.Labels;
 
+/// <summary>The operations of <see cref="LabelService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ILabelService
+{
+    Task<LabelSearch> FindAsync(string? text, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LabelItem>> ForArticleAsync(Guid productId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LabelItem>> ForVariantsAsync(IReadOnlyCollection<Guid> variantIds, CancellationToken cancellationToken = default);
+    Task<LabelReceiptItems> ForGoodsReceiptAsync(Guid receiptId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LabelReceiptChoice>> GetRecentReceiptsAsync(int take = 50, CancellationToken cancellationToken = default);
+    Task<LabelJobItem> RecordAsync(LabelPrintRequest request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LabelJobItem>> GetHistoryAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LabelJobLine>> GetJobLinesAsync(Guid jobId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LabelItem>> ForReprintAsync(Guid jobId, CancellationToken cancellationToken = default);
+    Task<LabelSetup> GetSetupAsync(CancellationToken cancellationToken = default);
+    Task SaveSettingsAsync(LabelSettings settings, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Shoe box labels: finding the items to label (by barcode, SKU, article number or goods receipt), the label setup and the
 /// print history. Labels are optional: nothing else in the program needs a barcode, a scanner or a label printer.
 /// </summary>
-public sealed class LabelService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext)
+public sealed class LabelService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext) : ILabelService
 {
     public const int MaxItems = 500;
     public const int MaxLabelsPerJob = 5000;

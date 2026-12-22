@@ -64,13 +64,23 @@ public sealed record OwnerFigures(
     public bool Any => SalesToday is not null || GrossProfitToday is not null || OperatingProfitToday is not null || CashInHand is not null || InventoryValue is not null;
 }
 
+/// <summary>The operations of <see cref="DashboardService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IDashboardService
+{
+    Task<IReadOnlyList<DashboardBranch>> GetBranchesAsync(CancellationToken cancellationToken = default);
+    Task<OwnerFigures> GetOwnerFiguresAsync(Guid? branchId = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<DashboardAlert>> GetAlertsAsync(Guid? branchId = null, CancellationToken cancellationToken = default);
+    Task<CashierFigures> GetCashierFiguresAsync(CancellationToken cancellationToken = default);
+    Task<SystemStatus> GetSystemStatusAsync(CancellationToken cancellationToken = default);
+}
+
 public sealed class DashboardService(
     IAppDbContextFactory dbFactory,
     IDatabaseBackup databaseBackup,
     BackupService backupService,
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
-    IUserContext userContext)
+    IUserContext userContext) : IDashboardService
 {
     /// <summary>An unpaid supplier bill is announced this many days before it is due.</summary>
     public const int SupplierDueDays = 7;

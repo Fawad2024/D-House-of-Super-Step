@@ -28,6 +28,13 @@ public sealed record PromotionReportInfo(PromotionReportKind Kind, string Name, 
     public override string ToString() => Name;
 }
 
+/// <summary>The operations of <see cref="PromotionReportService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IPromotionReportService
+{
+    Task<ReportTable> RunAsync(PromotionReportKind kind, DateOnly from, DateOnly to, Guid? promotionId = null, CancellationToken cancellationToken = default);
+    Task ExportAsync(PromotionReportKind kind, DateOnly from, DateOnly to, Guid? promotionId, Stream destination, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// The history and the effectiveness of offers, from the rows saved with each sale: later changes of an offer never change
 /// them. When an offer covered only some pieces of an item, the item's sales, returns and cost count for it in that proportion.
@@ -38,7 +45,7 @@ public sealed class PromotionReportService(
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
     IReportExporter exporter,
-    ILogger<PromotionReportService> logger)
+    ILogger<PromotionReportService> logger) : IPromotionReportService
 {
     public const int MaxRows = 5_000;
 

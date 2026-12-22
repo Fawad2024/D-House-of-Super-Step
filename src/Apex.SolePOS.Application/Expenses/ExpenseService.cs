@@ -15,6 +15,22 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Expenses;
 
+/// <summary>The operations of <see cref="ExpenseService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IExpenseService
+{
+    Task<ExpenseDesk> GetDeskAsync(CancellationToken cancellationToken = default);
+    Task<ExpenseGlance> GetGlanceAsync(CancellationToken cancellationToken = default);
+    Task<ExpenseList> GetListAsync(ExpenseQuery query, CancellationToken cancellationToken = default);
+    Task<ExpenseDetails> GetDetailsAsync(Guid expenseId, CancellationToken cancellationToken = default);
+    Task<ExpenseReceiptFile> GetReceiptAsync(Guid receiptId, CancellationToken cancellationToken = default);
+    Task<ExpenseResult> SaveAsync(NewExpense request, CancellationToken cancellationToken = default);
+    Task AddReceiptAsync(Guid expenseId, ExpenseReceiptFile file, CancellationToken cancellationToken = default);
+    Task<ExpenseResult> ApproveAsync(Guid expenseId, CancellationToken cancellationToken = default);
+    Task RejectAsync(Guid expenseId, string? reason, CancellationToken cancellationToken = default);
+    Task<ExpenseResult> PayAsync(PayExpenseRequest request, CancellationToken cancellationToken = default);
+    Task<ExpenseResult> ReverseAsync(ReverseExpenseRequest request, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Shop running costs: entering, approving, paying and reversing them, with their accounts entries.
 /// <list type="bullet">
@@ -33,7 +49,7 @@ public sealed class ExpenseService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<ExpenseService> logger)
+    ILogger<ExpenseService> logger) : IExpenseService
 {
     public const decimal MaxAmount = 100_000_000m;
     public const int MaxReceipts = 10;

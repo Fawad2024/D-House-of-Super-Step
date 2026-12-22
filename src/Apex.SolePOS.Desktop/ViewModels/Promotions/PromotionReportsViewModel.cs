@@ -15,12 +15,12 @@ namespace Apex.SolePOS.Desktop.ViewModels;
 public sealed partial class PromotionReportsViewModel : AccountsTabViewModel
 {
     private static readonly Option<Guid?> Every = new(null, "All offers");
-    private readonly PromotionReportService _reports;
-    private readonly PromotionService _promotions;
+    private readonly IPromotionReportService _reports;
+    private readonly IPromotionService _promotions;
     private readonly DialogService _dialogs;
     private bool _changing;
 
-    public PromotionReportsViewModel(PromotionReportService reports, PromotionService promotions, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
+    public PromotionReportsViewModel(IPromotionReportService reports, IPromotionService promotions, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

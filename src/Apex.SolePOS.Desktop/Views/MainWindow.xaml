@@ -29,6 +29,7 @@
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:BackupViewModel}"><views:BackupView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AuditLogViewModel}"><views:AuditLogView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CountersViewModel}"><views:CountersView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:StockViewModel}"><views:StockView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:StockAdjustmentsViewModel}"><views:StockAdjustmentsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:StockTransfersViewModel}"><views:StockTransfersView /></DataTemplate>
@@ -230,7 +231,7 @@
                     <TextBlock Text="{x:Static controls:Icons.MapPin}" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,6,0" />
                     <TextBlock Text="{Binding BranchText}" VerticalAlignment="Center" />
                 </StackPanel>
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" ToolTip="Checked every minute. The data is stored on this computer and works without internet.">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" ToolTip="{Binding DatabaseToolTip}">
                     <Ellipse x:Name="DatabaseDot" Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center">
                         <Ellipse.Style>
                             <Style TargetType="Ellipse">

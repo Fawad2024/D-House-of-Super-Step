@@ -47,14 +47,14 @@ public sealed record ChangeRow(string When, string? By, string What);
 /// <summary>The Offers tab: the list of offers, the form of one offer, its coupons and its history.</summary>
 public sealed partial class OffersViewModel : AccountsTabViewModel
 {
-    private readonly PromotionService _promotions;
+    private readonly IPromotionService _promotions;
     private readonly DisplayTimeZone _timeZone;
     private PromotionChoices? _choices;
     private Guid? _id;
     private bool _wasBelowApproved;
     private bool _loading;
 
-    public OffersViewModel(PromotionService promotions, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
+    public OffersViewModel(IPromotionService promotions, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

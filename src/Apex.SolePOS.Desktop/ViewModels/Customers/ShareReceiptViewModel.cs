@@ -14,7 +14,7 @@ namespace Apex.SolePOS.Desktop.ViewModels;
 /// the message; a person attaches the PDF and presses Send there) or by e-mail. Nothing is sent by itself, and nothing
 /// here says that a message arrived, because that is not known.
 /// </summary>
-public sealed partial class ShareReceiptViewModel(ReceiptSharingService sharing, SystemSettingsService settings, ReceiptOutput receipts, DialogService dialogs) : ViewModelBase
+public sealed partial class ShareReceiptViewModel(IReceiptSharingService sharing, ISystemSettingsService settings, ReceiptOutput receipts, DialogService dialogs) : ViewModelBase
 {
     private Guid _saleId;
     private ReceiptShare? _share;

@@ -11,6 +11,17 @@ namespace Apex.SolePOS.Application.Services;
 /// <summary>The outcome of a permission change: how many people were signed out so the change applies to them at once.</summary>
 public sealed record RolePermissionsChange(int Added, int Removed, int UsersAffected, int SessionsEnded);
 
+/// <summary>The operations of <see cref="RoleManagementService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IRoleManagementService
+{
+    IReadOnlyList<PermissionDefinition> GetPermissionCatalog();
+    Task<Guid> CreateRoleAsync(string name, string description, Guid? copyFromRoleId = null, CancellationToken cancellationToken = default);
+    Task UpdateRoleAsync(Guid roleId, string name, string description, CancellationToken cancellationToken = default);
+    Task<RolePermissionsChange> SetPermissionsAsync(Guid roleId, IReadOnlyCollection<string> permissions,
+            CancellationToken cancellationToken = default);
+    Task DeleteRoleAsync(Guid roleId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Custom roles and the permissions of every role. The Owner role cannot be changed; built-in roles cannot be
 /// renamed or deleted. A user cannot give a role more than they may do themselves (see <see cref="AccessControl"/>).
@@ -19,7 +30,7 @@ public sealed class RoleManagementService(
     IAppDbContextFactory dbFactory,
     TimeProvider timeProvider,
     IUserContext userContext,
-    ILogger<RoleManagementService> logger)
+    ILogger<RoleManagementService> logger) : IRoleManagementService
 {
     /// <summary>Every permission, grouped as in the editor (reference data; any signed-in user who can see users).</summary>
     public IReadOnlyList<PermissionDefinition> GetPermissionCatalog()

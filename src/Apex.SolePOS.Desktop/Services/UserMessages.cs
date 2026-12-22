@@ -46,6 +46,10 @@ public static class UserMessages
                 case AppValidationException or DomainException or PermissionDeniedException or NotFoundException:
                     message = current.Message;
                     return true;
+                case ServerUnavailableException or Application.Remote.RemoteServerException:
+                    // Network mode: what happened and what to do (nothing was saved anywhere else).
+                    message = current.Message;
+                    return true;
                 case IOException io when IsDiskFull(io.HResult):
                     message = DiskFull;
                     return true;

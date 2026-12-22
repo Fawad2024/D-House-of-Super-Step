@@ -136,11 +136,55 @@ Re-check versions and licences when each phase starts.
 
 ## Deployment modes
 
-1. **Standalone** (current): Desktop + local SQLite file.
-2. **Local network** (planned): Desktop clients call `Apex.SolePOS.Api`, which uses PostgreSQL. Application
-   services are reused unchanged. Already in place: bearer-token sign-in (`/api/auth/sign-in`, `/api/auth/sign-out`,
-   `/api/me`, `/api/users`, `/api/roles`, `/api/sessions`); `ApiAuthentication` resolves the token to the session and
-   current permissions on every request into `RequestUserContext` (an async-local `IUserContext`), and `ApiErrors`
-   maps permission errors to 401/403, business rules to 400 and other errors to a logged 500.
-3. **Multi-branch** (future): each branch runs standalone or network mode; controlled synchronisation of
-   append-only ledgers (GUID v7 keys, no in-place edits) to a head office.
+1. **Standalone** (default): Desktop + local SQLite file. No server, no internet, every module.
+2. **Network** (optional, several billing counters): the desktop on each counter talks only to
+   `Apex.SolePOS.Api` over https; the API is the only program that touches the central PostgreSQL database. The
+   choice is made per computer (`network.json`, Server connection window) and read once at start-up; in network mode
+   the desktop registers no database at all, so it cannot fall back to a second, independent database.
+3. **Multi-branch** (future, not implemented): see below.
+
+### The remote layer
+
+The same application services run in both modes; only where they run changes.
+
+```
+ Desktop view model ──► I<Name>Service ──┬── standalone: the service itself (SQLite)
+                                         └── network: RemoteServiceProxy ──https──► /api/rpc/{contract}/{Method}.{n}
+                                                                                 └► the same service on the server (PostgreSQL)
+```
+
+- Every service has an interface (`I<Name>Service`, 56 contracts). `ServiceContracts.All` is the allow-list; only
+  those interfaces can be called remotely. `RemoteMethods` names the few methods that work before sign-in (setup,
+  public shop profile and logo, the sign-in methods) and those that never run remotely (API tokens, restoring a
+  database, the server's own scheduled backups, the Windows task).
+- `RemoteServiceProxy` (a `DispatchProxy`) sends the arguments as a JSON array; the server finds the method by
+  `Name.ParameterCount`, sets the request's user and computer (`Workstation`), and calls the service, which checks
+  permissions as always (`userContext.Demand`). Results come back as `{"r": …}`, file downloads as bytes; report
+  cells keep their exact types (`TypedValueConverter`). `RemoteContractTests` walks every contract and fails on a
+  type that would not travel.
+- Errors cross as `RemoteFault` (kind, plain message, missing permission) and are thrown again on the counter as the
+  same exception (`AppValidationException`, `PermissionDeniedException`, `BillChangedException`, …), so view models
+  behave the same in both modes. Unexpected server errors are logged on the server and shown only as a generic
+  message.
+- `ApiConnection` turns network failures into `ServerUnavailableException`, with `MayHaveCompleted` when a change was
+  sent but no answer came. Postings carry idempotency keys and rows carry version numbers, so the retry the user
+  makes cannot post twice, and two counters cannot sell the last pair twice (concurrent sale protection). The
+  PostgreSQL connection does not retry by itself (`EnableRetryOnFailure` is deliberately off): a posting is never
+  repeated behind the user's back.
+- Each counter sends its machine name and terminal key (`X-Apex-Workstation`, `X-Apex-Terminal-Key`). The server
+  treats a computer as its registered counter (branch, counter, cash drawer, audit stamp) only if the key's SHA-256
+  matches `Terminals.KeyHash`; switching a computer off clears its key.
+- Hosting: `UseWindowsService`, `/health`, `ServerBackupScheduler` (the automatic backups run on the server with
+  `pg_dump`), `NetworkSecurity` (refuses plain HTTP to the network and SQLite on a network address).
+- Moving a standalone shop: `DatabaseTransfer` copies every table of the model in reference order through EF Core
+  (values unchanged, protection triggers suspended only for the copy and restored), `TransferValidation` compares
+  the figures, `SqliteDataMigration` guards the original; the server command is `migrate-sqlite`.
+
+### Multi-branch (future, not implemented)
+
+Branches working offline are not supported, and no partial synchronisation is shipped. If they are needed later, the
+design is: branch-local stock ownership (a branch posts only its own warehouses; inter-branch transfers are
+documents sent and received), globally unique transaction IDs (already GUID v7 everywhere), a durable outbox and
+inbox per branch (append-only, at-least-once, idempotent receipt, which the append-only ledgers and idempotency keys
+already suit), and tested conflict resolution for master data (products, prices, customers).
+

@@ -2,15 +2,31 @@
 .SYNOPSIS
   Publishes the desktop application as a self-contained Windows x64 build (no .NET installation needed on the shop PC),
   then compiles the Inno Setup installer if Inno Setup 6 is installed.
+  With -Server, also publishes the optional shop server (network mode) to artifacts\publish\server; install it on
+  the server computer with build\server\Install-ApexServer.ps1.
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File build\publish.ps1
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File build\publish.ps1 -Server
 #>
 param(
     [string]$Configuration = 'Release',
-    [switch]$SkipInstaller
+    [switch]$SkipInstaller,
+    [switch]$Server
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+
+if ($Server) {
+    $serverDir = Join-Path $root 'artifacts\publish\server'
+    if (Test-Path $serverDir) { Remove-Item -Recurse -Force $serverDir }
+    dotnet publish (Join-Path $root 'src\Apex.SolePOS.Api\Apex.SolePOS.Api.csproj') `
+        -c $Configuration -r win-x64 --self-contained true -p:DebugType=None -o $serverDir
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish (server) failed with exit code $LASTEXITCODE" }
+    # The server's settings are written by Install-ApexServer.ps1; the development settings are not shipped.
+    Remove-Item (Join-Path $serverDir 'appsettings.Development.json') -ErrorAction SilentlyContinue
+    Write-Host "Server published to $serverDir"
+}
 $publishDir = Join-Path $root 'artifacts\publish\desktop'
 
 if (Test-Path $publishDir) { Remove-Item -Recurse -Force $publishDir }

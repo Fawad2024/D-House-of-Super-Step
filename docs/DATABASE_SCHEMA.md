@@ -173,6 +173,7 @@ Entity `Terminal` · soft-deleted (query filter on `DeletedAtUtc`)
 | BranchId | uuid | TEXT |  | FK → Branches (Restrict) |
 | CounterId | uuid | TEXT | yes | FK → Counters (Restrict) |
 | IsActive | boolean | INTEGER |  |  |
+| KeyHash | character(64) | TEXT | yes |  |
 | LastSeenAtUtc | timestamp with time zone | TEXT | yes |  |
 | MachineName | character varying(64) | TEXT |  |  |
 | Name | character varying(50) | TEXT |  |  |

@@ -23,11 +23,11 @@ public sealed record LevelRow(MembershipLevelItem Item)
 /// <summary>The Loyalty tab: how points are earned and used, the membership levels, and points that expired.</summary>
 public sealed partial class LoyaltyViewModel : AccountsTabViewModel
 {
-    private readonly LoyaltyService _loyalty;
+    private readonly ILoyaltyService _loyalty;
     private readonly DialogService _dialogs;
     private LoyaltySettings? _saved;
 
-    public LoyaltyViewModel(LoyaltyService loyalty, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
+    public LoyaltyViewModel(ILoyaltyService loyalty, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

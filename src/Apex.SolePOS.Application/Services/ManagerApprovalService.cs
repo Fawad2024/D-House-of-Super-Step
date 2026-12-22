@@ -21,6 +21,13 @@ public sealed record ManagerApprovalReceipt(Guid ApprovalId, Guid ManagerUserId,
 public sealed record ManagerApprovalItem(DateTime ApprovedAtUtc, string Action, string Permission, string RequestedByName, string ApprovedByName,
     string? Reason, string MachineName);
 
+/// <summary>The operations of <see cref="ManagerApprovalService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IManagerApprovalService
+{
+    Task<ManagerApprovalReceipt> ApproveAsync(ManagerApprovalRequest request, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ManagerApprovalItem>> GetRecentAsync(int take = 200, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Manager re-authentication for restricted actions: a manager who holds the permission types their username and
 /// password on the requesting employee's screen. Each approval is stored (append-only) with the requesting employee,
@@ -32,7 +39,7 @@ public sealed class ManagerApprovalService(
     IPasswordHasher passwordHasher,
     TimeProvider timeProvider,
     IUserContext userContext,
-    ILogger<ManagerApprovalService> logger)
+    ILogger<ManagerApprovalService> logger) : IManagerApprovalService
 {
     /// <summary>Approves <paramref name="request"/> for the signed-in user, who does not hold the permission themselves.</summary>
     public async Task<ManagerApprovalReceipt> ApproveAsync(ManagerApprovalRequest request, CancellationToken cancellationToken = default)

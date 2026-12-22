@@ -31,6 +31,18 @@ public sealed record GiftCardHistoryRow(DateTime AtUtc, string What, decimal Cha
 
 public sealed record GiftCardResult(Guid CardId, string CardNumber, decimal Balance, string JournalNumber);
 
+/// <summary>The operations of <see cref="GiftCardService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IGiftCardService
+{
+    Task<IReadOnlyList<GiftCardItem>> GetListAsync(string? search = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<GiftCardHistoryRow>> GetHistoryAsync(Guid cardId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ExpensePaymentOption>> GetPayBackOptionsAsync(CancellationToken cancellationToken = default);
+    Task<GiftCardResult> SellAsync(SellGiftCardRequest request, CancellationToken cancellationToken = default);
+    Task<GiftCardResult> TopUpAsync(TopUpGiftCardRequest request, CancellationToken cancellationToken = default);
+    Task<GiftCardResult> EndAsync(EndGiftCardRequest request, CancellationToken cancellationToken = default);
+    Task<(decimal Cards, decimal Account)> ReconcileAsync(CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Gift cards. Selling one is not a sale: the money received is owed to the card holder (a liability) until the card is
 /// used at the till. What is left on a card that ends is either paid back or becomes other income.
@@ -40,7 +52,7 @@ public sealed class GiftCardService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<GiftCardService> logger)
+    ILogger<GiftCardService> logger) : IGiftCardService
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 

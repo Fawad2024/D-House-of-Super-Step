@@ -45,12 +45,12 @@ public sealed record CommissionRow(CommissionLine Line)
 public sealed partial class PayViewModel : AccountsTabViewModel
 {
     private static readonly Option<ExpensePaymentOption?> Later = new(null, "Pay later");
-    private readonly PayrollService _payroll;
+    private readonly IPayrollService _payroll;
     private readonly DialogService _dialogs;
     private readonly Dictionary<string, Guid> _keys = [];
     private bool _loading;
 
-    public PayViewModel(PayrollService payroll, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
+    public PayViewModel(IPayrollService payroll, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

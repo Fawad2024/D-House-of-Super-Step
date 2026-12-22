@@ -36,6 +36,13 @@ public sealed record SetupRequest(
 /// <summary>The owner recovery key, shown once at the end of setup and never stored in readable form.</summary>
 public sealed record SetupResult(string RecoveryKey);
 
+/// <summary>The operations of <see cref="SetupService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ISetupService
+{
+    Task<bool> IsSetupRequiredAsync(CancellationToken cancellationToken = default);
+    Task<SetupResult> CompleteSetupAsync(SetupRequest request, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// First-run setup: in one database transaction it records the business (organization and main branch), creates the
 /// owner's administrator account (with a recovery key), the first warehouse and counter, registers this computer as a
@@ -47,7 +54,7 @@ public sealed class SetupService(
     IPasswordHasher passwordHasher,
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
-    ILogger<SetupService> logger)
+    ILogger<SetupService> logger) : ISetupService
 {
     /// <summary>Setup is required while no user account exists.</summary>
     public async Task<bool> IsSetupRequiredAsync(CancellationToken cancellationToken = default)
@@ -60,9 +67,9 @@ public sealed class SetupService(
     public static void Validate(SetupRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.Mode != InstallationMode.Standalone)
+        if (request.Mode is not (InstallationMode.Standalone or InstallationMode.NetworkServer))
         {
-            throw new AppValidationException("Only 'Standalone PC' is available in this version. Network modes arrive in a later update.");
+            throw new AppValidationException("Choose 'Standalone PC' or 'Shop server'.");
         }
 
         Guard.Domain(() => BusinessProfile.Validate(request.Business));
@@ -112,6 +119,14 @@ public sealed class SetupService(
     public async Task<SetupResult> CompleteSetupAsync(SetupRequest request, CancellationToken cancellationToken = default)
     {
         Validate(request);
+        // A shop server is set up from a desktop connected to it; a standalone PC only on itself.
+        if (Workstation.IsRemote != (request.Mode == InstallationMode.NetworkServer))
+        {
+            throw new AppValidationException(Workstation.IsRemote
+                ? "This computer is connected to a shop server: the shop is set up as 'Shop server'."
+                : "'Shop server' is set up from a computer connected to the server.");
+        }
+
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var businessDate = DateOnly.FromDateTime(displayTimeZone.ToLocal(now));
         try
@@ -193,8 +208,9 @@ public sealed class SetupService(
             db.Counters.Add(counter);
         }
 
+        // A computer connected to a server becomes a counter when it is registered (with its key) after setup.
         var machine = Check.NormalizeKey(BranchContext.MachineName);
-        if (!await db.Terminals.AnyAsync(t => t.NormalizedMachineName == machine, cancellationToken))
+        if (!Workstation.IsRemote && !await db.Terminals.AnyAsync(t => t.NormalizedMachineName == machine, cancellationToken))
         {
             db.Terminals.Add(new Terminal(branch.Id, BranchContext.MachineName, BranchContext.MachineName, counter.Id));
         }

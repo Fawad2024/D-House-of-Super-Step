@@ -117,14 +117,112 @@ Upgrading from version 1.0.0 builds before the complete database architecture (P
 profile into the new organization and main-branch tables, keeps every user's role and converts the opening balances
 to exact paisa; no data is entered again.
 
-## Local network mode (planned)
+## Network mode (optional: several billing counters)
 
-- One PC (or small server) runs `Apex.SolePOS.Api` as a Windows service with PostgreSQL.
-- Other PCs run the desktop app configured with the server address.
-- Requires: token authentication, HTTPS certificate, firewall rule for the API port, PostgreSQL backups.
-- Today the API project is a foundation only (localhost `/health` and `/api/version`) and must not be exposed.
+Standalone is the default and needs none of this: one PC, its own SQLite file, no server, no internet. Use network
+mode only when the shop has more than one billing counter that must share stock, customers and accounts.
 
-## Multi-branch (future)
+**Never put the SQLite file on a shared or network drive for several PCs.** SQLite is for one computer; the server
+refuses to start if it would serve other computers from a SQLite database.
 
-Each branch keeps working offline; append-only ledgers with GUID v7 keys are synchronised to head office when a
-connection is available. Design to be finalised in its own phase.
+### How it fits together
+
+```
+ Counter PC 1 ─┐  https (port 5443)   ┌────────────── Shop server (Windows) ───────────────┐
+ Counter PC 2 ─┼────────────────────► │ Apex SolePOS Server (Windows service, the API)       │
+ Office PC    ─┘                      │        │ login apex_api (not an administrator)       │
+                                      │        ▼                                             │
+                                      │ PostgreSQL: the one shop database; backups (pg_dump) │
+                                      └──────────────────────────────────────────────────────┘
+```
+
+- Counters run the normal desktop program. They do not connect to PostgreSQL at all and hold no database password.
+  Every action goes through the server's API, which signs users in, checks permissions with the same application
+  services as a standalone PC, and keeps one stock, one set of books and one audit log.
+- A counter is a registered computer: it gets a key from the server when the owner (or a manager with Settings
+  permission) first registers it. Requests from a computer without its key are not treated as that counter.
+
+### 1. Server computer
+
+1. Install PostgreSQL 17 (or 16) on the server. Keep the `postgres` administrator password with the owner; it is
+   never written into the program's settings and never given to a counter.
+2. Create the shop's database and its own login, once, as the administrator:
+   ```powershell
+   psql -U postgres -v api_password="'<a long password>'" -f build\server\create-database.sql
+   ```
+   `apex_api` is not a superuser, cannot create databases or roles, owns only the shop's database and may make at
+   most 40 connections.
+3. Build the server: `powershell -ExecutionPolicy Bypass -File build\publish.ps1 -Server` (→ `artifacts\publish\server`).
+4. Install it, in PowerShell opened with *Run as administrator*:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File build\server\Install-ApexServer.ps1 -ServerName shop-server
+   ```
+   The script copies the program, creates an https certificate for the name (or uses `-CertificateThumbprint` of one
+   you have), asks for the `apex_api` password and writes it only to `appsettings.Production.json` (readable by
+   Administrators, SYSTEM and the service), finds `pg_dump`, creates the service *Apex SolePOS Server* (virtual
+   account `NT SERVICE\ApexSolePOSServer`, automatic start, restarts after a failure), opens TCP 5443 on private and
+   domain networks only, and **prints the certificate's SHA-256 fingerprint**: write it down.
+5. Check: `https://shop-server:5443/health` shows `"status":"Healthy"` and the database.
+
+### 2. Moving an existing standalone shop to the server (optional)
+
+On the server, with the service stopped (`Stop-Service ApexSolePOSServer`) and the shop PC's program closed:
+
+```powershell
+& "C:\Program Files\Apex SolePOS Server\Apex.SolePOS.Api.exe" migrate-sqlite --source "D:\apexsolepos.db"
+```
+
+- The original file (copied from `C:\ProgramData\ApexSolePOS\Data` of the shop PC) is only read: it is copied once
+  through SQLite's backup API and its SHA-256 is compared before and after. A database that was not closed properly
+  (an unfinished `-wal` file) is refused: open and close the program on that PC once.
+- The server's database must be empty (a fresh install). Every row is copied unchanged: numbers, times, users, audit
+  history; the protection of posted records is switched off only for the copy and put back exactly afterwards.
+- The copy is then checked against the original: rows in every table, product count and article numbers, stock on
+  hand and its value per size and location, every sale, customer balances, supplier balances and every account's
+  balance. The result is printed and saved in `<DataRoot>\Migration\migration-report-<time>.txt`, and recorded in
+  the audit log ("Data moved to the network server") only when every check passed. The command ends with exit code
+  0 when everything agrees and 1 otherwise. If a check fails, do not use the server: drop and re-create the database
+  (step 1.2) and try again, or keep working standalone.
+
+### 3. Each counter
+
+1. Install the desktop program as usual (`DHouseSuperSteps-POS-Setup-1.0.0.exe`).
+2. On the first screen (or the sign-in window → *Server connection*), choose **Counter of the shop server** (*Connect to the shop server…*), enter
+   `shop-server:5443` and press *Test connection*. With the self-signed certificate, compare the fingerprint shown
+   with the one the install script printed, tick *The fingerprint is the same as on the server*, and press *Save and
+   restart*.
+3. The first counter of a new server walks through setup (shop details, owner account); the owner's first sign-in
+   registers it as Counter 1. Other computers are registered on **Counters and Computers** (Advanced menu):
+   *Use this computer for the counter*. There you also add and rename counters, move a computer to another counter,
+   and switch a computer off (its key stops working at once and its sessions end).
+4. The connection settings are in `network.json` in the data folder (`C:\ProgramData\ApexSolePOS`); the counter's key is kept encrypted
+   for the computer (DPAPI). Choosing *Standalone PC* again uses the PC's own SQLite database.
+
+### Central backup, restore and health
+
+- The server makes the automatic backups (`Server:AutomaticBackups`, schedule and folder from the Backup and Restore
+  page) with `pg_dump` into `<DataRoot>\Backups`; *Back up now* on any counter runs it on the server. Copy those files
+  off the server too (USB drive or another computer).
+- Restoring is done on the server with PostgreSQL's `pg_restore` into an empty database, with the service stopped;
+  counters cannot restore (see [RECOVERY.md](RECOVERY.md)).
+- `GET /health` (no sign-in) reports status, database, version, server time and start time; the counters check it
+  every 30 seconds and show *Shop server connected* or *Shop server not reachable* in the status bar.
+
+### When the server cannot be reached
+
+The counter never switches to a second, separate database. It tells the user plainly; nothing is posted. A bill that
+was being completed stays on the screen and is kept on the counter (`Data\Drafts\till-draft.json`) with its
+idempotency key, so *Complete* can be pressed again when the server is back (or the bill is offered again after a
+restart) and it is posted once at most, even if the first attempt reached the server.
+
+## Multi-branch (future, not implemented)
+
+The current deployment is one shop. Several branches working offline would need, and are prepared for, the
+following; none of it is implemented or switched on today, and an incomplete synchronisation is deliberately not
+shipped:
+
+- branch-local stock ownership (each branch posts only its own warehouses' stock; transfers between branches are
+  documents sent and received);
+- globally unique transaction IDs (already: every key is a time-ordered GUID v7 made on the computer that creates it);
+- a durable outbox and inbox per branch (append-only, at-least-once delivery, idempotent receipt);
+- tested conflict resolution for master data (products, prices, customers).

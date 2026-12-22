@@ -33,17 +33,17 @@ public enum CustomerEntry
 /// <summary>The Customers tab: who owes what, payments received, balances from before the system and bad debts.</summary>
 public sealed partial class CustomerAccountsViewModel : AccountsTabViewModel
 {
-    private readonly CustomerAccountService _customers;
+    private readonly ICustomerAccountService _customers;
     private readonly DialogService _dialogs;
     private readonly ReceiptOutput _receipts;
-    private readonly SystemSettingsService _settings;
+    private readonly ISystemSettingsService _settings;
     private Guid _key = Guid.CreateVersion7();
     private Guid _takeBackKey = Guid.CreateVersion7();
     private bool _loading;
     private Guid? _wanted;
 
-    public CustomerAccountsViewModel(CustomerAccountService customers, CurrentSession session, DialogService dialogs, ReceiptOutput receipts,
-        SystemSettingsService settings, TimeProvider timeProvider, DisplayTimeZone timeZone)
+    public CustomerAccountsViewModel(ICustomerAccountService customers, CurrentSession session, DialogService dialogs, ReceiptOutput receipts,
+        ISystemSettingsService settings, TimeProvider timeProvider, DisplayTimeZone timeZone)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

@@ -42,6 +42,17 @@ public sealed record AdjustmentLineItem(string ArticleNumber, string ProductName
 
 public sealed record AdjustmentDetails(AdjustmentListItem Summary, IReadOnlyList<AdjustmentLineItem> Lines, string? RejectionReason, string? JournalNumber);
 
+/// <summary>The operations of <see cref="StockAdjustmentService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IStockAdjustmentService
+{
+    Task<AdjustmentResult> SubmitAsync(AdjustmentRequest request, CancellationToken cancellationToken = default);
+    Task<AdjustmentResult> ApproveAsync(Guid adjustmentId, CancellationToken cancellationToken = default);
+    Task RejectAsync(Guid adjustmentId, string? reason, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<AdjustmentListItem>> GetListAsync(AdjustmentListFilter filter = AdjustmentListFilter.All, int take = 300,
+            CancellationToken cancellationToken = default);
+    Task<AdjustmentDetails> GetDetailsAsync(Guid adjustmentId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Stock adjustments: damaged, missing, found, written-off, repaired and sample pairs and corrections. Someone with
 /// "Adjust stock" prepares one; when they may also approve adjustments it is posted at once, otherwise it waits for a
@@ -53,7 +64,7 @@ public sealed class StockAdjustmentService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<StockAdjustmentService> logger)
+    ILogger<StockAdjustmentService> logger) : IStockAdjustmentService
 {
     public const int MaxLines = 2000;
 

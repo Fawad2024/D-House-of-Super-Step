@@ -21,7 +21,7 @@ public sealed class NavigationCatalogTests
                 "Dashboard", "Point of Sale", "Sales History", "Returns and Exchanges", "Cash and Shifts", "Products", "Categories and Brands", "Inventory",
                 "Stock Adjustments", "Stock Transfers", "Stock Counts", "Purchases", "Suppliers", "Customers", "Promotions", "Accounts",
                 "Expenses", "Tax and FBR", "Employees", "Reports", "Barcode and Labels", "Users and Permissions", "Audit Logs", "Backup and Restore",
-                "Settings", "Help and Support",
+                "Counters and Computers", "Settings", "Help and Support",
             ],
             NavigationCatalog.Advanced.Select(e => e.Title));
     }

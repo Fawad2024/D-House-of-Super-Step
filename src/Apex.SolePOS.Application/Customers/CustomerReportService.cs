@@ -30,6 +30,13 @@ public sealed record CustomerReportInfo(CustomerReportKind Kind, string Name, st
     public override string ToString() => Name;
 }
 
+/// <summary>The operations of <see cref="CustomerReportService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ICustomerReportService
+{
+    Task<ReportTable> RunAsync(CustomerReportKind kind, DateOnly from, DateOnly to, Guid? customerId = null, CancellationToken cancellationToken = default);
+    Task ExportAsync(CustomerReportKind kind, DateOnly from, DateOnly to, Guid? customerId, Stream destination, CancellationToken cancellationToken = default);
+}
+
 /// <summary>Customer ledgers and loyalty reports, as tables for the screen and Excel.</summary>
 public sealed class CustomerReportService(
     IAppDbContextFactory dbFactory,
@@ -37,7 +44,7 @@ public sealed class CustomerReportService(
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
     IReportExporter exporter,
-    ILogger<CustomerReportService> logger)
+    ILogger<CustomerReportService> logger) : ICustomerReportService
 {
     public const int MaxRows = 5_000;
 

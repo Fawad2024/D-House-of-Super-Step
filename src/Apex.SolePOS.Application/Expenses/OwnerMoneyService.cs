@@ -13,6 +13,15 @@ using Microsoft.Extensions.Logging;
 
 namespace Apex.SolePOS.Application.Expenses;
 
+/// <summary>The operations of <see cref="OwnerMoneyService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IOwnerMoneyService
+{
+    Task<IReadOnlyList<ExpensePaymentOption>> GetOptionsAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<OwnerMoneyItem>> GetListAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+    Task<string> SaveAsync(OwnerMoneyRequest request, CancellationToken cancellationToken = default);
+    Task<string> ReverseAsync(Guid id, string? reason, Guid idempotencyKey, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Money the owner takes out for themselves (drawings) or puts into the business (capital), through petty cash, a bank
 /// account or a wallet. It is never an expense or income: it changes only what the owner has in the business. Cash of
@@ -23,7 +32,7 @@ public sealed class OwnerMoneyService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<OwnerMoneyService> logger)
+    ILogger<OwnerMoneyService> logger) : IOwnerMoneyService
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 

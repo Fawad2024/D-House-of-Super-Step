@@ -21,10 +21,10 @@ public sealed record CategoryBar(string Category, string AmountText, double Perc
 /// <summary>The Reports tab: choose a report and a period, see it and save it to Excel.</summary>
 public sealed partial class ExpenseReportsViewModel : ViewModelBase
 {
-    private readonly ExpenseReportService _reports;
+    private readonly IExpenseReportService _reports;
     private readonly DialogService _dialogs;
 
-    public ExpenseReportsViewModel(ExpenseReportService reports, CurrentSession session, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
+    public ExpenseReportsViewModel(IExpenseReportService reports, CurrentSession session, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(timeZone);
@@ -172,10 +172,10 @@ public sealed partial class BudgetRow(BudgetLine line) : ObservableObject
 /// <summary>The Budget tab: what each category may cost this month, and what it has cost so far.</summary>
 public sealed partial class ExpenseBudgetViewModel : ViewModelBase
 {
-    private readonly ExpenseSetupService _setup;
+    private readonly IExpenseSetupService _setup;
     private bool _changingMonth;
 
-    public ExpenseBudgetViewModel(ExpenseSetupService setup, CurrentSession session, TimeProvider timeProvider, DisplayTimeZone timeZone)
+    public ExpenseBudgetViewModel(IExpenseSetupService setup, CurrentSession session, TimeProvider timeProvider, DisplayTimeZone timeZone)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(timeZone);
@@ -299,11 +299,11 @@ public sealed record OwnerMoneyRow(OwnerMoneyItem Item)
 /// <summary>The Owner's money tab: money the owner puts into the shop or takes out. It is never income or an expense.</summary>
 public sealed partial class OwnerMoneyViewModel : ViewModelBase
 {
-    private readonly OwnerMoneyService _ownerMoney;
+    private readonly IOwnerMoneyService _ownerMoney;
     private readonly DialogService _dialogs;
     private Guid _key = Guid.CreateVersion7();
 
-    public OwnerMoneyViewModel(OwnerMoneyService ownerMoney, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
+    public OwnerMoneyViewModel(IOwnerMoneyService ownerMoney, DialogService dialogs, TimeProvider timeProvider, DisplayTimeZone timeZone)
     {
         ArgumentNullException.ThrowIfNull(timeZone);
         ArgumentNullException.ThrowIfNull(timeProvider);
@@ -450,13 +450,13 @@ public sealed record RegularExpenseRow(RecurringExpenseItem Item)
 /// <summary>The Set-up tab: the expense categories and the regular expenses the page reminds about.</summary>
 public sealed partial class ExpenseSetupViewModel : ViewModelBase
 {
-    private readonly ExpenseSetupService _setup;
-    private readonly ExpenseService _expenses;
+    private readonly IExpenseSetupService _setup;
+    private readonly IExpenseService _expenses;
     private readonly DateTime _today;
     private Guid? _categoryId;
     private Guid? _regularId;
 
-    public ExpenseSetupViewModel(ExpenseSetupService setup, ExpenseService expenses, TimeProvider timeProvider, DisplayTimeZone timeZone)
+    public ExpenseSetupViewModel(IExpenseSetupService setup, IExpenseService expenses, TimeProvider timeProvider, DisplayTimeZone timeZone)
     {
         ArgumentNullException.ThrowIfNull(timeZone);
         ArgumentNullException.ThrowIfNull(timeProvider);

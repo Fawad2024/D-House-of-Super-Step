@@ -43,6 +43,16 @@ public sealed record VoucherDetailLine(string Account, decimal Debit, decimal Cr
 
 public sealed record VoucherDetails(VoucherItem Item, IReadOnlyList<VoucherDetailLine> Lines);
 
+/// <summary>The operations of <see cref="VoucherService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IVoucherService
+{
+    Task<VoucherAccounts> GetAccountsAsync(VoucherKind kind, CancellationToken cancellationToken = default);
+    Task<VoucherResult> PostAsync(VoucherRequest request, CancellationToken cancellationToken = default);
+    Task<VoucherResult> ReverseAsync(Guid voucherId, string? reason, Guid idempotencyKey, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<VoucherItem>> GetListAsync(DateOnly from, DateOnly to, VoucherKind? kind = null, CancellationToken cancellationToken = default);
+    Task<VoucherDetails> GetAsync(Guid voucherId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Journal, payment, receipt, contra and opening vouchers: the entries an accountant makes by hand. Each is posted at
 /// once as a balanced journal entry. Accounts that must agree with a list kept elsewhere (stock, customers, suppliers…)
@@ -53,7 +63,7 @@ public sealed class VoucherService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<VoucherService> logger)
+    ILogger<VoucherService> logger) : IVoucherService
 {
     public const int MaxLines = 50;
 

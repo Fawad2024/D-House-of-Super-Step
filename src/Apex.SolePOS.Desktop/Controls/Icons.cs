@@ -88,6 +88,7 @@ public static class Icons
         ModuleKeys.Users => Admin,
         ModuleKeys.AuditLogs => List,
         ModuleKeys.Backup => Save,
+        ModuleKeys.Counters => Database,
         ModuleKeys.Settings => Settings,
         ModuleKeys.Help => Help,
         _ => Info,

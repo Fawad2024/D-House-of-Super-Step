@@ -16,8 +16,17 @@ namespace Apex.SolePOS.Application.Accounts;
 public sealed record ChartAccount(Guid Id, string Code, string Name, AccountGroup Group, string GroupName, decimal? Balance, bool IsActive, bool IsSystem, bool CanRename,
     bool CanSwitchOff);
 
+/// <summary>The operations of <see cref="ChartOfAccountsService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IChartOfAccountsService
+{
+    Task<IReadOnlyList<ChartAccount>> GetAsync(CancellationToken cancellationToken = default);
+    Task<string> CreateAsync(AccountGroup group, string name, CancellationToken cancellationToken = default);
+    Task RenameAsync(Guid accountId, string name, CancellationToken cancellationToken = default);
+    Task SetActiveAsync(Guid accountId, bool active, CancellationToken cancellationToken = default);
+}
+
 /// <summary>The chart of accounts: the list every entry is posted to. The shop can add accounts in most groups.</summary>
-public sealed class ChartOfAccountsService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext)
+public sealed class ChartOfAccountsService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext) : IChartOfAccountsService
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 

@@ -54,6 +54,21 @@ public sealed record CustomerPaymentResult(Guid Id, string Number, decimal Amoun
 internal sealed record CustomerEvent(Guid CustomerId, DateOnly Date, DateTime AtUtc, string Kind, string? Number, string Description, decimal Change, Guid? PaymentId = null,
     Guid? TakesBack = null);
 
+/// <summary>The operations of <see cref="CustomerAccountService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface ICustomerAccountService
+{
+    Task<IReadOnlyList<CustomerBalanceItem>> GetListAsync(string? search = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ReceiptOption>> GetPaymentOptionsAsync(CancellationToken cancellationToken = default);
+    Task<CustomerPaymentResult> ReceivePaymentAsync(CustomerPaymentRequest request, CancellationToken cancellationToken = default);
+    Task<CustomerPaymentReceipt> GetPaymentReceiptAsync(Guid paymentId, bool again, CancellationToken cancellationToken = default);
+    Task<string> ReversePaymentAsync(Guid paymentId, string? reason, Guid idempotencyKey, CancellationToken cancellationToken = default);
+    Task<string> SetOpeningBalanceAsync(Guid customerId, decimal amount, DateOnly asOf, Guid idempotencyKey, CancellationToken cancellationToken = default);
+    Task<string> WriteOffAsync(Guid customerId, decimal amount, string? reason, Guid idempotencyKey, CancellationToken cancellationToken = default);
+    Task<CustomerStatement> GetStatementAsync(Guid customerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CustomerAgeingRow>> GetAgeingAsync(CancellationToken cancellationToken = default);
+    Task<(decimal Ledgers, decimal Account)> ReconcileAsync(CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// What customers owe: payments they make, balances from before the system, and amounts written off. A payment is money
 /// against the Customers account; it is never a second sale.
@@ -63,7 +78,7 @@ public sealed class CustomerAccountService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<CustomerAccountService> logger)
+    ILogger<CustomerAccountService> logger) : ICustomerAccountService
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 

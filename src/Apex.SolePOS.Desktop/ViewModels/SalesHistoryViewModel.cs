@@ -33,14 +33,14 @@ public sealed record ReceiptLineRow(ReceiptLine Line)
 /// </summary>
 public sealed partial class SalesHistoryViewModel : PageViewModel
 {
-    private readonly SaleService _sales;
-    private readonly BusinessProfileService _business;
-    private readonly SystemSettingsService _settings;
+    private readonly ISaleService _sales;
+    private readonly IBusinessProfileService _business;
+    private readonly ISystemSettingsService _settings;
     private readonly ReceiptOutput _receipts;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
 
-    public SalesHistoryViewModel(SaleService sales, BusinessProfileService business, SystemSettingsService settings, ReceiptOutput receipts,
+    public SalesHistoryViewModel(ISaleService sales, IBusinessProfileService business, ISystemSettingsService settings, ReceiptOutput receipts,
         DialogService dialogs, ShareReceiptViewModel share, DisplayTimeZone timeZone, TimeProvider timeProvider, CurrentSession session)
     {
         Share = share;

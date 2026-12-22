@@ -59,7 +59,8 @@
 - `POST /api/auth/sign-in` returns a bearer token: 32 random bytes. Only its SHA-256 is stored
   (`UserSessions.TokenHash`), so a copy of the database does not reveal live tokens.
 - Each request re-reads the session and the user's current permissions. A token stops working when the session is
-  ended, expires, is idle for 30 minutes, or the user's access changes. Answers are 401 (not signed in or session
+  ended, expires, is idle for 30 minutes (API sessions; a counter's desktop session follows the desktop's screen lock
+  and expiry), or the user's access changes. Answers are 401 (not signed in or session
   ended), 403 (permission missing), 400 (business rule), 429 (sign-in paused).
 
 ### Optional sign-in PIN
@@ -356,6 +357,26 @@ shows them as "(hidden: purchase cost)" to anyone without "View purchase costs".
 packages** in any project, including transitive ones. Package versions are pinned centrally in
 `Directory.Packages.props`; repeat the check before each release.
 
+## Network mode
+
+- Counters talk only to the API, over https (TLS 1.2+). The desktop refuses an `http://` server address except on
+  the same computer. A self-signed server certificate is accepted only after the person compares its SHA-256
+  fingerprint with the one the install script printed; the counter then pins exactly that certificate.
+- Counters hold no database credentials. The API uses its own PostgreSQL login `apex_api` (not a superuser, cannot
+  create roles or databases, owns only the shop's database, `CONNECTION LIMIT 40`, `PUBLIC` revoked). Its password is
+  typed during installation and kept only in `appsettings.Production.json`, readable by Administrators, SYSTEM and
+  the service account. The PostgreSQL administrator password is never stored by the program.
+- The service runs as the virtual account `NT SERVICE\ApexSolePOSServer`; the firewall rule opens only its port, on
+  private and domain networks.
+- Every call is authenticated (bearer token of the user's session) except the setup, sign-in and public shop-profile
+  methods; permissions are checked in the services exactly as on a standalone PC. Restoring a database, API tokens
+  and the server's scheduled jobs cannot be called remotely at all.
+- Registered computers: each counter's key is 32 random bytes, kept on the counter with DPAPI and on the server as a
+  SHA-256 hash. A request without the right key is not treated as that counter (no drawer, no counter stamp).
+  Switching a computer off clears its key and ends its sessions.
+- The server refuses to start with plain HTTP on a network address, an unencrypted PostgreSQL connection to another
+  computer, or a SQLite database on a network address.
+
 ## Remaining risks
 
 | Risk | Why it remains | What reduces it |
@@ -364,7 +385,8 @@ packages** in any project, including transitive ones. Package versions are pinne
 | SQLite database not encrypted at rest | SQLCipher would add a native dependency and a key-management problem | BitLocker; encrypted backups |
 | `%ProgramData%\ApexSolePOS` writable by all local Windows users | Needed so every staff Windows account can run the program | Separate, password-protected Windows accounts; one shared shop account if possible |
 | Stolen sign-in passwords or PINs | People share or write down passwords | Lockout, per-computer pause, screen lock, PIN only on the till, password resets end sessions |
-| Network API exposed with weak TLS setup | Certificates are managed by the shop's IT | The API refuses plain HTTP to the network; use a trusted certificate and `VerifyFull` for PostgreSQL |
+| Network API exposed with weak TLS setup | Certificates are managed by the shop's IT | The API refuses plain HTTP to the network; counters pin the certificate; use a trusted certificate and `VerifyFull` for PostgreSQL |
+| Server administrator can read `appsettings.Production.json` | The service must read its database password | Only Administrators, SYSTEM and the service account; `apex_api` has no rights beyond the shop's database |
 | Audit "before" values limited to 2 000 characters | Keeps the log light | Long values are cut, never silently dropped |
 | New package vulnerabilities after release | Advisories appear later | Re-run the dependency check before each release |
 | Licence activation not audited | No licence feature exists yet | Add `license.activated` with the licence phase |
@@ -378,9 +400,10 @@ packages** in any project, including transitive ones. Package versions are pinne
   encrypted connection (STARTTLS).
 - The FBR credential (Tax and FBR › FBR setup) is encrypted the same way (DPAPI), never shown, logged or audited, and only
   sent to an https address. Only people with "Manage tax and FBR" can change it.
-- No production credentials in source control or configuration files. Future secrets (e.g. PostgreSQL password,
-  licence signing keys) go in Windows Credential Manager / DPAPI-protected storage or environment variables on the
-  server, never in `appsettings.json` committed to Git.
+- No production credentials in source control or configuration files. The shop server's PostgreSQL password is typed
+  during installation into `appsettings.Production.json` (access limited to Administrators, SYSTEM and the service);
+  a counter's terminal key is DPAPI-protected. Future secrets (licence signing keys) follow the same rule, never in
+  `appsettings.json` committed to Git.
 
 ## Reporting a vulnerability
 

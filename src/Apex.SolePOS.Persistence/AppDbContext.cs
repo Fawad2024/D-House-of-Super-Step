@@ -177,8 +177,20 @@ public sealed class AppDbContext : DbContext, IAppDbContext
 
     public DatabaseProvider Provider => DatabaseProviders.FromProviderName(Database.ProviderName);
 
+    /// <summary>
+    /// Only for <see cref="Transfer.DatabaseTransfer"/>: rows are inserted exactly as they were read (creation times, row
+    /// versions and audit details are not stamped again). Nothing can be changed or deleted in this mode.
+    /// </summary>
+    internal bool CopyMode { get; set; }
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        if (CopyMode)
+        {
+            RefuseAllButInserts();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
         ApplyRules();
         StampAuditEntriesAsync(sync: true, CancellationToken.None).GetAwaiter().GetResult();
         return base.SaveChanges(acceptAllChangesOnSuccess);
@@ -186,6 +198,12 @@ public sealed class AppDbContext : DbContext, IAppDbContext
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        if (CopyMode)
+        {
+            RefuseAllButInserts();
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
         ApplyRules();
         await StampAuditEntriesAsync(sync: false, cancellationToken);
         return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
@@ -207,7 +225,7 @@ public sealed class AppDbContext : DbContext, IAppDbContext
 
         if (_workstation is null)
         {
-            var machine = Check.NormalizeKey(Environment.MachineName);
+            var machine = Application.Common.Workstation.TerminalMatch;
             var terminals = Terminals.AsNoTracking().Where(t => t.NormalizedMachineName == machine && t.IsActive)
                 .Select(t => new { t.BranchId, t.Name, Counter = Counters.Where(c => c.Id == t.CounterId).Select(c => c.Name).FirstOrDefault() });
             var terminal = sync ? terminals.FirstOrDefault() : await terminals.FirstOrDefaultAsync(cancellationToken);
@@ -338,6 +356,14 @@ public sealed class AppDbContext : DbContext, IAppDbContext
                     entry.Property(nameof(AuditableEntity.CreatedByUserId)).IsModified = false;
                     break;
             }
+        }
+    }
+
+    private void RefuseAllButInserts()
+    {
+        if (ChangeTracker.Entries().FirstOrDefault(e => e.State is EntityState.Modified or EntityState.Deleted) is { } entry)
+        {
+            throw new InvalidOperationException($"Copying data only adds rows; {entry.Entity.GetType().Name} would be changed.");
         }
     }
 

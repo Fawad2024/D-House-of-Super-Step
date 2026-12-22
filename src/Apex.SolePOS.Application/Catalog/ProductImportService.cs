@@ -36,6 +36,16 @@ public sealed record ImportPreview(IReadOnlyList<ImportRowResult> Rows)
 
 public sealed record ImportResult(int ArticlesCreated, int ItemsCreated, int ArticlesSkipped, int RowsWithErrors);
 
+/// <summary>The operations of <see cref="ProductImportService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IProductImportService
+{
+    IReadOnlyList<ProductSheetRow> ReadFile(Stream stream);
+    Task WriteTemplateAsync(Stream stream, CancellationToken cancellationToken = default);
+    Task<int> ExportAsync(Stream stream, ProductQuery filter, CancellationToken cancellationToken = default);
+    Task<ImportPreview> PreviewAsync(IReadOnlyList<ProductSheetRow> rows, CancellationToken cancellationToken = default);
+    Task<ImportResult> ImportAsync(IReadOnlyList<ProductSheetRow> rows, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Excel import and export of articles. An import is always previewed first: every row is checked (required
 /// fields, prices, sizes, barcodes, categories) and duplicates are found, both inside the file and against the shop's
@@ -47,7 +57,7 @@ public sealed class ProductImportService(
     ProductService productService,
     TimeProvider timeProvider,
     IUserContext userContext,
-    ILogger<ProductImportService> logger)
+    ILogger<ProductImportService> logger) : IProductImportService
 {
     public const int MaxRows = 5000;
 

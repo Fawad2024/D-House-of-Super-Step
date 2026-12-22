@@ -27,6 +27,10 @@
                         <TextBlock Text="Make a backup" Style="{StaticResource SectionTitleText}" />
                         <TextBlock Style="{StaticResource SubtleText}" Margin="0,0,0,14" TextWrapping="Wrap"
                                    Text="Saves all shop data into one compressed file with checksums, checks it, and copies it to the extra places you set up. You can keep working while it runs." />
+                        <Border Style="{StaticResource InfoBanner}" Margin="0,0,0,12" Visibility="{Binding IsNetwork, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock TextWrapping="Wrap"
+                                       Text="This computer works with the shop server. Backups of the shop's data are made on the server computer, and the folders below are folders on the server." />
+                        </Border>
 
                         <Border Padding="14,12" CornerRadius="8" Margin="0,0,0,10">
                             <Border.Style>
@@ -62,7 +66,7 @@
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="Browse…" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
                                         controls:Ui.Glyph="{x:Static controls:Icons.Folder}" Command="{Binding BrowseBackupFolderCommand}"
-                                        ToolTip="Pick a folder, for example on a USB drive" />
+                                        ToolTip="Pick a folder, for example on a USB drive" Visibility="{Binding IsLocal, Converter={StaticResource BoolToVisibility}}" />
                                 <TextBox Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Backup folder" />
                             </DockPanel>
                         </HeaderedContentControl>
@@ -70,7 +74,8 @@
                             <Button Content="Back up now" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
                                     Command="{Binding BackupNowCommand}" Margin="0,0,8,0" />
                             <Button Content="Open folder" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                    controls:Ui.Glyph="{x:Static controls:Icons.Folder}" Command="{Binding OpenBackupFolderCommand}" />
+                                    controls:Ui.Glyph="{x:Static controls:Icons.Folder}" Command="{Binding OpenBackupFolderCommand}"
+                                    Visibility="{Binding IsLocal, Converter={StaticResource BoolToVisibility}}" />
                             <Button Content="Use default folder" Style="{StaticResource SubtleButton}" Command="{Binding UseDefaultFolderCommand}"
                                     ToolTip="{Binding DefaultFolder}" />
                         </WrapPanel>
@@ -83,7 +88,7 @@
                         <TextBlock Text="Restore from a backup" Style="{StaticResource SectionTitleText}" />
                         <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,12"
                                    Text="Replaces ALL current data with a backup. The backup is checked first, a copy of the current data is saved, and the program restarts when done. Close the program on every other computer first." />
-                        <TextBlock Text="Only the owner or an administrator can restore a backup." Style="{StaticResource CaptionText}"
+                        <TextBlock Text="{Binding RestoreUnavailableText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                    Visibility="{Binding CanRestore, Converter={StaticResource InverseBoolToVisibility}}" />
                         <StackPanel Visibility="{Binding CanRestore, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="1. Choose the backup" FontWeight="SemiBold" Margin="0,0,0,6" />
@@ -211,6 +216,7 @@
                                                     CommandParameter="{Binding}" />
                                             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" controls:Ui.Glyph="{x:Static controls:Icons.Folder}"
                                                     ToolTip="Choose the folder" AutomationProperties.Name="Choose the folder for this copy" Margin="4,0,0,0"
+                                                    Visibility="{Binding DataContext.IsLocal, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource BoolToVisibility}}"
                                                     Command="{Binding DataContext.BrowseCopyFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                     CommandParameter="{Binding}" />
                                             <ComboBox DockPanel.Dock="Left" Width="135" Margin="0,0,6,0" DisplayMemberPath="Text"
@@ -264,7 +270,7 @@
                 </Border>
 
                 <!-- Windows task -->
-                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Visibility="{Binding CanEditSchedule, Converter={StaticResource BoolToVisibility}}">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Visibility="{Binding CanEditWindowsTask, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel>
                         <TextBlock Text="Backups while the program is closed" Style="{StaticResource SectionTitleText}" />
                         <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,4,0,12"

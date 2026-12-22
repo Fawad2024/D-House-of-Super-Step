@@ -21,12 +21,12 @@ public sealed record CustomerOption(Guid? Id, string Name)
 public sealed partial class CustomerReportsViewModel : AccountsTabViewModel
 {
     private static readonly CustomerOption Everyone = new(null, "All customers");
-    private readonly CustomerReportService _reports;
-    private readonly CustomerService _customers;
+    private readonly ICustomerReportService _reports;
+    private readonly ICustomerService _customers;
     private readonly DialogService _dialogs;
     private bool _changing;
 
-    public CustomerReportsViewModel(CustomerReportService reports, CustomerService customers, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
+    public CustomerReportsViewModel(ICustomerReportService reports, ICustomerService customers, DialogService dialogs, CurrentSession session, DisplayTimeZone timeZone, TimeProvider timeProvider)
         : base(timeZone, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);

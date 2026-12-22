@@ -19,6 +19,20 @@ namespace Apex.SolePOS.Application.Sales;
 /// <summary>The shift closed by a hand-over and the shift it opened for the incoming cashier.</summary>
 public sealed record HandOverResult(ShiftReport Closed, ShiftSummary Opened);
 
+/// <summary>The operations of <see cref="ShiftService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IShiftService
+{
+    Task<CashDesk> GetDeskAsync(CancellationToken cancellationToken = default);
+    Task<string> UseThisComputerAsCounterAsync(CancellationToken cancellationToken = default);
+    Task<ShiftReport> GetShiftReportAsync(Guid shiftId, CancellationToken cancellationToken = default);
+    Task RecordReportPrintedAsync(Guid shiftId, CancellationToken cancellationToken = default);
+    Task<ShiftSummary> OpenShiftAsync(OpenShiftRequest request, CancellationToken cancellationToken = default);
+    Task<CashMovementItem> RecordMovementAsync(CashMovementRequest request, CancellationToken cancellationToken = default);
+    Task<CashMovementItem> ReverseMovementAsync(ReverseCashMovementRequest request, CancellationToken cancellationToken = default);
+    Task<ShiftReport> CloseShiftAsync(CloseShiftRequest request, CancellationToken cancellationToken = default);
+    Task<HandOverResult> HandOverAsync(HandOverShiftRequest request, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Cashier shifts and the cash in the drawer, counted by hand (no cash drawer hardware is needed). A shift opens with
 /// the cash counted in the drawer; sales and refunds of the counter are linked to it; cash put in or taken out
@@ -33,7 +47,7 @@ public sealed class ShiftService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<ShiftService> logger)
+    ILogger<ShiftService> logger) : IShiftService
 {
     /// <summary>An amount above this is taken for a typing mistake.</summary>
     public const decimal MaxAmount = SaleService.MaxAmount;
@@ -86,6 +100,12 @@ public sealed class ShiftService(
     public async Task<string> UseThisComputerAsCounterAsync(CancellationToken cancellationToken = default)
     {
         userContext.Demand(Permissions.SettingsManage);
+        if (Workstation.IsRemote)
+        {
+            // A network counter must be registered with its key (Counters and Computers), or the server cannot trust it.
+            throw new AppValidationException("Register this computer on the Counters and Computers page.");
+        }
+
         await using var db = dbFactory.CreateDbContext();
         var actor = await AccessControl.DemandCurrentAsync(db, userContext, Permissions.SettingsManage, cancellationToken);
         var branch = (await BranchContext.GetAsync(db, tracking: false, cancellationToken)).Branch;

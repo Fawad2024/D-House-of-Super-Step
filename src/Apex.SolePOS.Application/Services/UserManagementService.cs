@@ -101,6 +101,34 @@ public sealed record SessionSummary(
     DateTime? ExpiresAtUtc,
     bool IsCurrent);
 
+/// <summary>The operations of <see cref="UserManagementService"/>; in network mode the desktop reaches them through the API.</summary>
+public interface IUserManagementService
+{
+    Task<IReadOnlyList<UserSummary>> GetUsersAsync(CancellationToken cancellationToken = default);
+    Task<UserDetails> GetUserAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RoleSummary>> GetRolesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<BranchOption>> GetBranchesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<EmployeeOption>> GetEmployeesAsync(CancellationToken cancellationToken = default);
+    Task<Guid> CreateUserAsync(CreateUserRequest request, CancellationToken cancellationToken = default);
+    Task UpdateUserAsync(Guid userId, string username, string displayName, CancellationToken cancellationToken = default);
+    Task SetActiveAsync(Guid userId, bool active, CancellationToken cancellationToken = default);
+    Task ChangeRoleAsync(Guid userId, Guid roleId, CancellationToken cancellationToken = default);
+    Task SetRolesAsync(Guid userId, IReadOnlyCollection<Guid> roleIds, CancellationToken cancellationToken = default);
+    Task SetBranchesAsync(Guid userId, IReadOnlyCollection<BranchAssignment> assignments, Guid defaultBranchId,
+            CancellationToken cancellationToken = default);
+    Task ResetPasswordAsync(Guid userId, string temporaryPassword, string confirmPassword, CancellationToken cancellationToken = default);
+    Task RequirePasswordChangeAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task RemovePinAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task UnlockAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task LinkEmployeeAsync(Guid userId, Guid? employeeId, CancellationToken cancellationToken = default);
+    Task<Guid> CreateEmployeeForUserAsync(Guid userId, NewEmployeeRecord record, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LoginHistoryRow>> GetLoginHistoryAsync(Guid userId, int take = 200, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<AuditLogItem>> GetActivityAsync(Guid userId, int take = 200, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SessionSummary>> GetOpenSessionsAsync(Guid? userId = null, CancellationToken cancellationToken = default);
+    Task TerminateSessionAsync(Guid sessionId, CancellationToken cancellationToken = default);
+    Task<int> TerminateAllSessionsAsync(Guid userId, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Staff accounts: creating and editing them, roles, branches and counters, passwords and PINs, employee records,
 /// sign-in history, activity and sessions. Accounts are never deleted: a disabled account keeps its history.
@@ -111,7 +139,7 @@ public sealed class UserManagementService(
     IPasswordHasher passwordHasher,
     TimeProvider timeProvider,
     IUserContext userContext,
-    ILogger<UserManagementService> logger)
+    ILogger<UserManagementService> logger) : IUserManagementService
 {
     public const int MaxHistoryRows = 500;
 

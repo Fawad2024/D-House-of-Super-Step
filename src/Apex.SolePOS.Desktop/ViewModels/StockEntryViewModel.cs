@@ -55,7 +55,7 @@ public sealed record EntryLine(Guid VariantId, string ArticleNumber, string Arti
 /// transfers). The article is found by article number, item code (SKU), barcode or name; its colour × size grid shows
 /// what is there now in the chosen location.
 /// </summary>
-public sealed partial class StockEntryViewModel(ProductService products, StockService stock, Func<Func<Task>, Task<bool>> run) : ObservableObject
+public sealed partial class StockEntryViewModel(IProductService products, IStockService stock, Func<Func<Task>, Task<bool>> run) : ObservableObject
 {
     private Guid? _productId;
     private string _articleNumber = string.Empty;

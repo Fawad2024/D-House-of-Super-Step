@@ -20,12 +20,12 @@ public sealed record AdjustmentRow(AdjustmentListItem Item, string When, string 
 /// </summary>
 public sealed partial class StockAdjustmentsViewModel : PageViewModel
 {
-    private readonly StockAdjustmentService _adjustments;
-    private readonly StockService _stock;
+    private readonly IStockAdjustmentService _adjustments;
+    private readonly IStockService _stock;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
 
-    public StockAdjustmentsViewModel(StockAdjustmentService adjustments, StockService stock, ProductService products, CurrentSession session, DialogService dialogs,
+    public StockAdjustmentsViewModel(IStockAdjustmentService adjustments, IStockService stock, IProductService products, CurrentSession session, DialogService dialogs,
         DisplayTimeZone timeZone)
     {
         _adjustments = adjustments;
