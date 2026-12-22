@@ -26,20 +26,50 @@ public partial class App
     private IHost? _host;
     private SplashScreen? _splash;
 
+    /// <summary>Starts the program again (after a restore): the new copy waits until this one has closed.</summary>
+    public static void Restart()
+    {
+        if (Environment.ProcessPath is { } program)
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(program)
+            {
+                ArgumentList = { RestartAfterArgument, Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                UseShellExecute = false,
+            });
+        }
+
+        Current.Shutdown();
+    }
+
+    private const string RestartAfterArgument = "--restart-after";
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         UiLanguage.ApplyCulture(); // English (Pakistan) with dd-MMM-yyyy dates
+        WaitForPreviousCopy(e.Args);
+        var headless = e.Args.Contains(WindowsBackupTask.Argument, StringComparer.OrdinalIgnoreCase);
 
         // One copy per Windows session: two copies could post the same transaction twice.
         _singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out var createdNew);
         if (!createdNew)
         {
-            MessageBox.Show("The application is already running. Look for it on the taskbar.", ProductInfo.EngineName,
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            // The Windows backup task does nothing while the program is open: the open program makes the backups.
+            if (!headless)
+            {
+                MessageBox.Show("The application is already running. Look for it on the taskbar.", ProductInfo.EngineName,
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+
             _singleInstanceMutex.Dispose();
             _singleInstanceMutex = null;
             Shutdown();
+            return;
+        }
+
+        if (headless)
+        {
+            await RunScheduledBackupAsync(e.Args);
             return;
         }
 
@@ -51,23 +81,16 @@ public partial class App
 
         try
         {
-            var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings
-            {
-                ContentRootPath = AppContext.BaseDirectory,
-                Args = e.Args,
-            });
-            builder.Configuration.AddJsonFile("appsettings.json", optional: true, reloadOnChange: false);
-
-            var paths = new AppPaths(builder.Configuration["Storage:DataRoot"]);
-            paths.EnsureCreated();
-            ConfigureLogging(builder.Configuration, paths);
-            Log.Information("Starting {Engine} {Version}. Data folder: {DataRoot}", ProductInfo.EngineName, ProductInfo.Version, paths.DataRoot);
+            _host = BuildHost(e.Args);
             RegisterGlobalExceptionHandlers();
 
-            ConfigureServices(builder.Services, builder.Configuration, paths);
-            _host = builder.Build();
-
             await _host.Services.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+            if (await _host.Services.GetRequiredService<Application.Backups.RestoreService>().ReviewInterruptedRestoreAsync() is { } restoreNote)
+            {
+                CloseSplash();
+                MessageBox.Show(restoreNote, ProductInfo.EngineName, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+
             await _host.Services.GetRequiredService<ShellCoordinator>().StartAsync();
             CloseSplash();
         }
@@ -77,6 +100,65 @@ public partial class App
             Log.Fatal(ex, "Application failed to start");
             MessageBox.Show(UserMessages.ForStartup(ex), ProductInfo.EngineName, MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
+        }
+    }
+
+    private static IHost BuildHost(string[] args)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            ContentRootPath = AppContext.BaseDirectory,
+            Args = args,
+        });
+        builder.Configuration.AddJsonFile("appsettings.json", optional: true, reloadOnChange: false);
+
+        var paths = new AppPaths(builder.Configuration["Storage:DataRoot"]);
+        paths.EnsureCreated();
+        ConfigureLogging(builder.Configuration, paths);
+        Log.Information("Starting {Engine} {Version}. Data folder: {DataRoot}", ProductInfo.EngineName, ProductInfo.Version, paths.DataRoot);
+        ConfigureServices(builder.Services, builder.Configuration, paths);
+        return builder.Build();
+    }
+
+    /// <summary>
+    /// Started by the Windows scheduled task while the program is closed: makes the automatic backup if one is due
+    /// (daily, weekly or monthly), without any window, and exits. A failure is logged and recorded in the backup
+    /// history, so the dashboard reports it at the next start.
+    /// </summary>
+    private async Task RunScheduledBackupAsync(string[] args)
+    {
+        try
+        {
+            _host = BuildHost(args);
+            await _host.Services.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+            var result = await _host.Services.GetRequiredService<Application.Services.BackupService>().RunScheduledBackupIfDueAsync(fromWindowsTask: true);
+            Log.Information(result is null ? "Windows backup task: no backup due" : "Windows backup task: backup saved to {Path}", result?.Path);
+            Shutdown(0);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Windows backup task failed");
+            Shutdown(1);
+        }
+    }
+
+    /// <summary>After a restart (<see cref="Restart"/>), waits up to 30 seconds for the previous copy to close.</summary>
+    private static void WaitForPreviousCopy(string[] args)
+    {
+        var at = Array.IndexOf(args, RestartAfterArgument);
+        if (at < 0 || at + 1 >= args.Length || !int.TryParse(args[at + 1], System.Globalization.CultureInfo.InvariantCulture, out var id))
+        {
+            return;
+        }
+
+        try
+        {
+            using var previous = System.Diagnostics.Process.GetProcessById(id);
+            previous.WaitForExit(TimeSpan.FromSeconds(30));
+        }
+        catch (ArgumentException)
+        {
+            // already closed
         }
     }
 
@@ -131,6 +213,8 @@ public partial class App
         services.AddSingleton<CurrentSession>();
         services.AddSingleton<IUserContext>(sp => sp.GetRequiredService<CurrentSession>());
 
+        // The program's own settings file goes into every backup (the data itself is all in the database).
+        services.AddSingleton(new Application.Services.BackupSupportFiles([Path.Combine(AppContext.BaseDirectory, "appsettings.json")]));
         services.AddApplication(configuration["Regional:TimeZone"]);
         services.AddInfrastructure(paths);
         services.AddSqlitePersistence(paths.DatabaseFile);
@@ -147,6 +231,7 @@ public partial class App
         services.AddSingleton<SaleReceipts>();
         services.AddSingleton<ReceiptOutput>();
         services.AddSingleton<AutomaticBackupScheduler>();
+        services.AddSingleton<WindowsBackupTask>();
 
         // View models are created per window / per signed-in session (pages are kept for the session by MainViewModel).
         services.AddTransient<SetupViewModel>();

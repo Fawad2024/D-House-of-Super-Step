@@ -142,25 +142,84 @@ public sealed record CashPolicy(bool ShiftRequired, IReadOnlyList<decimal> Denom
                 : null);
 }
 
+/// <summary>An extra place that receives a copy of every backup (a folder on a USB drive, external disk, network or cloud folder).</summary>
+public sealed record BackupTarget(string Folder, BackupTargetKind Kind)
+{
+    /// <summary>The kind in words with the folder, for the history ("USB drive F:\ShopBackups", "Network folder \\pc\Backups").</summary>
+    public string Describe()
+    {
+        var text = $"{KindText(Kind)} {Path.TrimEndingDirectorySeparator(Folder.Trim())}";
+        return text.Length <= Domain.SystemData.BackupHistory.DestinationMaxLength ? text : text[..(Domain.SystemData.BackupHistory.DestinationMaxLength - 1)] + "…";
+    }
+
+    public static string KindText(BackupTargetKind kind) => kind switch
+    {
+        BackupTargetKind.UsbDrive => "USB drive",
+        BackupTargetKind.ExternalDisk => "External SSD or disk",
+        BackupTargetKind.NetworkFolder => "Network folder",
+        BackupTargetKind.CloudFolder => "Cloud folder",
+        _ => "Other folder",
+    };
+}
+
 public sealed record BackupSettings(string Folder, BackupSchedule Schedule, TimeOnly Time, int RetentionCount)
 {
     public const int MaxRetentionCount = 365;
+    public const int MaxCopies = 4;
     public static readonly TimeOnly DefaultTime = new(21, 0);
     public const int DefaultRetentionCount = 30;
 
     public static BackupSettings Default(string folder) => new(folder, BackupSchedule.Daily, DefaultTime, DefaultRetentionCount);
 
+    /// <summary>The day of a weekly backup.</summary>
+    public DayOfWeek Weekday { get; init; } = DayOfWeek.Sunday;
+
+    /// <summary>The day of a monthly backup (1–28, so that every month has it).</summary>
+    public int MonthDay { get; init; } = 1;
+
+    /// <summary>Also make a backup each time the application is closed.</summary>
+    public bool OnClose { get; init; }
+
+    /// <summary>Protect backups with the backup password (AES-256-GCM).</summary>
+    public bool Encrypt { get; init; }
+
+    /// <summary>Extra copies of every backup.</summary>
+    public IReadOnlyList<BackupTarget> Copies { get; init; } = [];
+
     /// <summary>Null when the settings are valid, otherwise a message for the user.</summary>
     public string? Check()
     {
-        if (string.IsNullOrWhiteSpace(Folder) || !Path.IsPathFullyQualified(Folder) || Folder.Length > 400)
+        if (!IsFullFolder(Folder))
         {
             return "Choose a full folder path for backups, for example E:\\Backups or a USB drive.";
         }
 
-        if (!Enum.IsDefined(Schedule))
+        if (!Enum.IsDefined(Schedule) || !Enum.IsDefined(Weekday))
         {
             return "Choose when automatic backups run.";
+        }
+
+        if (MonthDay is < 1 or > 28)
+        {
+            return "Choose a day of the month from 1 to 28 for the monthly backup.";
+        }
+
+        if (Copies.Count > MaxCopies)
+        {
+            return $"Choose at most {MaxCopies} extra places for copies.";
+        }
+
+        foreach (var copy in Copies)
+        {
+            if (!IsFullFolder(copy.Folder) || !Enum.IsDefined(copy.Kind))
+            {
+                return "Each extra copy needs a full folder path, for example F:\\ShopBackups or \\\\OFFICE-PC\\Backups.";
+            }
+
+            if (SameFolder(copy.Folder, Folder) || Copies.Count(c => SameFolder(c.Folder, copy.Folder)) > 1)
+            {
+                return "Each copy must go to a different folder from the backup folder and from the other copies.";
+            }
         }
 
         return RetentionCount is < 0 or > MaxRetentionCount
@@ -170,16 +229,52 @@ public sealed record BackupSettings(string Folder, BackupSchedule Schedule, Time
 
     /// <summary>"Keep all" is stored as 0.</summary>
     public bool KeepsAll => RetentionCount == 0;
+
+    public bool Equals(BackupSettings? other) =>
+        other is not null && Folder == other.Folder && Schedule == other.Schedule && Time == other.Time && RetentionCount == other.RetentionCount &&
+        Weekday == other.Weekday && MonthDay == other.MonthDay && OnClose == other.OnClose && Encrypt == other.Encrypt && Copies.SequenceEqual(other.Copies);
+
+    public override int GetHashCode() => HashCode.Combine(Folder, Schedule, Time, RetentionCount, Weekday, MonthDay, OnClose, Encrypt);
+
+    private static bool IsFullFolder(string? folder) => !string.IsNullOrWhiteSpace(folder) && Path.IsPathFullyQualified(folder) && folder.Length <= 400;
+
+    private static bool SameFolder(string a, string b) =>
+        string.Equals(Path.TrimEndingDirectorySeparator(a.Trim()), Path.TrimEndingDirectorySeparator(b.Trim()), StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>When the next automatic backup is due (pure calculation, in Pakistan time).</summary>
 public static class BackupPlanner
 {
-    /// <summary>The latest scheduled moment at or before <paramref name="localNow"/>.</summary>
-    public static DateTime MostRecentScheduledTime(DateTime localNow, TimeOnly time)
+    /// <summary>The latest daily scheduled moment at or before <paramref name="localNow"/>.</summary>
+    public static DateTime MostRecentScheduledTime(DateTime localNow, TimeOnly time) =>
+        MostRecentScheduledTime(localNow, new BackupSettings(@"C:\", BackupSchedule.Daily, time, 1));
+
+    /// <summary>The latest scheduled moment (daily, weekly or monthly) at or before <paramref name="localNow"/>.</summary>
+    public static DateTime MostRecentScheduledTime(DateTime localNow, BackupSettings settings)
     {
-        var today = localNow.Date + time.ToTimeSpan();
-        return today <= localNow ? today : today.AddDays(-1);
+        ArgumentNullException.ThrowIfNull(settings);
+        var time = settings.Time.ToTimeSpan();
+        switch (settings.Schedule)
+        {
+            case BackupSchedule.Weekly:
+            {
+                var back = ((int)localNow.DayOfWeek - (int)settings.Weekday + 7) % 7;
+                var candidate = localNow.Date.AddDays(-back) + time;
+                return candidate <= localNow ? candidate : candidate.AddDays(-7);
+            }
+
+            case BackupSchedule.Monthly:
+            {
+                var candidate = new DateTime(localNow.Year, localNow.Month, settings.MonthDay) + time;
+                return candidate <= localNow ? candidate : candidate.AddMonths(-1);
+            }
+
+            default:
+            {
+                var today = localNow.Date + time;
+                return today <= localNow ? today : today.AddDays(-1);
+            }
+        }
     }
 
     /// <summary>
@@ -188,12 +283,27 @@ public static class BackupPlanner
     /// </summary>
     public static bool IsDue(DateTime localNow, TimeOnly time, DateTime lastRunLocal) => lastRunLocal < MostRecentScheduledTime(localNow, time);
 
-    /// <summary>The next scheduled moment after <paramref name="localNow"/>.</summary>
+    public static bool IsDue(DateTime localNow, BackupSettings settings, DateTime lastRunLocal) =>
+        settings is { Schedule: not BackupSchedule.Off } && lastRunLocal < MostRecentScheduledTime(localNow, settings);
+
+    /// <summary>The next daily scheduled moment after <paramref name="localNow"/>.</summary>
     public static DateTime NextScheduledTime(DateTime localNow, TimeOnly time) => MostRecentScheduledTime(localNow, time).AddDays(1);
+
+    /// <summary>The next scheduled moment after <paramref name="localNow"/>.</summary>
+    public static DateTime NextScheduledTime(DateTime localNow, BackupSettings settings)
+    {
+        var last = MostRecentScheduledTime(localNow, settings);
+        return settings.Schedule switch
+        {
+            BackupSchedule.Weekly => last.AddDays(7),
+            BackupSchedule.Monthly => last.AddMonths(1),
+            _ => last.AddDays(1),
+        };
+    }
 }
 
 /// <summary>System settings stored in the database: devices, automatic backups, PIN sign-in, installation mode.</summary>
-public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext)
+public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext, ISecretProtector secrets)
 {
     internal static readonly string[] HardwareKeys =
     [
@@ -212,8 +322,11 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
     private static readonly string[] ReturnKeys =
         [AppSettingKeys.ReturnDays, AppSettingKeys.ExchangeDays, AppSettingKeys.RefundApprovalLimit, AppSettingKeys.MoneyRefunds, AppSettingKeys.DamagedReturnsLocation];
 
-    private static readonly string[] BackupKeys =
-        [AppSettingKeys.BackupFolder, AppSettingKeys.BackupSchedule, AppSettingKeys.BackupTime, AppSettingKeys.BackupRetention];
+    internal static readonly string[] BackupKeys =
+    [
+        AppSettingKeys.BackupFolder, AppSettingKeys.BackupSchedule, AppSettingKeys.BackupTime, AppSettingKeys.BackupRetention,
+        AppSettingKeys.BackupWeekday, AppSettingKeys.BackupMonthDay, AppSettingKeys.BackupOnClose, AppSettingKeys.BackupEncrypt, AppSettingKeys.BackupCopies,
+    ];
 
     public async Task<HardwareSettings> GetHardwareAsync(CancellationToken cancellationToken = default)
     {
@@ -513,7 +626,11 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
         return ReadBackup(await AppSettingsStore.ReadAsync(db, BackupKeys, cancellationToken));
     }
 
-    public async Task SaveBackupSettingsAsync(BackupSettings settings, CancellationToken cancellationToken = default)
+    /// <param name="newPassword">
+    /// A new backup password (stored encrypted for this Windows installation, never shown); null keeps the saved one.
+    /// Needed the first time encryption is switched on.
+    /// </param>
+    public async Task SaveBackupSettingsAsync(BackupSettings settings, string? newPassword = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var actor = userContext.Demand(Permissions.SettingsManage);
@@ -522,10 +639,40 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
             throw new AppValidationException(error);
         }
 
+        if (newPassword is not null && Backups.BackupEncryption.CheckPassword(newPassword) is { } weak)
+        {
+            throw new AppValidationException(weak);
+        }
+
         var now = timeProvider.GetUtcNow().UtcDateTime;
         await using var db = dbFactory.CreateDbContext();
+        if (settings.Encrypt && newPassword is null &&
+            AppSettingsStore.ParseText(await AppSettingsStore.ReadAsync(db, [AppSettingKeys.BackupPassword], cancellationToken), AppSettingKeys.BackupPassword) is null)
+        {
+            throw new AppValidationException("Type a backup password to protect the backups, and write it down: without it an encrypted backup cannot be restored.");
+        }
+
+        if (newPassword is not null)
+        {
+            await AppSettingsStore.WriteAsync(db, AppSettingKeys.BackupPassword, secrets.Protect(newPassword), now, cancellationToken);
+        }
+
         await WriteBackupAsync(db, settings, now, cancellationToken);
         AuditTrail.Record(db, now, actor, AuditActions.SettingsChanged, details: Describe(settings));
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Records that the Windows scheduled task for backups while the program is closed was set up or removed (the
+    /// desktop creates the task itself; this keeps the setting and the audit trail).
+    /// </summary>
+    public async Task SetBackupWindowsTaskAsync(bool enabled, string description, CancellationToken cancellationToken = default)
+    {
+        var actor = userContext.Demand(Permissions.SettingsManage);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        await using var db = dbFactory.CreateDbContext();
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.BackupWindowsTask, AppSettingsStore.Format(enabled), now, cancellationToken);
+        AuditTrail.Record(db, now, actor, AuditActions.BackupTaskChanged, details: description);
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -614,7 +761,34 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
             DateTimeStyles.None, out var parsed) ? parsed : BackupSettings.DefaultTime;
         var retention = int.TryParse(AppSettingsStore.ParseText(values, AppSettingKeys.BackupRetention), NumberStyles.Integer,
             CultureInfo.InvariantCulture, out var count) ? count : BackupSettings.DefaultRetentionCount;
-        return new BackupSettings(folder, AppSettingsStore.ParseEnum(values, AppSettingKeys.BackupSchedule, BackupSchedule.Off), time, retention);
+        var monthDay = int.TryParse(AppSettingsStore.ParseText(values, AppSettingKeys.BackupMonthDay), NumberStyles.Integer, CultureInfo.InvariantCulture,
+            out var day) && day is >= 1 and <= 28 ? day : 1;
+        return new BackupSettings(folder, AppSettingsStore.ParseEnum(values, AppSettingKeys.BackupSchedule, BackupSchedule.Off), time, retention)
+        {
+            Weekday = AppSettingsStore.ParseEnum(values, AppSettingKeys.BackupWeekday, DayOfWeek.Sunday),
+            MonthDay = monthDay,
+            OnClose = AppSettingsStore.ParseBool(values, AppSettingKeys.BackupOnClose),
+            Encrypt = AppSettingsStore.ParseBool(values, AppSettingKeys.BackupEncrypt),
+            Copies = ReadCopies(AppSettingsStore.ParseText(values, AppSettingKeys.BackupCopies)),
+        };
+    }
+
+    private static IReadOnlyList<BackupTarget> ReadCopies(string? json)
+    {
+        if (json is null)
+        {
+            return [];
+        }
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<BackupTarget>>(json)?
+                .Where(c => !string.IsNullOrWhiteSpace(c.Folder) && Enum.IsDefined(c.Kind)).Take(BackupSettings.MaxCopies).ToList() ?? [];
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return []; // a damaged value: no extra copies rather than a broken page
+        }
     }
 
     internal static async Task WriteHardwareAsync(IAppDbContext db, HardwareSettings settings, DateTime now, CancellationToken cancellationToken)
@@ -638,6 +812,12 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
         await AppSettingsStore.WriteAsync(db, AppSettingKeys.BackupSchedule, settings.Schedule.ToString(), now, cancellationToken);
         await AppSettingsStore.WriteAsync(db, AppSettingKeys.BackupTime, settings.Time.ToString("HH:mm", CultureInfo.InvariantCulture), now, cancellationToken);
         await AppSettingsStore.WriteAsync(db, AppSettingKeys.BackupRetention, settings.RetentionCount.ToString(CultureInfo.InvariantCulture), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.BackupWeekday, settings.Weekday.ToString(), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.BackupMonthDay, settings.MonthDay.ToString(CultureInfo.InvariantCulture), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.BackupOnClose, AppSettingsStore.Format(settings.OnClose), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.BackupEncrypt, AppSettingsStore.Format(settings.Encrypt), now, cancellationToken);
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.BackupCopies,
+            settings.Copies.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(settings.Copies), now, cancellationToken);
         await AppSettingsStore.WriteAsync(db, AppSettingKeys.LastAutomaticBackupUtc, AppSettingsStore.Format(now), now, cancellationToken);
     }
 
@@ -647,7 +827,18 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
         $"customer display {(s.CustomerDisplay ? $"yes ({s.CustomerDisplayScreen ?? "second screen"})" : "no")}.";
 
     internal static string Describe(BackupSettings s) =>
-        $"Backups: folder '{s.Folder}', " +
-        (s.Schedule == BackupSchedule.Daily ? $"automatic daily at {s.Time:HH:mm}" : "automatic backups off") +
-        (s.KeepsAll ? ", keep all." : $", keep the latest {s.RetentionCount}.");
+        $"Backups: folder '{s.Folder}', " + ScheduleText(s) +
+        (s.KeepsAll ? ", keep all" : $", keep the latest {s.RetentionCount}") +
+        (s.OnClose ? ", also when the program closes" : string.Empty) +
+        (s.Encrypt ? ", password-protected" : string.Empty) +
+        (s.Copies.Count == 0 ? "." : $", copies to {string.Join(", ", s.Copies.Select(c => $"{BackupTarget.KindText(c.Kind)} '{c.Folder}'"))}.");
+
+    /// <summary>"automatic daily at 21:00", "automatic every Sunday at 21:00", "automatic on day 1 of each month at 21:00" or "automatic backups off".</summary>
+    public static string ScheduleText(BackupSettings s) => s.Schedule switch
+    {
+        BackupSchedule.Daily => $"automatic daily at {s.Time:HH:mm}",
+        BackupSchedule.Weekly => $"automatic every {s.Weekday} at {s.Time:HH:mm}",
+        BackupSchedule.Monthly => $"automatic on day {s.MonthDay} of each month at {s.Time:HH:mm}",
+        _ => "automatic backups off",
+    };
 }

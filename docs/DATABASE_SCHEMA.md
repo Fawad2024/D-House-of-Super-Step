@@ -3766,6 +3766,8 @@ Entity `BackupHistory` · append-only
 |---|---|---|---|---|
 | Id | uuid | TEXT |  | PK |
 | CompletedAtUtc | timestamp with time zone | TEXT |  |  |
+| Destination | character varying(120) | TEXT | yes |  |
+| Encrypted | boolean | INTEGER |  |  |
 | ErrorMessage | character varying(500) | TEXT | yes |  |
 | FilePath | character varying(400) | TEXT |  |  |
 | Kind | character varying(30) | TEXT |  |  |
@@ -3782,7 +3784,7 @@ Indexes:
 
 Checks:
 
-- `CK_BackupHistories_Kind`: `"Kind" IN ('Manual', 'Automatic', 'BeforeRestore', 'BeforeUpgrade')`
+- `CK_BackupHistories_Kind`: `"Kind" IN ('Manual', 'Automatic', 'BeforeRestore', 'BeforeUpgrade', 'OnClose', 'ScheduledTask')`
 - `CK_BackupHistories_SizeBytes`: `"SizeBytes" >= 0`
 
 Triggers: `TR_BackupHistories_NoDelete`, `TR_BackupHistories_NoUpdate`

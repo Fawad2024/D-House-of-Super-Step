@@ -228,7 +228,12 @@ public sealed partial class DashboardViewModel(
     }
 
     private void ShowSystem(SystemStatus status, DateTime? previousSignIn) => SystemText = string.Join("   ·   ",
-        $"Last backup: {(status.LastBackupUtc is { } backup ? timeZone.Format(backup) : "none yet")}",
+        $"Last backup: {(status.LastBackupUtc is { } backup ? timeZone.Format(backup) : "none yet")}" +
+        (status.Backup is { LastAttemptFailed: true } ? " (the latest attempt failed)" : string.Empty),
+        status.Backup?.NextAutomaticUtc is { } next
+            ? $"Next automatic backup: {(next <= timeProvider.GetUtcNow().UtcDateTime ? "due now" : timeZone.Format(next))}" +
+              (status.Backup.Settings is { Copies.Count: > 0 } s ? $" (+{s.Copies.Count} cop{(s.Copies.Count == 1 ? "y" : "ies")})" : string.Empty)
+            : "Automatic backups: off",
         $"Your previous sign-in: {(previousSignIn is { } previous ? timeZone.Format(previous) : "this is your first")}",
         $"{status.ActiveUsers} active staff {(status.ActiveUsers == 1 ? "account" : "accounts")}",
         $"Shop data: {(status.DatabaseSizeBytes is { } bytes ? FormatSize(bytes) : "—")}");

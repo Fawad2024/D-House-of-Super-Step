@@ -8,6 +8,12 @@ public enum BackupKind
     Automatic = 1,
     BeforeRestore = 2,
     BeforeUpgrade = 3,
+
+    /// <summary>Made when the application was closed.</summary>
+    OnClose = 4,
+
+    /// <summary>Made by the Windows scheduled task while the application was closed.</summary>
+    ScheduledTask = 5,
 }
 
 /// <summary>A backup made (or attempted). Append-only: the history of backups cannot be altered.</summary>
@@ -15,6 +21,7 @@ public sealed class BackupHistory : Entity, IAppendOnly
 {
     public const int PathMaxLength = 400;
     public const int ErrorMaxLength = 500;
+    public const int DestinationMaxLength = 120;
 
     private BackupHistory()
     {
@@ -22,7 +29,7 @@ public sealed class BackupHistory : Entity, IAppendOnly
     }
 
     public BackupHistory(BackupKind kind, DateTime startedAtUtc, DateTime completedAtUtc, bool succeeded, string filePath, long sizeBytes,
-        string? sha256, Guid? userId, string? errorMessage)
+        string? sha256, Guid? userId, string? errorMessage, string? destination = null, bool encrypted = false)
         : this()
     {
         Kind = Check.Defined(kind, "backup kind");
@@ -34,6 +41,8 @@ public sealed class BackupHistory : Entity, IAppendOnly
         Sha256 = sha256 is { Length: 64 } ? sha256.ToLowerInvariant() : null;
         UserId = userId;
         ErrorMessage = errorMessage is null ? null : Truncate(errorMessage, ErrorMaxLength);
+        Destination = string.IsNullOrWhiteSpace(destination) ? null : Truncate(destination.Trim(), DestinationMaxLength);
+        Encrypted = encrypted;
     }
 
     public BackupKind Kind { get; private set; }
@@ -47,6 +56,12 @@ public sealed class BackupHistory : Entity, IAppendOnly
     public string? Sha256 { get; private set; }
     public Guid? UserId { get; private set; }
     public string? ErrorMessage { get; private set; }
+
+    /// <summary>Where this copy went in words ("Backup folder", "USB drive E:"…); null for older rows.</summary>
+    public string? Destination { get; private set; }
+
+    /// <summary>True when the file is protected with the backup password.</summary>
+    public bool Encrypted { get; private set; }
 
     private static string Truncate(string value, int max) => value.Length > max ? value[..max] : value;
 }

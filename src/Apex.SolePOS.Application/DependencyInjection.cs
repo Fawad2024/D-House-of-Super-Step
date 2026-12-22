@@ -16,6 +16,8 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services, string? displayTimeZoneId = null)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<Abstractions.MaintenanceMode>();
+        services.TryAddSingleton(new Services.BackupSupportFiles([]));
         services.AddSingleton(new DisplayTimeZone(displayTimeZoneId));
 
         services.AddTransient<SetupService>();

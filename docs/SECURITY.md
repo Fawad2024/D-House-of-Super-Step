@@ -269,6 +269,14 @@
 - Logs contain usernames and actions but never passwords, PINs, recovery keys or their hashes.
 - Before a database upgrade the previous file is copied to `UpgradeBackups` next to the database (same protection as
   the database itself).
+- **Backups** can be protected with a backup password: AES-256-GCM (authenticated, so a changed or cut file is refused)
+  with a key from PBKDF2-SHA256 (300 000 rounds, random salt per file). The password is stored for automatic backups
+  with Windows DPAPI (this Windows installation only) and is never shown, logged or written into a backup; on another
+  computer it must be typed. Unprotected backups are only compressed: keep them on an encrypted USB drive.
+- **Restoring** needs the "Restore database" permission (Owner, Administrator), the person's own password typed again
+  and the typed word RESTORE; the current data is saved first and the restore is audited (`backup.restored`), as are
+  failed backups (`backup.failed`) and the Windows backup task (`backup.task_changed`). The Windows task runs as the
+  Windows user who set it up, with normal rights (`/RL LIMITED`).
 - PostgreSQL connection strings (network mode) come from the environment or user secrets, never from files in the
   repository; the design-time factory names no server credentials.
 

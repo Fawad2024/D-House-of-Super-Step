@@ -63,6 +63,9 @@ public static class AuditActions
     public const string OpeningBalanceRecorded = "finance.opening_balance_recorded";
     public const string AutomaticBackupCreated = "backup.automatic_created";
     public const string AutomaticBackupFailed = "backup.automatic_failed";
+    public const string BackupFailed = "backup.failed";
+    public const string DatabaseRestored = "backup.restored";
+    public const string BackupTaskChanged = "backup.task_changed";
     public const string UserUpdated = "users.updated";
     public const string UserBranchesChanged = "users.branches_changed";
     public const string UserPasswordChangeRequired = "users.password_change_required";
@@ -243,6 +246,9 @@ public static class AuditActions
         [OpeningBalanceRecorded] = "Opening balance recorded",
         [AutomaticBackupCreated] = "Automatic backup created",
         [AutomaticBackupFailed] = "Automatic backup failed",
+        [BackupFailed] = "Backup failed",
+        [DatabaseRestored] = "Data restored from a backup",
+        [BackupTaskChanged] = "Backup while closed switched on or off",
         [UserUpdated] = "User details changed",
         [UserBranchesChanged] = "User branches changed",
         [UserPasswordChangeRequired] = "User must change password",

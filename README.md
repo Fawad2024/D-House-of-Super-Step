@@ -42,7 +42,10 @@ This repository is at **Prompt 22: Pakistan localization and tax**. What works t
 - Employees: staff records, attendance and leave, salesperson on the bill, sales targets, commission by rule, salaries, reports
 - Categories and brands (16 footwear categories to start), managed by the owner
 - Business settings (name, branch, address, shop contact, tax registration, exchange policy, receipt footer, logo)
-- Database backup on demand and automatically every day (consistent online copy, verified, old copies removed)
+- Backup and restore: whole-business backups on demand, daily, weekly, monthly and on closing (consistent online copy,
+  compressed, checksums, optional AES-256 password protection), extra copies to USB, SSD, network or cloud folders,
+  history and failure alerts, an optional Windows task for backups while the program is closed, and a checked in-app
+  restore with a safety copy and automatic roll-back ([docs/RECOVERY.md](docs/RECOVERY.md))
 - Append-only audit log (protected in code **and** by database triggers)
 - Dashboard: for the owner today's and the month's results, stock, money, alerts, charts and article advice by period and branch; for
   a cashier the shift, held bills, own sales and a stock search, never cost or profit. Help and Support page with the developer's WhatsApp support button

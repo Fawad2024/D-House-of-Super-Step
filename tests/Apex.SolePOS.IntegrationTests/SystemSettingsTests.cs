@@ -13,7 +13,10 @@ namespace Apex.SolePOS.IntegrationTests;
 public sealed class SystemSettingsTests
 {
     private static readonly string[] ExpectedAfterRetention =
-        ["ApexSolePOS-backup-20260103-090000.db", "ApexSolePOS-backup-20261213-210000.db", "ApexSolePOS-backup-latest.db", "my-copy.db", "notes.txt"];
+    [
+        "ApexSolePOS-backup-20260103-090000.db", "ApexSolePOS-backup-20261213-210000.apexbak", "ApexSolePOS-backup-20261213-210000.apexbak.sha256",
+        "ApexSolePOS-backup-latest.db", "my-copy.db", "notes.txt",
+    ];
 
     private static readonly byte[] JpegLogo = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, 1, 2, 3];
 
@@ -136,7 +139,7 @@ public sealed class SystemSettingsTests
         var result = await backups.RunScheduledBackupIfDueAsync();
         Assert.NotNull(result);
         Assert.True(File.Exists(result.Path));
-        Assert.Equal("ApexSolePOS-backup-20261213-210000.db", Path.GetFileName(result.Path));
+        Assert.Equal("ApexSolePOS-backup-20261213-210000.apexbak", Path.GetFileName(result.Path));
 
         Assert.Null(await backups.RunScheduledBackupIfDueAsync()); // not twice
 

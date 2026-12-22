@@ -30,6 +30,8 @@ public static class DependencyInjection
         services.AddSingleton<IAppDbContextFactory>(sp => sp.GetRequiredService<AppDbContextFactory>());
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
         services.AddSingleton<IDatabaseBackup, SqliteDatabaseBackup>();
+        services.AddSingleton<IDatabaseRestore, SqliteDatabaseRestore>();
+        services.AddTransient<Application.Backups.RestoreService>(); // restoring from the program is for the SQLite database
         return services;
     }
 }

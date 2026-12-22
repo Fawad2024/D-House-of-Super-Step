@@ -9,10 +9,10 @@ public static class DependencyInjection
 {
     /// <summary>
     /// Network mode: a PostgreSQL server. The connection string comes from configuration or the environment, never from
-    /// source code. Backups are the server's job (pg_dump or the host's snapshots), so no <see cref="IDatabaseBackup"/>
-    /// is registered here.
+    /// source code. Backups use pg_dump (<see cref="PostgreSqlDatabaseBackup"/>); a PostgreSQL database is restored by
+    /// the server's administrator with pg_restore (see the recovery guide), not from the program.
     /// </summary>
-    public static IServiceCollection AddPostgreSqlPersistence(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddPostgreSqlPersistence(this IServiceCollection services, string connectionString, string? pgDumpPath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         services.TryAddSingleton(TimeProvider.System);
@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddSingleton<AppDbContextFactory>();
         services.AddSingleton<IAppDbContextFactory>(sp => sp.GetRequiredService<AppDbContextFactory>());
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
+        services.AddSingleton<IDatabaseBackup>(new PostgreSqlDatabaseBackup(connectionString, pgDumpPath));
         return services;
     }
 

@@ -20,7 +20,13 @@ public sealed class BackupAndDashboardTests
         Assert.StartsWith(Path.Combine(folder, BackupService.FilePrefix + "20261213-100000"), path, StringComparison.Ordinal); // 05:00 UTC = 10:00 PKT
         Assert.False(File.Exists(path + "-wal"));
 
-        await using (var copy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()))
+        Assert.EndsWith(BackupService.FileExtension, path, StringComparison.Ordinal);
+        Assert.True(File.Exists(path + Apex.SolePOS.Application.Backups.BackupArchive.ChecksumExtension));
+        var work = Path.Combine(host.Directory, "opened");
+        var opened = await Apex.SolePOS.Application.Backups.BackupArchive.OpenAsync(path, null, work, TestContext.Current.CancellationToken);
+        Assert.NotNull(opened.Manifest);
+        Assert.Equal("D House of Super Steps", opened.Manifest.Contents.BusinessName);
+        await using (var copy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = opened.DatabaseFile, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()))
         {
             await copy.OpenAsync();
             await using var command = copy.CreateCommand();
@@ -43,7 +49,7 @@ public sealed class BackupAndDashboardTests
         var first = await host.Get<BackupService>().CreateBackupAsync(folder);
         var second = await host.Get<BackupService>().CreateBackupAsync(folder);
         Assert.NotEqual(first, second);
-        Assert.Equal(2, Directory.GetFiles(folder).Length);
+        Assert.Equal(2, Directory.GetFiles(folder, "*" + BackupService.FileExtension).Length);
     }
 
     [Fact]

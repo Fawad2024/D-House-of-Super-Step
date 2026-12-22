@@ -21,7 +21,11 @@ public sealed record SystemStatus(
     int TotalUsers,
     DateTime? LastBackupUtc,
     string DatabaseLocation,
-    long? DatabaseSizeBytes);
+    long? DatabaseSizeBytes)
+{
+    /// <summary>The backup schedule, next automatic backup, last failure and protection.</summary>
+    public BackupStatus? Backup { get; init; }
+}
 
 /// <summary>
 /// The owner's figures. A figure is null when the signed-in person may not see it, so a screen cannot show it by
@@ -203,7 +207,7 @@ public sealed class DashboardService(
         var alerts = new List<DashboardAlert>();
         if (user.HasPermission(Permissions.BackupCreate))
         {
-            await AddBackupAsync(db, alerts, cancellationToken);
+            await AddBackupAsync(alerts, cancellationToken);
         }
 
         if (user.HasPermission(Permissions.SalesCashReports))
@@ -245,16 +249,17 @@ public sealed class DashboardService(
         return [.. alerts.OrderByDescending(a => a.IsUrgent).ThenBy(a => a.Kind)];
     }
 
-    private async Task AddBackupAsync(IAppDbContext db, List<DashboardAlert> alerts, CancellationToken cancellationToken)
+    private async Task AddBackupAsync(List<DashboardAlert> alerts, CancellationToken cancellationToken)
     {
-        var last = await db.BackupHistories.AsNoTracking().OrderByDescending(b => b.StartedAtUtc).Select(b => new { b.Succeeded, b.StartedAtUtc }).FirstOrDefaultAsync(cancellationToken);
-        if (last is { Succeeded: false })
+        var status = await backupService.GetStatusAsync(cancellationToken);
+        if (status is { LastAttemptFailed: true, LastFailureUtc: { } failed })
         {
             alerts.Add(new DashboardAlert(DashboardAlertKind.BackupFailed, true, "The last backup failed",
-                $"It was tried on {displayTimeZone.Format(last.StartedAtUtc)}. Check that the backup folder or USB drive is there, then make a backup now.", ModuleKeys.Backup));
+                $"It was tried on {displayTimeZone.Format(failed)} ({status.LastFailure}). Check that the backup folder, USB drive or network folder is there, then make a backup now.",
+                ModuleKeys.Backup));
         }
 
-        var good = (await backupService.GetLastBackupAsync(cancellationToken)).LastBackupUtc;
+        var good = status.LastSuccessUtc;
         if (good is null || (Now - good.Value).TotalDays > BackupDays)
         {
             alerts.Add(new DashboardAlert(DashboardAlertKind.BackupMissing, good is null, good is null ? "No backup has been made yet" : $"The last backup is {(int)(Now - good.Value).TotalDays} days old",
@@ -341,9 +346,9 @@ public sealed class DashboardService(
         var businessName = (await BranchContext.FindAsync(db, tracking: false, cancellationToken))?.Organization.Name;
         var totalUsers = await db.Users.CountAsync(cancellationToken);
         var activeUsers = await db.Users.CountAsync(u => u.IsActive, cancellationToken);
-        var backup = await backupService.GetLastBackupAsync(cancellationToken);
+        var backup = await backupService.GetStatusAsync(cancellationToken);
 
-        return new SystemStatus(businessName, activeUsers, totalUsers, backup.LastBackupUtc,
-            databaseBackup.DatabaseLocation, databaseBackup.GetDatabaseSize());
+        return new SystemStatus(businessName, activeUsers, totalUsers, backup.LastSuccessUtc,
+            databaseBackup.DatabaseLocation, databaseBackup.GetDatabaseSize()) { Backup = backup };
     }
 }

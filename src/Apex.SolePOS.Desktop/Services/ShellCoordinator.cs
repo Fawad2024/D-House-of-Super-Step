@@ -84,12 +84,12 @@ public sealed class ShellCoordinator(IServiceProvider services, SetupService set
         var vm = services.GetRequiredService<MainViewModel>();
         var window = new MainWindow { DataContext = vm };
         vm.LoggedOut += async (_, _) => await ShowLoginAsync(vm.SignOutReason);
-        window.Closing += (_, e) => OnMainWindowClosing(vm, e);
+        window.Closing += (_, e) => OnMainWindowClosing(window, vm, e);
         Show(window);
         await vm.InitializeAsync();
     }
 
-    private async void OnMainWindowClosing(MainViewModel vm, CancelEventArgs e)
+    private async void OnMainWindowClosing(Window window, MainViewModel vm, CancelEventArgs e)
     {
         if (_switching || _exiting)
         {
@@ -102,10 +102,30 @@ public sealed class ShellCoordinator(IServiceProvider services, SetupService set
             return;
         }
 
-        // Record the sign-out in the audit log, then exit.
+        // The backup when closing (if switched on), then record the sign-out in the audit log, then exit.
         _exiting = true;
         try
         {
+            var title = window.Title;
+            window.Title = "Saving a backup before closing…";
+            window.IsEnabled = false;
+            System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+            string? backupProblem;
+            try
+            {
+                backupProblem = await backupScheduler.RunClosingBackupAsync();
+            }
+            finally
+            {
+                System.Windows.Input.Mouse.OverrideCursor = null;
+                window.Title = title;
+            }
+
+            if (backupProblem is not null)
+            {
+                dialogs.ShowError($"{backupProblem} The program will now close; make a backup from Backup and Restore next time.", "Backup when closing");
+            }
+
             await vm.SignOutAsync(returnToSignIn: false);
         }
         finally

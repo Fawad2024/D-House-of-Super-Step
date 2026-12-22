@@ -20,4 +20,29 @@ public enum BackupSchedule
 
     /// <summary>Once a day at a set time (a missed backup runs at the next start).</summary>
     Daily = 1,
+
+    /// <summary>Once a week, on a set day and time.</summary>
+    Weekly = 2,
+
+    /// <summary>Once a month, on a set day (1–28) and time.</summary>
+    Monthly = 3,
+}
+
+/// <summary>Where an extra copy of each backup goes. Only the label differs: every destination is a folder.</summary>
+public enum BackupTargetKind
+{
+    /// <summary>A USB flash drive (taken home every evening).</summary>
+    UsbDrive = 0,
+
+    /// <summary>An external SSD or hard disk.</summary>
+    ExternalDisk = 1,
+
+    /// <summary>A shared folder on another computer of the shop (\\computer\share or a mapped drive).</summary>
+    NetworkFolder = 2,
+
+    /// <summary>A folder that a cloud program (OneDrive, Google Drive, Dropbox) keeps in step with the internet.</summary>
+    CloudFolder = 3,
+
+    /// <summary>Another folder or disk of this computer.</summary>
+    LocalFolder = 4,
 }

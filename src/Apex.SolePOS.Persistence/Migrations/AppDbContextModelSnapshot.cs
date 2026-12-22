@@ -7869,6 +7869,13 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.Property<DateTime>("CompletedAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Destination")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Encrypted")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ErrorMessage")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
@@ -7911,7 +7918,7 @@ namespace Apex.SolePOS.Persistence.Migrations
 
                             t.HasTrigger("TR_BackupHistories_NoUpdate");
 
-                            t.HasCheckConstraint("CK_BackupHistories_Kind", "\"Kind\" IN ('Manual', 'Automatic', 'BeforeRestore', 'BeforeUpgrade')");
+                            t.HasCheckConstraint("CK_BackupHistories_Kind", "\"Kind\" IN ('Manual', 'Automatic', 'BeforeRestore', 'BeforeUpgrade', 'OnClose', 'ScheduledTask')");
 
                             t.HasCheckConstraint("CK_BackupHistories_SizeBytes", "\"SizeBytes\" >= 0");
                         });

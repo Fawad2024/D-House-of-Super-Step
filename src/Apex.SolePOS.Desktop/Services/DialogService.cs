@@ -48,6 +48,26 @@ public sealed class DialogService(ThemeService themes)
         return picked == true ? dialog.FileName : null;
     }
 
+    /// <summary>Lets the user choose a backup file (.apexbak, or a .db copy from an earlier version). Null when cancelled.</summary>
+    public string? PickBackupFile(string title, string? initialFolder)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = title,
+            Filter = "Backups (*.apexbak, *.db)|*.apexbak;*.db",
+            Multiselect = false,
+            CheckFileExists = true,
+        };
+        if (!string.IsNullOrWhiteSpace(initialFolder) && Directory.Exists(initialFolder))
+        {
+            dialog.InitialDirectory = initialFolder;
+        }
+
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FileName : null;
+    }
+
     /// <summary>Lets the user choose a photo or PDF of a bill. Returns the file path, or null when cancelled.</summary>
     public string? PickReceiptFile(string title)
     {

@@ -345,17 +345,33 @@ dotnet dotnet-ef migrations add <Name> -p src/Apex.SolePOS.Persistence.PostgreSq
 | `LabelPrintHistory` | `LabelPrintJobs` and `LabelPrintLines` (append-only, triggers in the same migration) |
 | `PakistanTax` | tax groups gain exempt and active; `TaxCategoryRates`, `FbrSubmissions` and `FbrSubmissionAttempts`; sale lines gain the group, `TaxIncluded` and `TaxExempt` (net-amount and tax checks); sales gain the rounding and discount rules (existing sales: per line, after discounts) |
 | `PakistanTaxTriggers` | recreates the locked-row triggers of `Sales`, `SaleLines`, `SalePayments` and `SalePromotions` that SQLite dropped when it rebuilt `Sales` |
+| `BackupRecovery` | `BackupHistories` gains `Destination` and `Encrypted`, and the kinds `OnClose` and `ScheduledTask` |
+| `BackupRecoveryTriggers` | recreates the append-only triggers of `BackupHistories` that SQLite dropped when it rebuilt the table |
 
 PostgreSQL starts at `InitialCreate`, which creates the same schema and triggers.
 
 ## Backup and restore
 
-- **Backup**: SQLite online backup API into `ApexSolePOS-backup-YYYYMMDD-HHmmss.db` (Pakistan time in the name),
-  journal switched to DELETE so the file is self-contained, then `PRAGMA quick_check`. Every manual, automatic and
-  pre-upgrade backup, successful or not, is recorded in `BackupHistories` with its size and SHA-256.
-- **Automatic backup**: daily at the chosen time while the program runs; a missed time runs at the next start.
-  Retention removes only the oldest files whose names match the backup pattern.
-- **Restore**: in-app restore is planned (phase 12); see the manual procedure in the user guide.
+- **Backup** (`BackupService`): the SQLite online backup API into a temporary copy (journal switched to DELETE so the
+  file is self-contained, then `PRAGMA quick_check`), checked again with `integrity_check` and `foreign_key_check` and
+  described (applied migrations, counts, journal debit and credit totals). It is packed with `manifest.json`
+  (SHA-256 of every entry), `HOW-TO-RESTORE.txt` and `support/appsettings.json` into a zip (optimal compression)
+  `ApexSolePOS-backup-YYYYMMDD-HHmmss.apexbak` (Pakistan time in the name), optionally encrypted (AES-256-GCM in 1 MiB
+  chunks, PBKDF2-SHA256 key), written as `.partial` and renamed when complete, with a `.sha256` file next to it. It is
+  then copied to up to four extra places, each copy checked against the checksum. Every backup, copy and failure is a
+  row in `BackupHistories` (kind, destination, size, SHA-256, encrypted, error).
+- **PostgreSQL**: `pg_dump --format=custom` (`PostgreSqlDatabaseBackup`), password in `PGPASSWORD`; restored by the
+  server administrator with `pg_restore` (see RECOVERY.md).
+- **Schedules**: daily, weekly or monthly at the chosen time while the program runs (a missed time runs at the next
+  start), on closing, and optionally from a Windows task that starts the program with `--scheduled-backup` (no window).
+  Retention removes only the oldest files whose names match the backup pattern (`.apexbak` and older `.db`), with their
+  `.sha256` files, in the backup folder and in each copy folder.
+- **Restore** (`RestoreService`, SQLite): checks the package and the database (integrity, foreign keys, an Apex
+  database, migrations not newer than the program, figures equal to the manifest, debits equal credits), saves the
+  current data (`Before restore` folder), enters maintenance mode (`MaintenanceMode`: every other database context is
+  refused), writes the backup into the live database with SQLite's backup API (one transaction; never a file copy over
+  the live file), migrates an older backup, checks the result again and records the restore. On any failure the saved
+  copy is written back. `restore-in-progress.json` next to the database marks an unfinished restore for the next start.
 
 ## Settings tables
 

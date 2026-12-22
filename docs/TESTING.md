@@ -22,6 +22,40 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-22 (Prompt 23, automatic backup and recovery)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **821 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) — 822 in all. After small wording and layout changes found in the screenshots, the build (0 warnings), all unit tests and the backup, settings and dashboard tests were run again: all passed |
+
+New tests:
+
+- `BackupTests` (unit): AES-256-GCM encryption round trip for empty, one-byte, chunk-edge and several-chunk files; a wrong
+  password, a changed byte, a cut file, added bytes and no password are all refused (and leave no output file); the same
+  file encrypts differently each time; backup passwords need 8 characters; a package holds the database and support
+  files with a SHA-256 per entry, plain and encrypted; non-backups are refused; daily, weekly and monthly due times
+  (across the year end), a missed backup is due once, off is never due; copies must be full, distinct folders, at most
+  four; backup file names recognised exactly; the Windows task command line (daily at the backup time,
+  `--scheduled-backup`, normal rights); every recovery situation has steps.
+- `BackupRecoveryTests` (integration): a backup is a checked package with the whole business (manifest figures,
+  migrations, checksum file, history row); **a real restore gives back every account balance, the sales and the stock
+  exactly, stock reconciles, the books balance, and the safety copy made before it restores the later sale again**;
+  password-protected backups (refused without a password, too short, wrong password; the saved password works; no
+  readable table names in the file; restore with the password); a damaged or cut backup is refused before anything
+  changes; a backup from a newer version is refused; restore needs the permission (a manager may back up but not
+  restore), the own password and the typed word; copies to every extra place, a failed copy reported in the history,
+  the status and the dashboard alert; weekly and monthly runs on their day, the Windows task kind and the backup on
+  closing; maintenance mode shuts out every other use of the data; an interrupted restore is reported at the next start;
+  pg_dump arguments never contain the password.
+- Off-screen harness (`backup`, `backupdark`): weekly schedule, backup on closing and two extra copies saved; **Back up
+  now** made the package, the USB copy was checked and the blocked "network" copy was reported on the page, in the
+  history and as a dashboard alert; **Check this backup** listed every check as passed. No Windows task was created.
+  Fixed: copy labels now show the whole folder, and the history table got its own full-width row (its result column was
+  cut off).
+- Updated: `BackupAndDashboardTests` and `SystemSettingsTests` (packages instead of plain `.db` copies; retention keeps
+  older `.db` backups in the same count and removes the `.sha256` files with them).
+
 ## Results — 2026-12-22 (Prompt 22, Pakistan localization and tax)
 
 | Step | Result |

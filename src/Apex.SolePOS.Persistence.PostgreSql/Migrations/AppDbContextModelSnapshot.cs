@@ -7874,6 +7874,13 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.Property<DateTime>("CompletedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Destination")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<bool>("Encrypted")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("ErrorMessage")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -7916,7 +7923,7 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                             t.HasTrigger("TR_BackupHistories_NoUpdate");
 
-                            t.HasCheckConstraint("CK_BackupHistories_Kind", "\"Kind\" IN ('Manual', 'Automatic', 'BeforeRestore', 'BeforeUpgrade')");
+                            t.HasCheckConstraint("CK_BackupHistories_Kind", "\"Kind\" IN ('Manual', 'Automatic', 'BeforeRestore', 'BeforeUpgrade', 'OnClose', 'ScheduledTask')");
 
                             t.HasCheckConstraint("CK_BackupHistories_SizeBytes", "\"SizeBytes\" >= 0");
                         });

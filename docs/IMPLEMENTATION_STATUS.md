@@ -648,6 +648,37 @@ both. New audit actions: tax group changed, tax rate added, tax rules changed, F
 - The Urdu receipts were checked as images and PDF here, not on a real thermal printer. On narrow rolls a long Urdu label
   wraps over two lines; each line reads correctly, and the Urdu wording avoids brackets for this reason.
 
+## Prompt 23 — Automatic backup and recovery ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| Backup content: SQLite database, PostgreSQL where applicable, product images, logo, settings, receipt and report templates, supporting files | ✅ | Images, the logo and all settings and templates live in the database, so the database copy holds them; `support/appsettings.json` is added (`BackupSupportFiles`). PostgreSQL: `pg_dump --format=custom` (`PostgreSqlDatabaseBackup`) |
+| Consistent SQLite online backup, never a file copy | ✅ | `SqliteDatabaseBackup` (SQLite backup API, `quick_check`), checked again (`integrity_check`, `foreign_key_check`) before packing |
+| Backup now, daily, weekly, monthly, on closing | ✅ | Backup and Restore page; `BackupPlanner` (weekday, day 1–28), `RunClosingBackupAsync` from the window's closing |
+| USB, external SSD, local network, optional cloud folder | ✅ | Up to four extra copies (`BackupTarget`, kinds USB drive, external SSD or disk, network folder, cloud folder, other), each checked by SHA-256 |
+| Timestamped files, compression, checksums, optional authenticated encryption | ✅ | `ApexSolePOS-backup-YYYYMMDD-HHmmss.apexbak` (zip with manifest and per-file SHA-256, `.sha256` beside it); `BackupEncryption` AES-256-GCM, PBKDF2-SHA256, password stored with DPAPI |
+| History, retention, size, status, last success, failure notifications | ✅ | `BackupHistories` (destination, encrypted), history table on the page, retention in every folder, status card, dashboard line and "last backup failed" alert, message when a closing backup fails |
+| Optional Windows task while closed; no claim for a powered-off PC | ✅ | **Set up in Windows** (`WindowsBackupTask`, schtasks daily at the backup time, `--scheduled-backup` headless mode, does nothing when the program is open). Text everywhere says it needs the computer on and the user signed in |
+| Restore workflow 1–10 | ✅ | `RestoreService`: Restore database permission + own password; file; checksums and integrity; database version (newer refused, older migrated); safety backup; typed RESTORE + confirmation; `MaintenanceMode`; SQLite backup API into the live database; integrity, figures and balanced books checked (automatic roll-back); restart (`App.Restart`) |
+| Never silently overwrite a live database | ✅ | Restore needs the person at every step; an unfinished restore is reported at the next start |
+| Recovery instructions (Windows reinstall, drive failure, new computer, corruption, accidental loss) | ✅ | `RecoveryGuide` on the page and in every backup's HOW-TO-RESTORE.txt; `docs/RECOVERY.md` |
+| Backup status on the dashboard | ✅ | System line: last backup, failed attempt, next automatic backup and copies; alerts |
+| Test actual restoration and accounting reconciliation | ✅ | `BackupRecoveryTests`: a real restore gives back every account balance, sales and stock exactly, stock reconciles, the safety copy restores the later sale; encrypted, damaged, cut, newer-version and permission cases |
+
+New audit actions: backup failed, data restored from a backup, backup while closed switched on or off. Migrations
+`BackupRecovery` (both providers) and `BackupRecoveryTriggers` (SQLite).
+
+### Known limitations / follow-ups from Prompt 23
+
+- Restoring is in the program for the SQLite database only; a PostgreSQL backup is restored by the server
+  administrator with `pg_restore` (RECOVERY.md).
+- A fresh installation needs the short first-time setup before a backup can be restored (restore is for a signed-in
+  owner or administrator).
+- The cloud destination is a cloud-synced folder (OneDrive, Google Drive, Dropbox); the program has no cloud account of
+  its own and does not upload by itself.
+- The Windows task was checked by its command line in tests; creating it was not run on this machine. It needs the
+  user signed in to Windows.
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -665,7 +696,7 @@ both. New audit actions: tax group changed, tax rate added, tax rules changed, F
 | 9b. Employees | Staff records, attendance, leave, targets, commission, salaries, reports | ✅ Prompt 16 |
 | 10. Expenses & accounting | Chart of accounts, double-entry journal, vouchers, expenses, cash and bank books, reconciliation, closing, statements, profit | ✅ Prompts 11–13 |
 | 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; dashboards; PDF and Excel (ClosedXML) export | ✅ Dashboard in Prompt 17, reports centre in Prompt 18 |
-| 12. Data maintenance | In-app restore, backup reminders, data import from Excel (daily automatic backups were done in phase 3; product import/export in Prompt 06) | ⬜ |
+| 12. Backup, security and data protection | Backups (daily, weekly, monthly, on closing, extra copies, encryption, history), in-app restore with checks, recovery guide | ✅ Prompt 23 (data import from Excel: product import/export in Prompt 06) |
 | 13. Licensing (optional) | Offline signed licence file, machine binding | ⬜ |
 | 14. Release hardening | Installer build in CI, code signing, start-up performance, accessibility review | ⬜ |
 | 15. Local network mode | Desktop client over HTTP, HTTPS (API token authentication was done in Prompt 05; the PostgreSQL provider and migrations in Prompt 04) | ⬜ |

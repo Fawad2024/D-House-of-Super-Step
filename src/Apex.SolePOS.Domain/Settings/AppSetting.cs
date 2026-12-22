@@ -179,4 +179,21 @@ public static class AppSettingKeys
     public const string BackupTime = "backup.time";
     public const string BackupRetention = "backup.retention_count";
     public const string LastAutomaticBackupUtc = "backup.last_automatic_utc";
+
+    /// <summary>Day of a weekly backup (DayOfWeek name) and of a monthly backup (1–28).</summary>
+    public const string BackupWeekday = "backup.weekday";
+    public const string BackupMonthDay = "backup.month_day";
+
+    /// <summary>"true" to make a backup each time the application is closed.</summary>
+    public const string BackupOnClose = "backup.on_close";
+
+    /// <summary>Extra copies of each backup (JSON list of folder and kind).</summary>
+    public const string BackupCopies = "backup.copies";
+
+    /// <summary>"true" to encrypt backups; the password itself is DPAPI-encrypted in <see cref="BackupPassword"/>.</summary>
+    public const string BackupEncrypt = "backup.encrypt";
+    public const string BackupPassword = "backup.password";
+
+    /// <summary>"true" when the Windows scheduled task for backups while the application is closed was set up here.</summary>
+    public const string BackupWindowsTask = "backup.windows_task";
 }

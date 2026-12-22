@@ -64,6 +64,38 @@ public sealed class AutomaticBackupScheduler(IServiceProvider services) : IDispo
         }
     }
 
+    /// <summary>
+    /// The backup made when the program closes (when switched on): waits for an automatic backup that is still running,
+    /// then makes it. Returns the error message when it failed (already logged and recorded), otherwise null.
+    /// </summary>
+    public async Task<string?> RunClosingBackupAsync()
+    {
+        Dispose();
+        while (_running)
+        {
+            await Task.Delay(200);
+        }
+
+        _running = true;
+        try
+        {
+            var result = await services.GetRequiredService<BackupService>().RunClosingBackupAsync();
+            var failed = result?.Copies.FirstOrDefault(c => !c.Succeeded);
+            return failed is null ? null : $"The backup was saved, but the copy on {failed.Destination} failed: {failed.Error}";
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Backup when closing failed");
+            return ex is Application.Common.AppValidationException or IOException or UnauthorizedAccessException
+                ? ex.Message
+                : "The backup could not be made. Details are in the log.";
+        }
+        finally
+        {
+            _running = false;
+        }
+    }
+
     public void Dispose()
     {
         _timer?.Stop();

@@ -14,6 +14,7 @@ internal sealed class BackupHistoryConfiguration : IEntityTypeConfiguration<Back
         builder.HasKey(b => b.Id);
         builder.Property(b => b.FilePath).HasMaxLength(BackupHistory.PathMaxLength).IsRequired();
         builder.Property(b => b.Sha256).HasMaxLength(64);
+        builder.Property(b => b.Destination).HasMaxLength(BackupHistory.DestinationMaxLength);
         builder.Property(b => b.ErrorMessage).HasMaxLength(BackupHistory.ErrorMaxLength);
         builder.HasOne<User>().WithMany().HasForeignKey(b => b.UserId);
         builder.HasIndex(b => b.StartedAtUtc);

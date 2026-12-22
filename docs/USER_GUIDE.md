@@ -765,27 +765,48 @@ Open **Change password** from the menu under your name (or Ctrl+Shift+P).
 
 ## 8. Backup and Restore (Administrator, Manager)
 
+A backup is one file that holds the whole business: products and photos, the logo, sales, stock, accounts,
+customers, staff, users and every setting. Make one **at the end of every business day** and keep copies in more than
+one place. The dashboard shows the last backup and the next automatic one, and warns when a backup failed.
+
+**Back up now**
+
 1. Choose a folder (**Browse…**), preferably a USB drive, or keep the default backup folder.
-2. Press **Back up now**. The copy is checked automatically. The file is named like
-   `ApexSolePOS-backup-20261213-183000.db`.
-3. Make a backup **at the end of every business day** and keep copies on more than one device.
-   The dashboard and the status bar warn you when no backup was made in the last 7 days; click the backup
-   text in the status bar to come to this page.
-4. **Automatic backups** (Administrator): tick **Back up automatically every day…**, choose the time and how many
-   backups to keep, then **Save schedule**. The backup is made while the program is open; if the computer was off
-   at that time, it is made a few seconds after the next start. Only the oldest automatic backup files in that
-   folder are removed, never other files.
+2. Press **Back up now**. The file (for example `ApexSolePOS-backup-20261213-183000.apexbak`) is compressed, checked
+   and copied to the extra places (below). A `.sha256` file next to it holds its checksum.
 
-### Restoring a backup (until in-app restore is available)
+**Automatic backups** (Administrator)
 
-Restoring replaces all current data, so do it with support's help (**Contact support on WhatsApp** on the
-Backup page). Steps:
+- **How often**: every day, once a week (choose the day) or once a month (day 1–28), at the chosen time. The backup
+  runs while the program is open; if the computer was off at that time, it is made shortly after the next start.
+- **Keep**: how many backups to keep. Only older backups made by this program are removed, never other files.
+- **Also back up each time the program is closed**: closing then takes a few seconds longer.
+- **Extra copies**: **Add a place for copies…** — a USB drive, an external SSD, a folder on another computer
+  (`\\PC-NAME\Backups`) or a cloud folder such as OneDrive (the cloud program uploads it). Every copy is checked. A
+  disconnected drive is shown as a failed copy in the history and on the dashboard; the main backup is still made.
+- **Password protection**: tick it and type a backup password twice (at least 8 characters). **Write it down**: a
+  protected backup cannot be restored on another computer without it, and support cannot recover it.
+- Press **Save backup settings**.
 
-1. Close the program on this computer.
-2. Open `C:\ProgramData\ApexSolePOS\Data`. Rename the current `apexsolepos.db` to `apexsolepos-old.db`
-   (do not delete it). Delete `apexsolepos.db-wal` and `apexsolepos.db-shm` if present.
-3. Copy the backup file into this folder and rename it to `apexsolepos.db`.
-4. Start the program and check the data.
+**Backups while the program is closed** (optional): **Set up in Windows** adds a Windows scheduled task that makes the
+automatic backup at its time even when the program is closed. It works only while the computer is switched on and you
+are signed in to Windows — never while the computer is off or asleep. **Remove from Windows** takes it away.
+
+**Backup history** lists every backup, copy and failure, newest first, with its size and result.
+
+### Restoring a backup (Owner, Administrator)
+
+Restoring replaces **all** current data with the backup. Close the program on every other computer first.
+
+1. **Choose a backup file…** (or **Restore…** next to a backup in the history). Type the backup password if asked.
+2. **Check this backup**: the program checks the file without changing anything and shows what it holds (date,
+   products, customers, sales, accounting entries) and a list of checks.
+3. Type your own password and the word **RESTORE**, press **Restore this backup** and confirm.
+4. A copy of the current data is saved first (folder *Before restore*), then the backup is restored and checked. If
+   anything is wrong the old data is put back. The program restarts; sign in as usual.
+
+What to do after Windows was reinstalled, a drive failed, on a new computer, with damaged data or after a mistake:
+see *If something goes wrong* on the same page, or `docs/RECOVERY.md`.
 
 ## 9. Audit Logs (Administrator, Manager)
 
