@@ -679,6 +679,40 @@ New audit actions: backup failed, data restored from a backup, backup while clos
 - The Windows task was checked by its command line in tests; creating it was not run on this machine. It needs the
   user signed in to Windows.
 
+## Prompt 24 — Security and audit history ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| Secure password and cashier PIN hashing | ✅ (existing, reviewed) | `IPasswordHasher` (PBKDF2-SHA256, salted); PINs hashed the same way, never stored in plain text |
+| Account lockout, login rate limiting, session timeout | ✅ (existing, reviewed) | `User.RegisterFailedLogin`, `SignInGuard` per-computer pause, `SecurityPolicy` screen lock and session length |
+| Role-based access, branch-level authorization, manager approvals | ✅ (existing, reviewed) | `Permissions`/`SystemRoles`, `Demand` in every service, `BranchAssignment`, `ManagerApprovals` |
+| Secure credential storage | ✅ | DPAPI for the mail, FBR and backup secrets; no credentials in the repository; settings secrets never audited (`AppSettingKeys.IsSecret`) |
+| Windows file permissions, protected backup files | ✅ documented | Installer ACLs, encrypted backups; SECURITY.md "Windows file permissions and local administrators" |
+| HTTPS in network mode | ✅ | `NetworkSecurity`: the API refuses plain HTTP on a network address and an unencrypted remote PostgreSQL; HSTS |
+| Parameterized queries | ✅ (reviewed) | EF Core LINQ only; raw SQL is fixed text |
+| Sensitive log redaction | ✅ | `SensitiveLogRedactor` in the desktop and API loggers |
+| Secure file uploads | ✅ | Spreadsheet size, part-count and unpacked-size limits (zip bomb); images and attachments already checked by content |
+| No hidden accounts, master passwords or remote administration | ✅ | Reviewed; test proves setup creates only the owner |
+| Audit events (23 listed) | ✅ except licence activation | SECURITY.md table; licence activation does not exist yet (phase 13) |
+| Audit information: event ID, time, user, branch, counter, action, entity, old/new values, reason, approver | ✅ | `AuditLogEntry` + `AuditDetails` migration; branch and counter stamped from the computer's terminal at save time; settings before/after taken from the change tracker |
+| Costs and secrets kept out of view | ✅ | Costs hidden on the audit page without "View purchase costs"; secrets only "(changed)" |
+| Ordinary users cannot modify audit records | ✅ | No such service method; DbContext refuses; triggers block SQL (tests include the new columns) |
+| Local administrators and tamper resistance documented | ✅ | SECURITY.md; USER_GUIDE §9 |
+| Authorization and security testing | ✅ | `SecurityAuditTests` (integration), `SecurityHardeningTests` (unit) |
+| Dependency vulnerability review | ✅ | No known vulnerable packages (22-Dec-2026) |
+| Remaining risks documented | ✅ | SECURITY.md "Remaining risks" |
+
+Audit log page: a new "Where" column (branch, counter, computer) and a details panel for the selected entry (before, after,
+reason, approver, record, event ID). Migration `AuditDetails` (both providers).
+
+### Known limitations / follow-ups from Prompt 24
+
+- Licence activation is not audited because there is no licence feature yet (roadmap phase 13).
+- Entries written before this version have no branch, counter or before/after values.
+- The program cannot stop a Windows administrator of the PC from changing or replacing the data files; it does not
+  claim to be tamper-proof (SECURITY.md).
+- The API's HTTPS certificate is provided and renewed by the shop's IT; the program only refuses an unsafe setup.
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -696,7 +730,7 @@ New audit actions: backup failed, data restored from a backup, backup while clos
 | 9b. Employees | Staff records, attendance, leave, targets, commission, salaries, reports | ✅ Prompt 16 |
 | 10. Expenses & accounting | Chart of accounts, double-entry journal, vouchers, expenses, cash and bank books, reconciliation, closing, statements, profit | ✅ Prompts 11–13 |
 | 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; dashboards; PDF and Excel (ClosedXML) export | ✅ Dashboard in Prompt 17, reports centre in Prompt 18 |
-| 12. Backup, security and data protection | Backups (daily, weekly, monthly, on closing, extra copies, encryption, history), in-app restore with checks, recovery guide | ✅ Prompt 23 (data import from Excel: product import/export in Prompt 06) |
+| 12. Backup, security and data protection | Backups (daily, weekly, monthly, on closing, extra copies, encryption, history), in-app restore with checks, recovery guide; audit history with before/after values, log redaction, network HTTPS guard | ✅ Prompts 23 and 24 (data import from Excel: product import/export in Prompt 06) |
 | 13. Licensing (optional) | Offline signed licence file, machine binding | ⬜ |
 | 14. Release hardening | Installer build in CI, code signing, start-up performance, accessibility review | ⬜ |
 | 15. Local network mode | Desktop client over HTTP, HTTPS (API token authentication was done in Prompt 05; the PostgreSQL provider and migrations in Prompt 04) | ⬜ |

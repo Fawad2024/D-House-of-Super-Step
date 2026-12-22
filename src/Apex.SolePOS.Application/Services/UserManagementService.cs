@@ -284,7 +284,9 @@ public sealed class UserManagementService(
             details += $" Linked to employee {employee.Code} ({employee.FullName}).";
         }
 
-        AuditTrail.Record(db, now, actor.Session, AuditActions.UserCreated, nameof(User), user.Id.ToString(), details);
+        AuditTrail.Record(db, now, actor.Session, AuditActions.UserCreated, nameof(User), user.Id.ToString(), details)
+            .With(newValues: AuditValues.Of(("User name", user.Username), ("Name", user.DisplayName),
+                ("Roles", string.Join(", ", roles.Select(r => r.Name).Order(StringComparer.Ordinal)))));
         await SaveAsync(db, $"The username '{user.Username}' is already taken.", cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("User {Actor} created user {Username}", actor.Session.Username, user.Username);
@@ -340,7 +342,8 @@ public sealed class UserManagementService(
             }
 
             AuditTrail.Record(db, now, actor.Session, active ? AuditActions.UserActivated : AuditActions.UserDeactivated,
-                nameof(User), user.Id.ToString(), $"User '{user.Username}'.");
+                    nameof(User), user.Id.ToString(), $"User '{user.Username}'.")
+                .With(AuditValues.Of(("Active", !active)), AuditValues.Of(("Active", active)));
             return true;
         }, cancellationToken);
     }
@@ -377,7 +380,8 @@ public sealed class UserManagementService(
             var current = string.Join(", ", roles.Select(r => r.Name).Order(StringComparer.Ordinal));
             await AccessControl.EndSessionsAsync(db, [user.Id], SessionEndReason.AccessChanged, actor.User.Id, now, cancellationToken);
             AuditTrail.Record(db, now, actor.Session, AuditActions.UserRoleChanged, nameof(User), user.Id.ToString(),
-                $"User '{user.Username}': roles changed from '{previous}' to '{current}'.");
+                    $"User '{user.Username}': roles changed from '{previous}' to '{current}'.")
+                .With(AuditValues.Of(("Roles", previous)), AuditValues.Of(("Roles", current)));
             return true;
         }, cancellationToken);
     }

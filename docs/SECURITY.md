@@ -235,6 +235,32 @@
 
 ## Audit trail
 
+Every entry (Prompt 24) keeps: an **event ID** (`Id`), the **date and time** (UTC, shown in Pakistan time), the **user**,
+the **branch** and **counter** of the computer (from its registered terminal, otherwise the default branch; stamped by
+the database context when the entry is saved), the computer name, the **action**, the **record** it concerns
+(type and ID), the **values before and after** the change where they matter, the **reason** and the **approving
+manager** when a manager approved it. Old and new values are short "name: value" pairs (JSON in `OldValues` /
+`NewValues`, at most 2 000 characters); purchase costs are stored under names starting with "Cost" and the audit page
+shows them as "(hidden: purchase cost)" to anyone without "View purchase costs".
+
+| Event | Action code | Before/after, reason, approver |
+|---|---|---|
+| Login success / failure / lockout | `auth.login_succeeded`, `auth.login_failed`, `auth.locked_out` | the typed username only, never the password |
+| User creation, disable, roles | `users.created`, `users.deactivated`, `users.role_changed` | name and roles; active yes/no; roles before/after |
+| Permission changes | `roles.permissions_changed` | permissions removed / added |
+| Password reset | `users.password_reset` | no values (a password is never recorded) |
+| Product, article number, retail price, purchase cost | `products.updated`, `products.variant_updated`, `products.prices_changed`, `products.costs_changed` | article number, name, retail, wholesale, lowest price, cost before/after; bulk changes keep the reason |
+| Discount and refund approvals | `approvals.granted`, `approvals.refused` | permission, record, reason, approving manager |
+| Stock adjustments | `inventory.adjustment_posted` | number, pieces, warehouse, reason, approving manager |
+| Sale completion | `sales.sale_completed` | invoice, pairs, total, discount, tax, amount on account, discount approver |
+| Sale reversal | `sales.return_posted`, `sales.exchange_completed` | return/exchange numbers, value, refund, reason per line, approver. A posted sale is never edited or deleted: it is reversed by a return |
+| Expense posting | `expense.posted` | number, category, amount, paid, approver |
+| Supplier and customer payments | `purchasing.payment_posted`, `accounts.customer_payment` | number, party, amount, method, balance |
+| Financial journal posting | `accounts.voucher_posted` (and the journal number in every posting entry) | number, journal, date, amount, description |
+| Backup creation, database restoration | `backup.created`, `backup.restored`, `backup.failed` | file, destination |
+| System configuration changes | `settings.changed`, `tax.settings_changed`, `fbr.settings_changed`, `labels.settings_changed` | every changed setting before/after; secrets only as "(changed)" |
+| Licence activation | — | there is no licence activation in this version (phase 13 is not built), so there is nothing to record yet; it gets its own action when it exists |
+
 - Sign-in success/failure/lockout, sign-out, setup, opening balances, password changes and resets, PIN set and
   removed, recovery keys created, account recovery (success and failure), user creation/activation/role changes,
   settings and logo changes, and manual and automatic backups (automatic ones as user "System") are recorded with
@@ -253,8 +279,8 @@
   checks the source), so it works and stays private without internet.
 - The developer's WhatsApp number printed on receipts is labelled only as *software support*; it is fixed in the program
   (`ReceiptBranding`) and is never offered as the shop's contact for orders or customers.
-- The audit log is append-only: the DbContext refuses changes and database triggers abort `UPDATE`/`DELETE` even
-  from external tools. The same protection covers every ledger and history table and every posted document (see
+- The audit log is append-only: no screen or service can change or delete an entry, the DbContext refuses changes and
+  database triggers abort `UPDATE`/`DELETE` even from external tools (tests cover the new columns too). The same protection covers every ledger and history table and every posted document (see
   `DATABASE.md`, "Immutable records").
 
 ## Data protection
@@ -266,7 +292,12 @@
   evaluated in a later phase; it adds a native dependency and a key-management problem.)
 - `%ProgramData%\ApexSolePOS` is writable by local users (installer sets *Users: modify*) so that every Windows
   account on the PC can use the app; protect the PC itself with a Windows password.
-- Logs contain usernames and actions but never passwords, PINs, recovery keys or their hashes.
+- Logs contain usernames and actions but never passwords, PINs, recovery keys or their hashes. As a safety net,
+  `SensitiveLogRedactor` (desktop and API loggers) replaces the value of any log property named like a password, PIN,
+  secret, token, API key or credential, and masks `Password=`/`Pwd=` parts of connection strings and `Bearer` tokens
+  inside logged text.
+- The audit log holds what is needed to explain a change, not more: no passwords, PINs, keys, card numbers or customer
+  phone numbers are written into old/new values.
 - Before a database upgrade the previous file is copied to `UpgradeBackups` next to the database (same protection as
   the database itself).
 - **Backups** can be protected with a backup password: AES-256-GCM (authenticated, so a changed or cut file is refused)
@@ -286,9 +317,59 @@
 - Runs as a normal user (`asInvoker`); no administrator rights needed after installation.
 - Only `https://` links can be opened from the app. The WhatsApp support button opens `https://wa.me/923712218055`
   only when the user clicks it; no message text, business or customer data is added to the link.
-- The network API (foundation only) listens on `localhost` and exposes only health/version endpoints. It must gain
-  token authentication, HTTPS and per-request authorization before any business endpoint is added or it is bound to
-  a network interface.
+- The network API listens on `localhost` by default. `NetworkSecurity` refuses to start it with a plain `http://` address
+  that the network can reach (`0.0.0.0`, `*`, a LAN address or a name): network use needs an `https://` endpoint with a
+  certificate, and HSTS is sent outside development. A PostgreSQL server on another computer must be reached with
+  `SSL Mode=Require` (better `VerifyFull`), or the API refuses to start.
+- All database access goes through EF Core LINQ (parameterized). The only raw SQL statements are fixed text (PRAGMAs,
+  the trigger definitions and the backup checks); no user input is ever put into SQL text.
+- **Uploads** are checked before use: product pictures and the logo (at most 1–2 MB, real image content checked, not
+  the file name), expense attachments (2 MB, PNG/JPEG/PDF by their first bytes) and product spreadsheets (at most
+  10 MB, at most 1 000 parts and 200 MB unpacked, so a "zip bomb" cannot exhaust a 4 GB PC; at most 5 000 rows).
+  Files are stored in the database, never executed or opened by another program.
+
+## No hidden access
+
+- There are **no hidden developer accounts, master passwords or remote administration**. Setup creates exactly one
+  account, the owner's, with the password the owner types (a test checks that no other account exists and that
+  well-known names such as administrator, support, developer or root cannot sign in on a new installation).
+- Forgotten owner password: only the recovery key the owner printed at setup works (see "Owner recovery"); the developer
+  cannot open the shop's data.
+- The program opens no inbound connection. The API exists only when the shop installs and starts it.
+
+## Windows file permissions and local administrators
+
+- The program files (`Program Files`) are writable only by administrators. Data, logs and backups live in
+  `%ProgramData%\ApexSolePOS`, which the installer opens to *Users: modify* so every Windows account of the shop can
+  run the program.
+- **Anyone who is an administrator of the PC — or who can sign in to Windows on it — can copy, replace or delete the
+  database, logs and unencrypted backups with Windows tools.** The append-only triggers stop ordinary changes, even
+  from SQLite tools, but a local administrator can remove triggers, edit the file or put back an older copy. Apex
+  SolePOS therefore does **not** claim to be tamper-proof on a PC its owner controls; the audit log is reliable against
+  the program's users, not against the PC's administrators.
+- Recommended: give staff standard (not administrator) Windows accounts, keep the owner's administrator account
+  private, turn on BitLocker, use password-protected backups and keep one copy off the PC (USB or another computer).
+
+## Dependency review
+
+`dotnet list package --vulnerable --include-transitive` (22-Dec-2026, nuget.org advisory data): **no known vulnerable
+packages** in any project, including transitive ones. Package versions are pinned centrally in
+`Directory.Packages.props`; repeat the check before each release.
+
+## Remaining risks
+
+| Risk | Why it remains | What reduces it |
+|---|---|---|
+| Local administrator can alter or replace data files and logs | Owner-controlled PC; no server-side witness | Standard Windows accounts for staff, BitLocker, off-PC backups, comparing backups |
+| SQLite database not encrypted at rest | SQLCipher would add a native dependency and a key-management problem | BitLocker; encrypted backups |
+| `%ProgramData%\ApexSolePOS` writable by all local Windows users | Needed so every staff Windows account can run the program | Separate, password-protected Windows accounts; one shared shop account if possible |
+| Stolen sign-in passwords or PINs | People share or write down passwords | Lockout, per-computer pause, screen lock, PIN only on the till, password resets end sessions |
+| Network API exposed with weak TLS setup | Certificates are managed by the shop's IT | The API refuses plain HTTP to the network; use a trusted certificate and `VerifyFull` for PostgreSQL |
+| Audit "before" values limited to 2 000 characters | Keeps the log light | Long values are cut, never silently dropped |
+| New package vulnerabilities after release | Advisories appear later | Re-run the dependency check before each release |
+| Licence activation not audited | No licence feature exists yet | Add `license.activated` with the licence phase |
+
+
 
 ## Secrets
 

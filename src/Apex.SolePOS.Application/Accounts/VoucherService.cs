@@ -134,7 +134,9 @@ public sealed class VoucherService(
                 db.AccountVouchers.Add(Guard.Domain(() => new AccountVoucher(id, context.Branch.Id, request.Kind, number, request.Date, description,
                     ExpenseService.Text(request.Party), ExpenseService.Text(request.Reference), total, entry.Id, null, Now, actor.User.Id, request.IdempotencyKey)));
                 AuditTrail.Record(db, Now, actor.Session, AuditActions.VoucherPosted, nameof(AccountVoucher), id.ToString(),
-                    $"{NameOf(request.Kind)} {number} of {request.Date:yyyy-MM-dd}; journal {journal}.");
+                    $"{NameOf(request.Kind)} {number} of {request.Date:yyyy-MM-dd}; journal {journal}.")
+                    .With(newValues: AuditValues.Of(("Number", number), ("Journal", journal), ("Date", request.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)),
+                        ("Amount", total)), reason: description);
                 await db.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
                 result = new VoucherResult(id, number, journal);

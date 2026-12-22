@@ -17,7 +17,13 @@ internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLogE
         builder.Property(a => a.EntityId).HasMaxLength(64);
         builder.Property(a => a.Details).HasMaxLength(AuditLogEntry.DetailsMaxLength);
         builder.Property(a => a.MachineName).HasMaxLength(64).IsRequired();
+        builder.Property(a => a.Counter).HasMaxLength(AuditLogEntry.CounterMaxLength);
+        builder.Property(a => a.OldValues).HasMaxLength(AuditLogEntry.ValuesMaxLength);
+        builder.Property(a => a.NewValues).HasMaxLength(AuditLogEntry.ValuesMaxLength);
+        builder.Property(a => a.Reason).HasMaxLength(AuditLogEntry.ReasonMaxLength);
+        builder.Property(a => a.ApprovedBy).HasMaxLength(AuditLogEntry.ApprovedByMaxLength);
         builder.HasIndex(a => a.OccurredAtUtc);
+        builder.HasIndex(a => a.BranchId);
         builder.HasIndex(a => a.UserId);
     }
 }

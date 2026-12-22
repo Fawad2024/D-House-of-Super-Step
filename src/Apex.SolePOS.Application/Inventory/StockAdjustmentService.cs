@@ -149,7 +149,9 @@ public sealed class StockAdjustmentService(
         var (number, journal) = await PostAsync(db, adjustment, warehouse, variants, actor.User.Id, actor.User.Id, now, cancellationToken);
         AuditTrail.Record(db, now, actor.Session, AuditActions.StockAdjustmentPosted, nameof(StockAdjustment), adjustment.Id.ToString(),
             $"{number}: {AdjustmentReasons.Describe(adjustment.Reason)}, {pieces} piece(s) in {lines.Count} item(s) at {warehouse.Name}"
-            + (journal is null ? "." : $"; journal {journal}."));
+            + (journal is null ? "." : $"; journal {journal}."))
+            .With(newValues: AuditValues.Of(("Number", number), ("Pieces changed", adjustment.Lines.Sum(l => l.QuantityChange)), ("Warehouse", warehouse.Name)),
+                reason: AdjustmentReasons.Describe(adjustment.Reason));
         await StockService.SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("{User} posted stock adjustment {Number} ({Reason}, {Pieces} pieces)", actor.Session.Username, number, adjustment.Reason, pieces);
@@ -170,7 +172,9 @@ public sealed class StockAdjustmentService(
         var pieces = adjustment.Lines.Sum(l => Math.Abs(l.QuantityChange));
         AuditTrail.Record(db, now, actor.Session, AuditActions.StockAdjustmentPosted, nameof(StockAdjustment), adjustment.Id.ToString(),
             $"{number}: approved {AdjustmentReasons.Describe(adjustment.Reason)}, {pieces} piece(s) in {adjustment.Lines.Count} item(s) at {warehouse.Name}"
-            + (journal is null ? "." : $"; journal {journal}."));
+            + (journal is null ? "." : $"; journal {journal}."))
+            .With(newValues: AuditValues.Of(("Number", number), ("Pieces changed", adjustment.Lines.Sum(l => l.QuantityChange)), ("Warehouse", warehouse.Name)),
+                reason: AdjustmentReasons.Describe(adjustment.Reason), approvedByUserId: actor.User.Id, approvedBy: $"{actor.User.DisplayName} ({actor.User.Username})");
         await StockService.SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("{User} approved stock adjustment {Number}", actor.Session.Username, number);

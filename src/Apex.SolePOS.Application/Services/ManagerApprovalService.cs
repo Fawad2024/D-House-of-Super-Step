@@ -130,7 +130,7 @@ internal static class ManagerApprovals
         {
             SignInGuard.Record(db, now, request.ManagerUsername, manager?.Id, $"Approval:{failure}");
             AuditTrail.Record(db, now, requesterId, requesterName, AuditActions.ManagerApprovalRefused, request.EntityType, request.EntityId,
-                $"{request.Action}: approval by '{request.ManagerUsername.Trim()}' refused ({failure}).");
+                $"{request.Action}: approval by '{request.ManagerUsername.Trim()}' refused ({failure}).").With(reason: request.Reason);
             var message = failure switch
             {
                 "SelfApproval" => "You cannot approve your own request. Ask another manager.",
@@ -150,8 +150,14 @@ internal static class ManagerApprovals
             BranchContext.MachineName));
         db.ManagerApprovals.Add(approval);
         SignInGuard.Record(db, now, request.ManagerUsername, manager.Id, "Approval:Success", succeeded: true);
-        AuditTrail.Record(db, now, manager.Id, manager.Username, AuditActions.ManagerApprovalGranted, nameof(ManagerApproval), approval.Id.ToString(),
-            $"{request.Action} for {requesterName}." + (string.IsNullOrWhiteSpace(request.Reason) ? string.Empty : $" Reason: {request.Reason.Trim()}"));
+        // The person who asked is the user of the entry; the manager is recorded as the approver.
+        var requesterUsername = requesterId is { } who
+            ? await db.Users.AsNoTracking().Where(u => u.Id == who).Select(u => u.Username).FirstOrDefaultAsync(cancellationToken)
+            : null;
+        AuditTrail.Record(db, now, requesterId, requesterUsername ?? requesterName, AuditActions.ManagerApprovalGranted, nameof(ManagerApproval), approval.Id.ToString(),
+                $"{request.Action} for {requesterName}, approved by {approval.ApprovedByName}.")
+            .With(newValues: AuditValues.Of(("Permission", request.Permission), ("For", request.EntityType is null ? null : $"{request.EntityType} {request.EntityId}")),
+                reason: request.Reason, approvedByUserId: manager.Id, approvedBy: approval.ApprovedByName);
         return new ApprovalOutcome(approval, manager, null);
     }
 }

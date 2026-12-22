@@ -193,6 +193,7 @@ public partial class App
             .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
             .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Warning)
             .Enrich.FromLogContext()
+            .Enrich.With<Apex.SolePOS.Infrastructure.Security.SensitiveLogRedactor>()
             .WriteTo.File(
                 Path.Combine(paths.LogsDirectory, "desktop-.log"),
                 rollingInterval: RollingInterval.Day,

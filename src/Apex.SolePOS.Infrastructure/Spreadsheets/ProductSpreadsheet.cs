@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Compression;
 using Apex.SolePOS.Application.Abstractions;
 using Apex.SolePOS.Application.Catalog;
 using Apex.SolePOS.Application.Common;
@@ -15,13 +16,66 @@ public sealed class ProductSpreadsheet : IProductSpreadsheet
     public const string HelpSheet = "How to fill in";
     public const string CategoriesSheet = "Categories";
 
+    /// <summary>
+    /// Reads at most <see cref="MaxFileBytes"/> into memory and checks the workbook's zip directory before ClosedXML
+    /// unpacks it: too many parts or too much unpacked data are refused.
+    /// </summary>
+    internal static MemoryStream CheckedCopy(Stream stream)
+    {
+        var copy = new MemoryStream();
+        var buffer = new byte[81920];
+        int read;
+        while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            if (copy.Length + read > MaxFileBytes)
+            {
+                copy.Dispose();
+                throw new AppValidationException($"The file is larger than {MaxFileBytes / (1024 * 1024)} MB. Split it into smaller files of at most 5,000 rows.");
+            }
+
+            copy.Write(buffer, 0, read);
+        }
+
+        copy.Position = 0;
+        try
+        {
+            using var zip = new ZipArchive(copy, ZipArchiveMode.Read, leaveOpen: true);
+            if (zip.Entries.Count > MaxParts || zip.Entries.Sum(e => e.Length) > MaxUnpackedBytes)
+            {
+                throw new AppValidationException("This workbook is unusually large inside and was not opened. Save the products into a new, plain .xlsx file and try again.");
+            }
+        }
+        catch (InvalidDataException ex)
+        {
+            copy.Dispose();
+            throw new AppValidationException("This file could not be opened as an Excel workbook (.xlsx). Save it from Excel as .xlsx and try again.", ex);
+        }
+        catch (AppValidationException)
+        {
+            copy.Dispose();
+            throw;
+        }
+
+        copy.Position = 0;
+        return copy;
+    }
+
+    /// <summary>Largest workbook file accepted (5,000 rows need far less).</summary>
+    public const long MaxFileBytes = 10 * 1024 * 1024;
+
+    /// <summary>Largest total unpacked size of the workbook's parts: protects a 4 GB computer from a "zip bomb".</summary>
+    public const long MaxUnpackedBytes = 200 * 1024 * 1024;
+
+    public const int MaxParts = 1000;
+
     public IReadOnlyList<ProductSheetRow> Read(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
+        using var copy = CheckedCopy(stream);
         XLWorkbook workbook;
         try
         {
-            workbook = new XLWorkbook(stream);
+            workbook = new XLWorkbook(copy);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

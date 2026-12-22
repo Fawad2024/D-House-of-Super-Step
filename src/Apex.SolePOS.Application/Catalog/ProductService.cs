@@ -228,6 +228,9 @@ public sealed class ProductService(
         var oldRetail = product.DefaultSalePrice;
         var oldCost = product.PurchaseCost;
         var oldArticle = product.ArticleNumber;
+        var oldName = product.Name;
+        var oldWholesale = product.WholesalePrice;
+        var oldMinimum = product.MinimumSalePrice;
         var newCost = input.PurchaseCost ?? oldCost;
         if (input.RetailPrice != oldRetail || input.WholesalePrice != product.WholesalePrice || input.MinimumSalePrice != product.MinimumSalePrice)
         {
@@ -280,7 +283,17 @@ public sealed class ProductService(
             details += " Purchase cost changed.";
         }
 
-        AuditTrail.Record(db, writer.NowUtc, actor.Session, AuditActions.ProductUpdated, nameof(Domain.Catalog.Product), product.Id.ToString(), details);
+        AuditTrail.Record(db, writer.NowUtc, actor.Session, AuditActions.ProductUpdated, nameof(Domain.Catalog.Product), product.Id.ToString(), details)
+            .With(
+                AuditValues.Of(("Article number", oldArticle == product.ArticleNumber ? null : oldArticle), ("Name", oldName == product.Name ? null : oldName),
+                    ("Retail price", product.DefaultSalePrice == oldRetail ? null : oldRetail), ("Wholesale price", oldWholesale == product.WholesalePrice ? null : oldWholesale),
+                    ("Lowest price", oldMinimum == product.MinimumSalePrice ? null : oldMinimum?.ToString("0.00", CultureInfo.InvariantCulture) ?? "none"),
+                    (AuditValues.CostPrefix + " (purchase)", product.PurchaseCost == oldCost ? null : oldCost)),
+                AuditValues.Of(("Article number", oldArticle == product.ArticleNumber ? null : product.ArticleNumber), ("Name", oldName == product.Name ? null : product.Name),
+                    ("Retail price", product.DefaultSalePrice == oldRetail ? null : product.DefaultSalePrice),
+                    ("Wholesale price", oldWholesale == product.WholesalePrice ? null : product.WholesalePrice),
+                    ("Lowest price", oldMinimum == product.MinimumSalePrice ? null : product.MinimumSalePrice?.ToString("0.00", CultureInfo.InvariantCulture) ?? "none"),
+                    (AuditValues.CostPrefix + " (purchase)", product.PurchaseCost == oldCost ? null : product.PurchaseCost)));
         await SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
@@ -407,6 +420,7 @@ public sealed class ProductService(
         var product = await db.Products.SingleAsync(p => p.Id == variant.ProductId, cancellationToken);
         var now = Now;
         var changes = new List<string>();
+        var (oldPrice, oldCostPrice) = (variant.SalePrice, variant.CostPrice);
         if (update.RetailPrice != variant.SalePrice)
         {
             Demand(actor, Permissions.InventoryChangePrices);
@@ -447,7 +461,9 @@ public sealed class ProductService(
         }
 
         AuditTrail.Record(db, now, actor.Session, AuditActions.ProductVariantUpdated, nameof(Domain.Catalog.ProductVariant), variant.Id.ToString(),
-            $"{variant.Sku}: {string.Join(", ", changes)}.");
+                $"{variant.Sku}: {string.Join(", ", changes)}.")
+            .With(AuditValues.Of(("Retail price", oldPrice == variant.SalePrice ? null : oldPrice), (AuditValues.CostPrefix + " (purchase)", oldCostPrice == variant.CostPrice ? null : oldCostPrice)),
+                AuditValues.Of(("Retail price", oldPrice == variant.SalePrice ? null : variant.SalePrice), (AuditValues.CostPrefix + " (purchase)", oldCostPrice == variant.CostPrice ? null : variant.CostPrice)));
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -884,7 +900,8 @@ public sealed class ProductService(
         };
         AuditTrail.Record(db, now, actor.Session, type == PriceType.SalePrice ? AuditActions.ProductPricesChanged : AuditActions.ProductCostsChanged,
             nameof(Domain.Catalog.Product), null,
-            $"{char.ToUpperInvariant(what[0])}{what[1..]} of {products.Count} article(s) {how}: {changed} item(s). {string.Join(", ", products.Select(p => p.ArticleNumber).Take(40))}. {note}");
+            $"{char.ToUpperInvariant(what[0])}{what[1..]} of {products.Count} article(s) {(type == PriceType.SalePrice ? how : "changed")}: {changed} item(s). {string.Join(", ", products.Select(p => p.ArticleNumber).Take(40))}. {note}")
+            .With(newValues: AuditValues.Of((type == PriceType.SalePrice ? "Retail price" : AuditValues.CostPrefix + " (purchase)", how)), reason: reason);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("{User} changed {What} of {Count} articles", actor.Session.Username, what, products.Count);

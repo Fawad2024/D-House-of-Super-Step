@@ -452,16 +452,24 @@ Entity `AuditLogEntry` · append-only
 |---|---|---|---|---|
 | Id | uuid | TEXT |  | PK |
 | Action | character varying(64) | TEXT |  |  |
+| ApprovedBy | character varying(100) | TEXT | yes |  |
+| ApprovedByUserId | uuid | TEXT | yes |  |
+| BranchId | uuid | TEXT | yes |  |
+| Counter | character varying(110) | TEXT | yes |  |
 | Details | character varying(2000) | TEXT | yes |  |
 | EntityId | character varying(64) | TEXT | yes |  |
 | EntityType | character varying(64) | TEXT | yes |  |
 | MachineName | character varying(64) | TEXT |  |  |
+| NewValues | character varying(2000) | TEXT | yes |  |
 | OccurredAtUtc | timestamp with time zone | TEXT |  |  |
+| OldValues | character varying(2000) | TEXT | yes |  |
+| Reason | character varying(500) | TEXT | yes |  |
 | UserId | uuid | TEXT | yes |  |
 | Username | character varying(64) | TEXT | yes |  |
 
 Indexes:
 
+- `IX_AuditLogs_BranchId` (BranchId)
 - `IX_AuditLogs_OccurredAtUtc` (OccurredAtUtc)
 - `IX_AuditLogs_UserId` (UserId)
 

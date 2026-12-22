@@ -30,6 +30,10 @@ public sealed class AppSetting
 /// <summary>Well-known setting keys.</summary>
 public static class AppSettingKeys
 {
+    /// <summary>Settings that hold a protected password or key: their values never appear in the audit log.</summary>
+    public static bool IsSecret(string key) =>
+        key.EndsWith(".secret", StringComparison.Ordinal) || key.EndsWith(".password", StringComparison.Ordinal);
+
     public const string LastBackupUtc = "backup.last_utc";
     public const string LastBackupPath = "backup.last_path";
 

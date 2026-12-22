@@ -7,7 +7,17 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Apex.SolePOS.Desktop.ViewModels;
 
-public sealed record AuditRow(string Time, string User, string Activity, string Details, string Computer, string Code);
+public sealed record AuditRow(string Time, string User, string Activity, string Details, string Computer, string Code)
+{
+    public string EventId { get; init; } = string.Empty;
+    public string Where { get; init; } = string.Empty;
+    public string? Entity { get; init; }
+    public string? OldValues { get; init; }
+    public string? NewValues { get; init; }
+    public string? Reason { get; init; }
+    public string? ApprovedBy { get; init; }
+    public bool HasChanges => OldValues is not null || NewValues is not null;
+}
 
 /// <summary>An entry of the activity filter (Code is null for "All activities").</summary>
 public sealed record ActivityOption(string? Code, string Name)
@@ -20,7 +30,7 @@ public sealed partial class AuditLogViewModel(AuditLogService auditLogService, D
     public const int PageSize = 500;
 
     public override string Title => "Audit Logs";
-    public override string Subtitle => "A permanent record of sign-ins, account changes, settings changes and backups. Entries cannot be changed or deleted.";
+    public override string Subtitle => "A permanent record of sign-ins, account and permission changes, prices, stock, sales, money and settings. Entries cannot be changed or deleted.";
     public ObservableCollection<AuditRow> Entries { get; } = [];
 
     public IReadOnlyList<ActivityOption> Activities { get; } =
@@ -33,6 +43,9 @@ public sealed partial class AuditLogViewModel(AuditLogService auditLogService, D
     [ObservableProperty] private ActivityOption? _selectedActivity;
     [ObservableProperty] private string _summary = string.Empty;
     [ObservableProperty] private bool _hasFilter;
+
+    /// <summary>The entry whose full details are shown below the list.</summary>
+    [ObservableProperty] private AuditRow? _selectedEntry;
 
     public override Task LoadAsync()
     {
@@ -50,9 +63,19 @@ public sealed partial class AuditLogViewModel(AuditLogService auditLogService, D
         foreach (var item in items)
         {
             Entries.Add(new AuditRow(timeZone.Format(item.OccurredAtUtc, "dd-MMM-yyyy  hh:mm:ss tt"), item.Username ?? "—",
-                AuditActions.Describe(item.Action), item.Details ?? string.Empty, item.MachineName, item.Action));
+                AuditActions.Describe(item.Action), item.Details ?? string.Empty, item.MachineName, item.Action)
+            {
+                EventId = item.Id.ToString(),
+                Where = string.Join(" · ", new[] { item.Branch, item.Counter, item.MachineName }.Where(s => !string.IsNullOrEmpty(s))),
+                Entity = item.EntityType is null ? null : $"{item.EntityType} {item.EntityId}".Trim(),
+                OldValues = item.OldValues,
+                NewValues = item.NewValues,
+                Reason = item.Reason,
+                ApprovedBy = item.ApprovedBy,
+            });
         }
 
+        SelectedEntry = Entries.FirstOrDefault();
         HasFilter = !string.IsNullOrWhiteSpace(SearchText) || SelectedActivity?.Code is not null;
         Summary = items.Count switch
         {

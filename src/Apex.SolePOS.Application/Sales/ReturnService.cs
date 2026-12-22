@@ -236,7 +236,11 @@ public sealed class ReturnService(
                   + (refund.Method.Kind == PaymentKind.CustomerAccount ? $"put on the account of {refund.Customer!.Name}" : $"paid back by {refund.Method.Name}"))
             + (plan.PointsBack == 0 ? string.Empty : $", {LoyaltyPosting.Points(plan.PointsBack)} given back")
             + (plan.PointsTakenBack == 0 ? string.Empty : $", {LoyaltyPosting.Points(plan.PointsTakenBack)} taken back")
-            + Approved(approval) + ".");
+            + Approved(approval) + ".")
+            .With(newValues: AuditValues.Of(("Return", saleReturn.Number), ("Sale", plan.Sale.Number), ("Pairs", plan.Pieces), ("Value", plan.Value),
+                    ("Refund", refund?.Amount), ("Refund by", refund?.Method.Name)),
+                reason: string.Join("; ", request.Lines.Select(l => l.Reason).Where(r => !string.IsNullOrWhiteSpace(r)).Distinct().DefaultIfEmpty(request.Notes ?? string.Empty)),
+                approvedByUserId: approval?.ApprovedByUserId, approvedBy: approval?.ApprovedByName);
         await StockService.SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("{User} posted return {Number} for {Sale} ({Value})", actor.Session.Username, saleReturn.Number, plan.Sale.Number, plan.Value);
@@ -346,7 +350,10 @@ public sealed class ReturnService(
             + (refund is null ? string.Empty
                 : refund.Method.Kind == PaymentKind.CustomerAccount ? $", {Rs(back)} put on the account of {refund.Customer!.Name}"
                 : $", {Rs(back)} paid back by {refund.Method.Name}")
-            + Approved(approval) + ".");
+            + Approved(approval) + ".")
+            .With(newValues: AuditValues.Of(("Exchange", exchange.Number), ("Return", saleReturn.Number), ("New sale", posted.Number),
+                    ("Returned value", plan.Value), ("New sale total", posted.Sale.GrandTotal)),
+                reason: approval?.Reason, approvedByUserId: approval?.ApprovedByUserId, approvedBy: approval?.ApprovedByName);
         await StockService.SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("{User} posted exchange {Number} ({Return} → {Sale})", actor.Session.Username, exchange.Number, saleReturn.Number, posted.Number);

@@ -275,7 +275,9 @@ public sealed class ExpenseService(
                 AuditTrail.Record(db, Now, actor.Session, wait ? AuditActions.ExpenseRequested : AuditActions.ExpensePosted, nameof(Expense), expense.Id.ToString(),
                     wait
                         ? $"Expense sent for approval: {Summary(expense, category)}."
-                        : $"{number}: {Summary(expense, category)}{(expense.PaidAtEntry ? string.Empty : ", not paid yet")}{Approved(approval)}.");
+                        : $"{number}: {Summary(expense, category)}{(expense.PaidAtEntry ? string.Empty : ", not paid yet")}{Approved(approval)}.")
+                    .With(newValues: AuditValues.Of(("Number", number), ("Category", category.Name), ("Amount", expense.Amount), ("Paid", expense.PaidAtEntry)),
+                        reason: approval?.Reason, approvedByUserId: approval?.ApprovedByUserId, approvedBy: approval?.ApprovedByName);
                 await db.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }

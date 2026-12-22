@@ -2,10 +2,18 @@ using Apex.SolePOS.Domain.Common;
 
 namespace Apex.SolePOS.Domain.Auditing;
 
-/// <summary>An immutable record of a security-relevant or business-relevant action.</summary>
+/// <summary>
+/// An immutable record of a security-relevant or business-relevant action: who (user, approving manager), where
+/// (computer, branch, counter), when (UTC), what (action, entity, old and new values, details) and why (reason).
+/// Secrets (passwords, PINs, keys, tokens) are never written into it.
+/// </summary>
 public sealed class AuditLogEntry : Entity, IAppendOnly
 {
     public const int DetailsMaxLength = 2000;
+    public const int ValuesMaxLength = 2000;
+    public const int ReasonMaxLength = 500;
+    public const int CounterMaxLength = 110;
+    public const int ApprovedByMaxLength = 100;
 
     private AuditLogEntry()
     {
@@ -34,6 +42,46 @@ public sealed class AuditLogEntry : Entity, IAppendOnly
     public string? EntityId { get; private set; }
     public string? Details { get; private set; }
     public string MachineName { get; private set; }
+
+    /// <summary>The branch of the computer where it happened (set when the entry is saved).</summary>
+    public Guid? BranchId { get; private set; }
+
+    /// <summary>The counter and terminal of that computer, when it is registered as one.</summary>
+    public string? Counter { get; private set; }
+
+    /// <summary>The relevant values before the change, as a JSON object of plain names and values.</summary>
+    public string? OldValues { get; private set; }
+
+    /// <summary>The relevant values after the change, as a JSON object of plain names and values.</summary>
+    public string? NewValues { get; private set; }
+
+    /// <summary>The reason the person gave.</summary>
+    public string? Reason { get; private set; }
+
+    /// <summary>The manager who approved the action, when it needed an approval.</summary>
+    public Guid? ApprovedByUserId { get; private set; }
+
+    public string? ApprovedBy { get; private set; }
+
+    /// <summary>Adds the old and new values, the reason and the approving manager (before the entry is saved).</summary>
+    public AuditLogEntry With(string? oldValues = null, string? newValues = null, string? reason = null, Guid? approvedByUserId = null, string? approvedBy = null)
+    {
+        OldValues = Cut(oldValues, ValuesMaxLength) ?? OldValues;
+        NewValues = Cut(newValues, ValuesMaxLength) ?? NewValues;
+        Reason = Cut(string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(), ReasonMaxLength) ?? Reason;
+        ApprovedByUserId = approvedByUserId ?? ApprovedByUserId;
+        ApprovedBy = Cut(approvedBy, ApprovedByMaxLength) ?? ApprovedBy;
+        return this;
+    }
+
+    /// <summary>Records where it happened; done once, when the entry is saved.</summary>
+    public void SetWorkstation(Guid? branchId, string? counter)
+    {
+        BranchId ??= branchId;
+        Counter ??= Cut(counter, CounterMaxLength);
+    }
+
+    private static string? Cut(string? value, int max) => value is { Length: > 0 } && value.Length > max ? value[..max] : value;
 }
 
 /// <summary>Audit action codes.</summary>

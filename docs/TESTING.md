@@ -22,6 +22,30 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-22 (Prompt 24, security and audit history)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **870 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) — 871 in all. The Audit Logs page was then widened slightly (layout only) and checked again in light and dark screenshots |
+| `dotnet list package --vulnerable --include-transitive` | No known vulnerable packages in any project |
+
+New tests:
+
+- `SecurityAuditTests` (integration): product changes keep the article number, retail price and purchase cost before and
+  after, and a manager (no cost permission) sees "(hidden: purchase cost)" instead of the costs; every entry has an event
+  ID and the branch of the computer; a manager approval names the person who asked, the approving manager and the
+  reason, and the reason is searchable; settings changes keep the values before and after, a backup password appears
+  only as "(changed)" and no password is found anywhere in the audit log; the new columns are protected from changes like
+  the rest of the entry; a cashier cannot read the audit log; setup creates only the owner's account and well-known
+  names cannot sign in; the API refuses plain HTTP on any network address and an unencrypted remote PostgreSQL
+  connection, and the shipped API settings pass.
+- `SecurityHardeningTests` (unit): passwords, PINs, tokens, API keys and secrets never reach the log (also inside logged
+  objects, connection strings and `Bearer` headers) while ordinary values stay readable; sensitive names are recognised
+  without catching words such as "IdempotencyKey" or "Pinned"; spreadsheets over 10 MB, zip bombs and non-workbooks are
+  refused with plain messages; audit values are written as name/value pairs, costs hidden on request; long details are
+  cut to the column sizes; secret settings are recognised.
+
 ## Results — 2026-12-22 (Prompt 23, automatic backup and recovery)
 
 | Step | Result |

@@ -180,13 +180,87 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ApplyRules();
+        StampAuditEntriesAsync(sync: true, CancellationToken.None).GetAwaiter().GetResult();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ApplyRules();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        await StampAuditEntriesAsync(sync: false, cancellationToken);
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private (Guid? BranchId, string? Counter)? _workstation;
+
+    /// <summary>
+    /// Gives new audit entries the branch and counter of this computer: its registered terminal (and the terminal's
+    /// counter), otherwise the default branch. Looked up once per context, only when audit entries are saved.
+    /// </summary>
+    private async Task StampAuditEntriesAsync(bool sync, CancellationToken cancellationToken)
+    {
+        var added = ChangeTracker.Entries<AuditLogEntry>().Where(e => e.State == EntityState.Added && e.Entity.BranchId is null).ToList();
+        if (added.Count == 0)
+        {
+            return;
+        }
+
+        if (_workstation is null)
+        {
+            var machine = Check.NormalizeKey(Environment.MachineName);
+            var terminals = Terminals.AsNoTracking().Where(t => t.NormalizedMachineName == machine && t.IsActive)
+                .Select(t => new { t.BranchId, t.Name, Counter = Counters.Where(c => c.Id == t.CounterId).Select(c => c.Name).FirstOrDefault() });
+            var terminal = sync ? terminals.FirstOrDefault() : await terminals.FirstOrDefaultAsync(cancellationToken);
+            if (terminal is not null)
+            {
+                _workstation = (terminal.BranchId, terminal.Counter is null ? terminal.Name : $"{terminal.Counter} ({terminal.Name})");
+            }
+            else
+            {
+                var branches = Branches.AsNoTracking().Where(b => b.IsActive).OrderByDescending(b => b.IsDefault).ThenBy(b => b.CreatedAtUtc).Select(b => (Guid?)b.Id);
+                _workstation = (sync ? branches.FirstOrDefault() : await branches.FirstOrDefaultAsync(cancellationToken), null);
+            }
+        }
+
+        foreach (var entry in added)
+        {
+            entry.Entity.SetWorkstation(_workstation.Value.BranchId, _workstation.Value.Counter);
+        }
+
+        // A settings change records the settings' values before and after, from the change tracker (secrets only as "changed").
+        var settingsEntries = added.Where(e => (e.Entity.Action == AuditActions.SettingsChanged || e.Entity.Action.EndsWith(".settings_changed", StringComparison.Ordinal))
+                                               && e.Entity.OldValues is null && e.Entity.NewValues is null).ToList();
+        if (settingsEntries.Count == 0)
+        {
+            return;
+        }
+
+        var changed = ChangeTracker.Entries<AppSetting>().Where(e => e.State is EntityState.Added or EntityState.Modified)
+            .Where(e => e.Entity.Key is not (AppSettingKeys.LastBackupUtc or AppSettingKeys.LastBackupPath))
+            .OrderBy(e => e.Entity.Key, StringComparer.Ordinal).ToList();
+        if (changed.Count == 0)
+        {
+            return;
+        }
+
+        string? Shown(string key, string? value) =>
+            string.IsNullOrEmpty(value) ? "(not set)" : AppSettingKeys.IsSecret(key) ? "(changed)" : value.Length > 200 ? value[..200] + "…" : value;
+        var before = Json(changed.ToDictionary(e => e.Entity.Key,
+            e => e.State == EntityState.Added ? "(not set)" : Shown(e.Entity.Key, e.OriginalValues.GetValue<string>(nameof(AppSetting.Value)))));
+        var after = Json(changed.ToDictionary(e => e.Entity.Key, e => Shown(e.Entity.Key, e.Entity.Value)));
+        foreach (var entry in settingsEntries)
+        {
+            entry.Entity.With(before, after);
+        }
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions AuditJson =
+        new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    private static string? Json(Dictionary<string, string?> values)
+    {
+        var text = System.Text.Json.JsonSerializer.Serialize(values, AuditJson);
+        return text.Length <= AuditLogEntry.ValuesMaxLength ? text : null;
     }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)

@@ -221,7 +221,9 @@ public sealed class SupplierService(
         var balance = await PurchasePosting.BalanceAsync(db, supplier.Id, cancellationToken);
         AuditTrail.Record(db, now, actor.Session, AuditActions.SupplierPaymentPosted, nameof(SupplierPayment), payment.Id.ToString(),
             $"{number}: {PurchasePosting.Rs(payment.Amount)} to {supplier.Name} by {method.Name}" + (billNumber is null ? string.Empty : $" for {billNumber}")
-            + $"; balance {PurchasePosting.Rs(balance)}; journal {journal}.");
+            + $"; balance {PurchasePosting.Rs(balance)}; journal {journal}.")
+            .With(newValues: AuditValues.Of(("Number", number), ("Supplier", supplier.Name), ("Amount", payment.Amount), ("Method", method.Name),
+                ("Supplier balance", balance)), reason: request.Notes);
         await StockService.SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("{User} recorded supplier payment {Number}", actor.Session.Username, number);

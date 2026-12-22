@@ -810,10 +810,20 @@ see *If something goes wrong* on the same page, or `docs/RECOVERY.md`.
 
 ## 9. Audit Logs (Administrator, Manager)
 
-A permanent list of sign-ins, failed sign-ins, user changes, settings changes and backups, newest first, in Pakistan
-time, described in plain words (e.g. *Signed in*, *Backup created*). Type in the search box and press **Enter**, or
-choose an activity in the **activity** list to see only that kind. **Clear filters** shows everything again.
-Entries cannot be changed or deleted by anyone.
+A permanent list of sign-ins, failed sign-ins, user and permission changes, product, price and cost changes,
+approvals, stock adjustments, sales, returns, expenses, payments, vouchers, settings changes, backups and restores,
+newest first, in Pakistan time, described in plain words (e.g. *Signed in*, *Backup created*). Type in the search box
+and press **Enter** (the search also looks in reasons and approving managers), or choose an activity in the
+**activity** list to see only that kind. **Clear filters** shows everything again.
+
+Click an entry to see it in full below the list: where it happened (branch, counter, computer), the record it
+concerns, the values **before** and **after** the change, the **reason** and the manager who **approved** it, and its
+event ID. People who may not see purchase costs see "(hidden: purchase cost)" in place of a cost.
+Passwords, PINs and other secrets are never written into the log.
+
+Entries cannot be changed or deleted by anyone in the program. Note: someone who is an administrator of the Windows
+computer can still copy or replace the data files themselves; keep staff on standard Windows accounts (see
+SECURITY.md).
 
 ## 10. Help and Support
 

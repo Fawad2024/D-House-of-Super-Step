@@ -152,7 +152,8 @@ public sealed class CustomerAccountService(
                 await db.SaveChangesAsync(cancellationToken);
                 var balance = await SaleService.CustomerBalanceAsync(db, customer.Id, cancellationToken);
                 AuditTrail.Record(db, Now, actor.Session, AuditActions.CustomerPaymentReceived, nameof(CustomerPayment), payment.Id.ToString(),
-                    $"{number}: {Ledger.Rs(amount)} from {customer.Code} {customer.Name} by {method.Name}; balance {Ledger.Rs(balance)}; journal {journal}.");
+                    $"{number}: {Ledger.Rs(amount)} from {customer.Code} {customer.Name} by {method.Name}; balance {Ledger.Rs(balance)}; journal {journal}.")
+                    .With(newValues: AuditValues.Of(("Number", number), ("Customer", customer.Code), ("Amount", amount), ("Method", method.Name), ("Customer balance", balance)));
                 await db.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
                 result = new CustomerPaymentResult(payment.Id, number, amount, balance, AlreadyRecorded: false);

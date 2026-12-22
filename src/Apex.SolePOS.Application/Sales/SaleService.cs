@@ -481,7 +481,10 @@ public sealed class SaleService(
             + (customer is null ? string.Empty : $", customer {customer.Code} {customer.Name}")
             + (points.Used == 0 ? string.Empty : $", {LoyaltyPosting.Points(points.Used)} used")
             + (points.Earned == 0 ? string.Empty : $", {LoyaltyPosting.Points(points.Earned)} earned")
-            + (journal is null ? "." : $"; journal {journal}."));
+            + (journal is null ? "." : $"; journal {journal}."))
+            .With(newValues: AuditValues.Of(("Invoice", number), ("Pairs", pieces), ("Total", sale.GrandTotal), ("Discount", sale.TotalDiscount),
+                    ("Tax", sale.TaxTotal), ("On account", onCredit == 0 ? null : onCredit)),
+                reason: approval?.Reason, approvedByUserId: approval?.ApprovedByUserId, approvedBy: approval?.ApprovedByName);
         return new PostedSale(sale, number, pieces, onCredit);
     }
 

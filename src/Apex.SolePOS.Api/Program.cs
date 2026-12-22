@@ -13,10 +13,17 @@ using Serilog;
 // Network deployment API. It authenticates staff with bearer tokens (POST /api/auth/sign-in) and exposes the user
 // list, roles and the caller's own identity. Every endpoint goes through the same application services as the
 // desktop, so the same permission checks apply; the permissions are read from the database on every request, so a
-// change of roles or permissions (which also ends the user's sessions) takes effect at once. Until the
-// network-deployment phase adds HTTPS, the API listens on localhost only (see appsettings.json).
+// change of roles or permissions (which also ends the user's sessions) takes effect at once. By default the API
+// listens on localhost only (see appsettings.json). For network use it must be given an https:// endpoint with a
+// certificate: NetworkSecurity refuses to start with plain HTTP on a network address, or with an unencrypted
+// connection to a PostgreSQL server on another computer.
 
 var builder = WebApplication.CreateBuilder(args);
+var unsafeSetup = NetworkSecurity.Check(builder.Configuration);
+if (unsafeSetup.Count > 0)
+{
+    throw new InvalidOperationException("The API will not start in an unsafe network setup: " + string.Join(" ", unsafeSetup));
+}
 
 var paths = new AppPaths(builder.Configuration["Storage:DataRoot"]);
 paths.EnsureCreated();
@@ -26,6 +33,7 @@ builder.Host.UseSerilog((context, configuration) => configuration
     .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore", Serilog.Events.LogEventLevel.Warning)
     .Enrich.FromLogContext()
+    .Enrich.With<Apex.SolePOS.Infrastructure.Security.SensitiveLogRedactor>()
     .WriteTo.Console()
     .WriteTo.File(Path.Combine(paths.LogsDirectory, "api-.log"), rollingInterval: RollingInterval.Day, retainedFileCountLimit: 30));
 
@@ -56,6 +64,11 @@ else
 
 var app = builder.Build();
 await app.Services.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts(); // sent only over HTTPS: browsers then refuse plain HTTP to this host
+}
 
 app.UseSerilogRequestLogging();
 app.UseMiddleware<ApiErrors>();

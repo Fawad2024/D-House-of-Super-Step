@@ -132,7 +132,9 @@ public sealed class RoleManagementService(
                       (added.Count > 0 ? $" Added: {string.Join(", ", added.Select(p => Permissions.All[p]))}." : string.Empty) +
                       (removed.Count > 0 ? $" Removed: {string.Join(", ", removed.Select(p => Permissions.All.GetValueOrDefault(p, p)))}." : string.Empty) +
                       (ended > 0 ? $" {ended} open session(s) ended." : string.Empty);
-        AuditTrail.Record(db, now, actor.Session, AuditActions.RolePermissionsChanged, nameof(Role), role.Id.ToString(), details);
+        AuditTrail.Record(db, now, actor.Session, AuditActions.RolePermissionsChanged, nameof(Role), role.Id.ToString(), details)
+            .With(AuditValues.Of(("Removed", removed.Count == 0 ? null : string.Join(", ", removed.Select(p => Permissions.All.GetValueOrDefault(p, p))))),
+                AuditValues.Of(("Added", added.Count == 0 ? null : string.Join(", ", added.Select(p => Permissions.All[p])))));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("User {Actor} changed the permissions of role {Role}: +{Added} -{Removed}", actor.Session.Username, role.Name, added.Count,

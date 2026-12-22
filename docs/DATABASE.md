@@ -347,6 +347,7 @@ dotnet dotnet-ef migrations add <Name> -p src/Apex.SolePOS.Persistence.PostgreSq
 | `PakistanTaxTriggers` | recreates the locked-row triggers of `Sales`, `SaleLines`, `SalePayments` and `SalePromotions` that SQLite dropped when it rebuilt `Sales` |
 | `BackupRecovery` | `BackupHistories` gains `Destination` and `Encrypted`, and the kinds `OnClose` and `ScheduledTask` |
 | `BackupRecoveryTriggers` | recreates the append-only triggers of `BackupHistories` that SQLite dropped when it rebuilt the table |
+| `AuditDetails` | `AuditLogs` gains `BranchId` (indexed), `Counter`, `OldValues`, `NewValues`, `Reason`, `ApprovedByUserId` and `ApprovedBy` (all optional, so earlier entries stay as they were). Columns are only added, so SQLite does not rebuild the table and its append-only triggers stay |
 
 PostgreSQL starts at `InitialCreate`, which creates the same schema and triggers.
 
