@@ -69,6 +69,12 @@ public static class ReceiptComposer
             details.Add(new("Prices", "Wholesale"));
         }
 
+        // Only a number FBR itself returned; the program never makes one up.
+        if (receipt.FbrInvoiceNumber is { } fbr)
+        {
+            details.Add(new("FBR invoice", fbr, ReceiptLineStyle.Strong));
+        }
+
         var totals = SaleTotals(receipt);
         var notes = new List<string>();
         if (!string.IsNullOrWhiteSpace(receipt.Notes))
@@ -103,9 +109,14 @@ public static class ReceiptComposer
             totals.Add(new($"Discount: member ({receipt.MembershipName})", "-" + Money(receipt.MembershipDiscount)));
         }
 
-        if (receipt.Tax > 0)
+        if (receipt.TaxAdded > 0)
         {
-            totals.Add(new("Sales tax (included)", Money(receipt.Tax)));
+            totals.Add(new("Sales tax (added)", Money(receipt.TaxAdded)));
+        }
+
+        if (receipt.Tax - receipt.TaxAdded > 0)
+        {
+            totals.Add(new("Sales tax (included)", Money(receipt.Tax - receipt.TaxAdded)));
         }
 
         totals.Add(new("GRAND TOTAL", Rs(receipt.Total), ReceiptLineStyle.Grand));
@@ -299,7 +310,7 @@ public static class ReceiptComposer
         var details = new List<ReceiptField>
         {
             new("Voucher", payment.Number ?? string.Empty, ReceiptLineStyle.Strong),
-            new("Date", payment.Date.ToString("dd MMM yyyy", Invariant)),
+            new("Date", payment.Date.ToString("dd-MMM-yyyy", Invariant)),
             new("Recorded", time(voucher.PostedAtUtc)),
         };
         AddBranch(details, voucher.Business);

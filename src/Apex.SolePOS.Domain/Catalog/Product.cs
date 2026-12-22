@@ -124,6 +124,9 @@ public sealed class Product : SoftDeletableEntity
         Audience = Check.Defined(audience, "audience");
     }
 
+    /// <summary>The article's sales-tax group (null: no group, no tax).</summary>
+    public void SetTaxCategory(Guid? taxCategoryId) => TaxCategoryId = Check.OptionalId(taxCategoryId);
+
     public void SetDefaultSalePrice(decimal price) => SetPricing(PurchaseCost, price, WholesalePrice, MinimumSalePrice);
 
     /// <summary>Sets the product's prices; the minimum selling price cannot be above the retail price.</summary>

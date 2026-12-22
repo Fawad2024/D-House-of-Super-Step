@@ -398,7 +398,7 @@ public sealed partial class StockCountsViewModel : PageViewModel
         Counts.Clear();
         foreach (var item in items)
         {
-            Counts.Add(new CountRow(item, _timeZone.Format(item.StartedAtUtc, "dd MMM yyyy hh:mm tt")));
+            Counts.Add(new CountRow(item, _timeZone.Format(item.StartedAtUtc, "dd-MMM-yyyy hh:mm tt")));
         }
     }
 

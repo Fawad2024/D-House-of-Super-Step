@@ -109,7 +109,7 @@ internal static class InventoryReports
                 var perDay = Math.Round((decimal)x.Net / days, 2, MidpointRounding.AwayFromZero);
                 return (object?[])[a.ArticleNumber, a.Name, a.Category, x.Net, x.s.Bills, perDay, left, perDay == 0 ? null : (int)Math.Floor(left / perDay)];
             }).ToList();
-        return new ReportTable("Fast-moving stock", $"{from.ToString("dd MMM yyyy", Invariant)} to {to.ToString("dd MMM yyyy", Invariant)}",
+        return new ReportTable("Fast-moving stock", $"{from.ToString("dd-MMM-yyyy", Invariant)} to {to.ToString("dd-MMM-yyyy", Invariant)}",
             [new("Article"), new("Name"), new("Category"), new("Pieces sold", ReportColumnKind.Number), new("Bills", ReportColumnKind.Number),
                 new("Pieces a day", ReportColumnKind.UnitCost), new("Available now", ReportColumnKind.Number), new("Days of stock left", ReportColumnKind.Number)],
             rows, [$"{rows.Count} articles", null, null, rows.Sum(r => (int)r[3]!), null, null, rows.Sum(r => (int)r[6]!), null],
@@ -151,7 +151,7 @@ internal static class InventoryReports
             new("Count"), new("Date", ReportColumnKind.Date), new("Location"), new("Article"), new("Name"), new("Size and colour"), new("Expected", ReportColumnKind.Number),
             new("Counted", ReportColumnKind.Number), new("Difference", ReportColumnKind.Number), .. canSeeCost ? [new ReportColumn("Value change", ReportColumnKind.Money)] : Array.Empty<ReportColumn>(),
         ];
-        return new ReportTable("Stock count discrepancies", $"{from.ToString("dd MMM yyyy", Invariant)} to {to.ToString("dd MMM yyyy", Invariant)}", columns, rows,
+        return new ReportTable("Stock count discrepancies", $"{from.ToString("dd-MMM-yyyy", Invariant)} to {to.ToString("dd-MMM-yyyy", Invariant)}", columns, rows,
             SalesReports.Sum(rows, $"{rows.Count} sizes", 6, columns.Count, columns.Count),
             SalesReports.Join("Only posted counts. Below zero: fewer pieces were found than the system had.", more));
     }

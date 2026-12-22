@@ -49,7 +49,7 @@ public sealed partial class AuditLogViewModel(AuditLogService auditLogService, D
         Entries.Clear();
         foreach (var item in items)
         {
-            Entries.Add(new AuditRow(timeZone.Format(item.OccurredAtUtc, "dd MMM yyyy  hh:mm:ss tt"), item.Username ?? "—",
+            Entries.Add(new AuditRow(timeZone.Format(item.OccurredAtUtc, "dd-MMM-yyyy  hh:mm:ss tt"), item.Username ?? "—",
                 AuditActions.Describe(item.Action), item.Details ?? string.Empty, item.MachineName, item.Action));
         }
 

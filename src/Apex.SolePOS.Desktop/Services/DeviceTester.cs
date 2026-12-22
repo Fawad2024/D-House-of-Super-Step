@@ -45,7 +45,7 @@ public sealed class DeviceTester(DisplayTimeZone displayTimeZone, TimeProvider t
         document.Blocks.Add(new Paragraph(new Bold(new Run(businessName))) { FontSize = narrow ? 14 : 18, Margin = new Thickness(0, 8, 0, 4) });
         document.Blocks.Add(new Paragraph(new Run("Printer test page")) { Margin = new Thickness(0) });
         document.Blocks.Add(new Paragraph(new Run(printerName)) { Margin = new Thickness(0, 2, 0, 2) });
-        document.Blocks.Add(new Paragraph(new Run(displayTimeZone.ToLocal(timeProvider.GetUtcNow().UtcDateTime).ToString("dd MMM yyyy, hh:mm tt")))
+        document.Blocks.Add(new Paragraph(new Run(displayTimeZone.ToLocal(timeProvider.GetUtcNow().UtcDateTime).ToString("dd-MMM-yyyy, hh:mm tt")))
             { Margin = new Thickness(0, 0, 0, 8) });
         document.Blocks.Add(new Paragraph(new Run("If you can read this, the printer works.")) { Margin = new Thickness(0, 0, 0, 12) });
 
@@ -60,7 +60,7 @@ public sealed class DeviceTester(DisplayTimeZone displayTimeZone, TimeProvider t
     /// <summary>A few lines in plain ESC/POS, then a cut: shows whether the printer understands ESC/POS.</summary>
     public void PrintEscPosTest(string printerName, string businessName) =>
         RawPrinter.Send(printerName, EscPos.TestPage(businessName,
-            displayTimeZone.ToLocal(timeProvider.GetUtcNow().UtcDateTime).ToString("dd MMM yyyy, hh:mm tt", System.Globalization.CultureInfo.InvariantCulture)),
+            displayTimeZone.ToLocal(timeProvider.GetUtcNow().UtcDateTime).ToString("dd-MMM-yyyy, hh:mm tt", System.Globalization.CultureInfo.InvariantCulture)),
             "ESC/POS test");
 
     /// <summary>One sample label (article TEST, size 38) with the shop's label setup, barcode included.</summary>

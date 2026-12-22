@@ -107,7 +107,7 @@ public sealed partial class StatusBarViewModel : ObservableObject, IRecipient<Ba
         }
     }
 
-    private void UpdateClock() => DateTimeText = _timeZone.Format(_timeProvider.GetUtcNow().UtcDateTime, "ddd dd MMM yyyy  hh:mm tt");
+    private void UpdateClock() => DateTimeText = _timeZone.Format(_timeProvider.GetUtcNow().UtcDateTime, "ddd dd-MMM-yyyy  hh:mm tt");
 
     private void SetDatabaseState(bool online, Exception? error)
     {

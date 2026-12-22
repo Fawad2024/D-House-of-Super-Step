@@ -16,6 +16,9 @@ public sealed record KeptPrice(int Pieces, decimal Value, string Name);
 public sealed record BillItem(PromotionItem Item, decimal TaxRatePercent)
 {
     public KeptPrice? Kept { get; init; }
+
+    /// <summary>The item's tax group, rate on the day and price basis (without it: the rate on a price including the tax).</summary>
+    public LineTax? Tax { get; init; }
     public decimal Gross => Money.Round(Item.Quantity * Item.UnitPrice);
 }
 
@@ -79,7 +82,9 @@ public static class BillCalculator
     }
 
     /// <param name="lineDiscounts">The cashier's discount on each item, in rupees.</param>
-    public static BillTotals Total(IReadOnlyList<BillItem> items, IReadOnlyList<LineOutcome> offers, IReadOnlyList<decimal> lineDiscounts, decimal billDiscount, MemberBenefit benefit)
+    /// <param name="policy">The shop's tax rules (rounding, discounts); the default rules when not given.</param>
+    public static BillTotals Total(IReadOnlyList<BillItem> items, IReadOnlyList<LineOutcome> offers, IReadOnlyList<decimal> lineDiscounts, decimal billDiscount, MemberBenefit benefit,
+        SaleTaxPolicy? policy = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(offers);
@@ -91,8 +96,10 @@ public static class BillCalculator
         }
 
         var sale = new Sale(Anyone, Anyone, null, null, Anyone, Anyone, DateOnly.MinValue);
-        Fill(sale, [.. items.Select((item, i) => new BillLine(item.Item.ProductId, item.Item.Quantity, item.Item.UnitPrice, lineDiscounts[i], item.TaxRatePercent, offers[i]))],
-            billDiscount, benefit);
+        Fill(sale, [.. items.Select((item, i) => new BillLine(item.Item.ProductId, item.Item.Quantity, item.Item.UnitPrice, lineDiscounts[i], item.TaxRatePercent, offers[i])
+            {
+                Tax = item.Tax,
+            })], billDiscount, benefit, policy);
         return new BillTotals(sale.Subtotal, sale.PromotionDiscount, sale.GivenDiscount, sale.MembershipDiscount, sale.TaxTotal, sale.GrandTotal);
     }
 
@@ -126,13 +133,17 @@ public static class BillCalculator
 
     private static readonly Guid Anyone = new("00000000-0000-0000-0000-000000000001");
 
-    internal sealed record BillLine(Guid VariantId, int Quantity, decimal UnitPrice, decimal Discount, decimal TaxRatePercent, LineOutcome Offers, decimal UnitCost = 0m);
-
-    internal static void Fill(Sale sale, IReadOnlyList<BillLine> lines, decimal billDiscount, MemberBenefit benefit)
+    internal sealed record BillLine(Guid VariantId, int Quantity, decimal UnitPrice, decimal Discount, decimal TaxRatePercent, LineOutcome Offers, decimal UnitCost = 0m)
     {
+        public LineTax? Tax { get; init; }
+    }
+
+    internal static void Fill(Sale sale, IReadOnlyList<BillLine> lines, decimal billDiscount, MemberBenefit benefit, SaleTaxPolicy? policy = null)
+    {
+        sale.SetTaxPolicy(policy ?? SaleTaxPolicy.Default);
         foreach (var line in lines)
         {
-            sale.AddLine(line.VariantId, line.Quantity, line.UnitPrice, line.Discount, line.TaxRatePercent, line.UnitCost, line.Offers);
+            sale.AddLine(line.VariantId, line.Quantity, line.UnitPrice, line.Discount, line.TaxRatePercent, line.UnitCost, line.Offers, line.Tax);
         }
 
         sale.SetBillDiscount(billDiscount, benefit.DiscountPercent, benefit.DiscountName);

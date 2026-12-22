@@ -80,7 +80,7 @@ public sealed partial class DashboardViewModel
         (ShiftTitle, ShiftDetail, ShiftButton) = desk switch
         {
             { CounterName: null } => ("This computer is not a counter", "Shifts are opened on the counter computer.", "Open Cash and Shifts"),
-            { Shift.Shift: { } shift } => ("Shift open", $"{shift.Number} on {desk.CounterName}, since {timeZone.Format(shift.OpenedAtUtc, "dd MMM hh:mm tt")} ({shift.Cashier})", "Go to the shift"),
+            { Shift.Shift: { } shift } => ("Shift open", $"{shift.Number} on {desk.CounterName}, since {timeZone.Format(shift.OpenedAtUtc, "dd-MMM hh:mm tt")} ({shift.Cashier})", "Go to the shift"),
             _ => ("No shift open", desk.CanOpenShift ? $"Count the cash in the drawer and open a shift on {desk.CounterName} before the first sale." : "A shift must be opened before selling.", "Open a shift"),
         };
     }

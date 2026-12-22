@@ -100,6 +100,8 @@ public static class Permissions
     public const string AccountsReceivePayments = "accounts.receive_payments";
     public const string AccountsPostJournal = "accounts.post_journal";
     public const string AccountsClosePeriod = "accounts.close_period";
+    public const string TaxView = "accounts.view_tax";
+    public const string TaxManage = "accounts.manage_tax";
 
     // Administration (the first codes date from version 1.0 and keep their original spelling)
     public const string UsersView = "users.view";
@@ -200,6 +202,8 @@ public static class Permissions
         new(AccountsReceivePayments, PermissionCategories.Accounts, "Receive customer payments", "Take money customers owe, and sell gift cards."),
         new(AccountsPostJournal, PermissionCategories.Accounts, "Post journal entries", "Post manual journal entries."),
         new(AccountsClosePeriod, PermissionCategories.Accounts, "Close financial period", "Close a month or year so it cannot change."),
+        new(TaxView, PermissionCategories.Accounts, "View tax", "See the tax groups and rates, the tax report and the FBR reporting status."),
+        new(TaxManage, PermissionCategories.Accounts, "Manage tax and FBR", "Change tax groups, rates and rules, and the optional FBR reporting settings."),
 
         new(UsersView, PermissionCategories.Administration, "View users", "See staff accounts, sign-in history and sessions."),
         new(UsersManage, PermissionCategories.Administration, "Create users",

@@ -97,11 +97,18 @@ public sealed record ReceiptDocument(
             {
                 lines.RemoveAll(l => l.StartsWith(ReceiptBranding.Thanks.TrimEnd('!'), StringComparison.OrdinalIgnoreCase));
                 lines.Add(ReceiptBranding.Thanks);
+                if (UrduThanks is { } urdu)
+                {
+                    lines.Add(urdu);
+                }
             }
 
             return lines;
         }
     }
+
+    /// <summary>The thank-you in Urdu, printed under the English one when the shop uses Urdu.</summary>
+    public string? UrduThanks { get; init; }
 
     /// <summary>The value of the barcode or QR code: the document number, scanned at the returns desk.</summary>
     public string CodeValue => Number;

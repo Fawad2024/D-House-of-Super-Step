@@ -332,6 +332,8 @@ public sealed class SalesTests
             await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"Products\" SET \"TaxCategoryId\" = {tax.Id} WHERE \"Id\" = {sandal}");
         }
 
+        await TaxTests.RegisterForSalesTaxAsync(host); // sales tax is charged only by a business registered for it
+
         await OpenShiftAsync(host);
         var sales = host.Get<SaleService>();
         var till = await sales.GetTillAsync();

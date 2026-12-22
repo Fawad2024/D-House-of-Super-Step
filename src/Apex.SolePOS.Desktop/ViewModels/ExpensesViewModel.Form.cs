@@ -146,7 +146,7 @@ public sealed partial class ExpensesViewModel
         ClearForm();
         var item = row.Item;
         _fromRegular = (item.Id, item.NextDueDate);
-        RegularText = $"Regular expense: {item.Description}, due {item.NextDueDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)}. Check the amount, then save.";
+        RegularText = $"Regular expense: {item.Description}, due {item.NextDueDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)}. Check the amount, then save.";
         AmountText = item.Amount.ToString("0.##", CultureInfo.InvariantCulture);
         SelectedCategory = Categories.FirstOrDefault(c => c.Id == item.CategoryId);
         SelectedBranch = Branches.FirstOrDefault(b => b.Id == item.BranchId) ?? SelectedBranch;
@@ -319,7 +319,7 @@ public sealed partial class ExpensesViewModel
         Fact("Notes", value.Notes);
         foreach (var line in value.History)
         {
-            History.Add(new ExpenseHistoryRow(_timeZone.Format(line.WhenUtc, "dd MMM yyyy hh:mm tt"), line.Text, line.By));
+            History.Add(new ExpenseHistoryRow(_timeZone.Format(line.WhenUtc, "dd-MMM-yyyy hh:mm tt"), line.Text, line.By));
         }
 
         foreach (var receipt in value.Receipts)
@@ -335,7 +335,7 @@ public sealed partial class ExpensesViewModel
             }
         }
 
-        static string Day(DateOnly date) => date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+        static string Day(DateOnly date) => date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
     }
 
     [RelayCommand]

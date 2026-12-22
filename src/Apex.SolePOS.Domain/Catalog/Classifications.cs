@@ -205,23 +205,62 @@ public sealed class Size : SoftDeletableEntity
     public void SetActive(bool active) => IsActive = active;
 }
 
-/// <summary>A sales-tax rate applied to products (for example 18% standard rate, or exempt).</summary>
+/// <summary>
+/// A sales-tax group of products (for example "Standard rate" or "Exempt"). Its rate can change over time: the rate in
+/// force on a day comes from <see cref="TaxCategoryRate"/> rows (<see cref="RatePercent"/> is the rate before any of them).
+/// There is no built-in rate: the shop enters the rates its accountant confirms.
+/// </summary>
 public sealed class TaxCategory : NamedMasterEntity
 {
     private TaxCategory()
     {
     }
 
-    public TaxCategory(Guid organizationId, string name, decimal ratePercent, bool pricesIncludeTax)
+    public TaxCategory(Guid organizationId, string name, decimal ratePercent, bool pricesIncludeTax, bool isExempt = false)
         : base(organizationId, name)
     {
-        RatePercent = Check.Percent(ratePercent, "Tax rate");
-        PricesIncludeTax = pricesIncludeTax;
+        Change(pricesIncludeTax, isExempt);
+        RatePercent = isExempt ? 0m : Check.Percent(ratePercent, "Tax rate");
     }
 
-    /// <summary>Percentage, e.g. 18.0000.</summary>
+    /// <summary>The first rate of the group (before any dated change), percentage, e.g. 18.0000.</summary>
     public decimal RatePercent { get; private set; }
 
-    /// <summary>True when selling prices already include this tax.</summary>
+    /// <summary>True when selling prices already include this tax; false when the tax is added on top of the price.</summary>
     public bool PricesIncludeTax { get; private set; }
+
+    /// <summary>Exempt from sales tax: no tax is charged, and its sales are reported apart as exempt.</summary>
+    public bool IsExempt { get; private set; }
+
+    public void Change(bool pricesIncludeTax, bool isExempt)
+    {
+        PricesIncludeTax = pricesIncludeTax;
+        IsExempt = isExempt;
+    }
+}
+
+/// <summary>A rate of a tax group from a day on (until a later row). Written once and never changed: a new rate is a new row.</summary>
+public sealed class TaxCategoryRate : Entity, IAppendOnly
+{
+    private TaxCategoryRate()
+    {
+    }
+
+    public TaxCategoryRate(Guid taxCategoryId, decimal ratePercent, DateOnly effectiveFrom, Guid? createdByUserId, DateTime createdAtUtc)
+    {
+        TaxCategoryId = Check.Id(taxCategoryId, "tax group");
+        RatePercent = Check.Percent(ratePercent, "Tax rate");
+        EffectiveFrom = effectiveFrom;
+        CreatedByUserId = Check.OptionalId(createdByUserId);
+        CreatedAtUtc = createdAtUtc;
+    }
+
+    public Guid TaxCategoryId { get; private set; }
+    public decimal RatePercent { get; private set; }
+
+    /// <summary>The first business day (Pakistan time) the rate applies to.</summary>
+    public DateOnly EffectiveFrom { get; private set; }
+
+    public Guid? CreatedByUserId { get; private set; }
+    public DateTime CreatedAtUtc { get; private set; }
 }

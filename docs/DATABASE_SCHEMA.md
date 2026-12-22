@@ -3,7 +3,7 @@
 Generated from the EF Core model by `SchemaReferenceTests` (do not edit by hand; see `DATABASE.md` for the rules
 behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change to regenerate this file.
 
-115 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
+118 tables. Types are given for PostgreSQL and SQLite. On SQLite, money is an INTEGER of minor units:
 `×100` for rupee amounts (paisa), `×10000` for unit costs, rates and percentages with four decimals.
 
 ## Contents
@@ -12,13 +12,14 @@ behind it). Run the tests with `APEX_UPDATE_SCHEMA_DOC=1` after a model change t
 - **Organization settings**: [AppSettings](#appsettings), [BusinessLogos](#businesslogos)
 - **Security**: [LoginHistories](#loginhistories), [ManagerApprovals](#managerapprovals), [Permissions](#permissions), [RolePermissions](#rolepermissions), [Roles](#roles), [UserBranches](#userbranches), [UserRoles](#userroles), [UserSessions](#usersessions), [Users](#users)
 - **Security: audit**: [AuditLogs](#auditlogs)
-- **Product catalogue**: [Brands](#brands), [Categories](#categories), [Collections](#collections), [Colours](#colours), [LabelPrintJobs](#labelprintjobs), [LabelPrintLines](#labelprintlines), [Materials](#materials), [PriceHistories](#pricehistories), [ProductBarcodes](#productbarcodes), [ProductImages](#productimages), [ProductVariants](#productvariants), [Products](#products), [Seasons](#seasons), [SizeGroups](#sizegroups), [Sizes](#sizes), [SubCategories](#subcategories), [TaxCategories](#taxcategories)
+- **Product catalogue**: [Brands](#brands), [Categories](#categories), [Collections](#collections), [Colours](#colours), [LabelPrintJobs](#labelprintjobs), [LabelPrintLines](#labelprintlines), [Materials](#materials), [PriceHistories](#pricehistories), [ProductBarcodes](#productbarcodes), [ProductImages](#productimages), [ProductVariants](#productvariants), [Products](#products), [Seasons](#seasons), [SizeGroups](#sizegroups), [Sizes](#sizes), [SubCategories](#subcategories), [TaxCategories](#taxcategories), [TaxCategoryRates](#taxcategoryrates)
 - **Inventory**: [InventoryBalances](#inventorybalances), [InventoryReservations](#inventoryreservations), [InventoryTransactions](#inventorytransactions), [StockAdjustmentLines](#stockadjustmentlines), [StockAdjustments](#stockadjustments), [StockCountLines](#stockcountlines), [StockCounts](#stockcounts), [StockTransferLines](#stocktransferlines), [StockTransfers](#stocktransfers), [Warehouses](#warehouses)
 - **Sales**: [CashCountLines](#cashcountlines), [CashCounts](#cashcounts), [CashMovements](#cashmovements), [CashierShifts](#cashiershifts), [Exchanges](#exchanges), [HeldSales](#heldsales), [ReceiptSnapshots](#receiptsnapshots), [SaleLines](#salelines), [SalePayments](#salepayments), [SalePromotions](#salepromotions), [SaleReturnLines](#salereturnlines), [SaleReturns](#salereturns), [Sales](#sales)
 - **Purchasing**: [GoodsReceiptLines](#goodsreceiptlines), [GoodsReceipts](#goodsreceipts), [PurchaseInvoiceLines](#purchaseinvoicelines), [PurchaseInvoiceReceipts](#purchaseinvoicereceipts), [PurchaseInvoices](#purchaseinvoices), [PurchaseOrderClosures](#purchaseorderclosures), [PurchaseOrderLines](#purchaseorderlines), [PurchaseOrders](#purchaseorders), [PurchaseReturnLines](#purchasereturnlines), [PurchaseReturns](#purchasereturns), [SupplierLedgerEntries](#supplierledgerentries), [SupplierPayments](#supplierpayments), [SupplierProductReferences](#supplierproductreferences), [Suppliers](#suppliers)
 - **Customers**: [CustomerPayments](#customerpayments), [Customers](#customers), [GiftCardTransactions](#giftcardtransactions), [GiftCards](#giftcards), [LoyaltyTransactions](#loyaltytransactions), [MembershipLevels](#membershiplevels)
 - **Promotions**: [CollectionArticles](#collectionarticles), [Coupons](#coupons), [PromotionTargets](#promotiontargets), [Promotions](#promotions)
 - **Accounting**: [AccountVouchers](#accountvouchers), [AccountingPeriods](#accountingperiods), [Accounts](#accounts), [BankAccounts](#bankaccounts), [BankReconciliationLines](#bankreconciliationlines), [BankReconciliations](#bankreconciliations), [CustomerAccountEntries](#customeraccountentries), [ExpenseAttachments](#expenseattachments), [ExpenseBudgets](#expensebudgets), [ExpenseCategories](#expensecategories), [ExpensePayments](#expensepayments), [Expenses](#expenses), [FiscalYears](#fiscalyears), [JournalEntries](#journalentries), [JournalEntryLines](#journalentrylines), [OpeningBalances](#openingbalances), [OwnerTransactions](#ownertransactions), [PaymentMethods](#paymentmethods), [RecurringExpenses](#recurringexpenses)
+- **Tax and FBR**: [FbrSubmissionAttempts](#fbrsubmissionattempts), [FbrSubmissions](#fbrsubmissions)
 - **Employees**: [Attendances](#attendances), [CommissionRuleCategories](#commissionrulecategories), [CommissionRules](#commissionrules), [CommissionTransactions](#commissiontransactions), [EmployeeLeaves](#employeeleaves), [EmployeePays](#employeepays), [Employees](#employees), [SalesTargets](#salestargets)
 - **System**: [BackupHistories](#backuphistories), [IntegrationQueue](#integrationqueue), [Licenses](#licenses), [Notifications](#notifications), [PrintHistories](#printhistories), [PrintTemplates](#printtemplates)
 
@@ -959,6 +960,7 @@ Entity `TaxCategory` · soft-deleted (query filter on `DeletedAtUtc`)
 |---|---|---|---|---|
 | Id | uuid | TEXT |  | PK |
 | IsActive | boolean | INTEGER |  |  |
+| IsExempt | boolean | INTEGER |  |  |
 | Name | character varying(100) | TEXT |  |  |
 | NormalizedName | character varying(100) | TEXT |  |  |
 | OrganizationId | uuid | TEXT |  | FK → Organizations (Restrict) |
@@ -980,6 +982,30 @@ Indexes:
 Checks:
 
 - `CK_TaxCategories_RatePercent_NotNegative`: `"RatePercent" >= 0`
+
+### TaxCategoryRates
+
+Entity `TaxCategoryRate` · append-only
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| EffectiveFrom | date | TEXT |  |  |
+| RatePercent | numeric(18,4) | INTEGER |  | ×10000 |
+| TaxCategoryId | uuid | TEXT |  | FK → TaxCategories (Restrict) |
+| CreatedAtUtc | timestamp with time zone | TEXT |  |  |
+| CreatedByUserId | uuid | TEXT | yes | FK → Users (Restrict) |
+
+Indexes:
+
+- `IX_TaxCategoryRates_CreatedByUserId` (CreatedByUserId)
+- `IX_TaxCategoryRates_TaxCategoryId_EffectiveFrom` (TaxCategoryId, EffectiveFrom) **unique**
+
+Checks:
+
+- `CK_TaxCategoryRates_RatePercent_NotNegative`: `"RatePercent" >= 0`
+
+Triggers: `TR_TaxCategoryRates_NoDelete`, `TR_TaxCategoryRates_NoUpdate`
 
 ## Inventory
 
@@ -1627,6 +1653,9 @@ Entity `SaleLine`
 | Quantity | integer | INTEGER |  |  |
 | SaleId | uuid | TEXT |  | FK → Sales (Cascade) |
 | TaxAmount | numeric(18,2) | INTEGER |  | ×100 |
+| TaxCategoryId | uuid | TEXT | yes | FK → TaxCategories (Restrict) |
+| TaxExempt | boolean | INTEGER |  |  |
+| TaxIncluded | boolean | INTEGER |  |  |
 | TaxRatePercent | numeric(18,4) | INTEGER |  | ×10000 |
 | UnitCost | numeric(18,4) | INTEGER |  | ×10000 |
 | UnitPrice | numeric(18,2) | INTEGER |  | ×100 |
@@ -1635,6 +1664,7 @@ Indexes:
 
 - `IX_SaleLines_ProductVariantId` (ProductVariantId)
 - `IX_SaleLines_SaleId_LineNumber` (SaleId, LineNumber) **unique**
+- `IX_SaleLines_TaxCategoryId` (TaxCategoryId)
 
 Checks:
 
@@ -1643,11 +1673,12 @@ Checks:
 - `CK_SaleLines_DiscountAmount_NotNegative`: `"DiscountAmount" >= 0`
 - `CK_SaleLines_GrossAmount_NotNegative`: `"GrossAmount" >= 0`
 - `CK_SaleLines_LineNumber`: `"LineNumber" >= 1`
-- `CK_SaleLines_NetAmount`: `"NetAmount" = "GrossAmount" - "DiscountAmount" - "BillDiscountShare"`
+- `CK_SaleLines_NetAmount`: `"NetAmount" = "GrossAmount" - "DiscountAmount" - "BillDiscountShare" + CASE WHEN "TaxIncluded" THEN 0 ELSE "TaxAmount" END`
 - `CK_SaleLines_NetAmount_NotNegative`: `"NetAmount" >= 0`
 - `CK_SaleLines_PromotionAmount`: `"PromotionAmount" <= "DiscountAmount"`
 - `CK_SaleLines_PromotionAmount_NotNegative`: `"PromotionAmount" >= 0`
 - `CK_SaleLines_Quantity`: `"Quantity" > 0`
+- `CK_SaleLines_Tax`: `"TaxAmount" <= "NetAmount" AND ("TaxExempt" = FALSE OR "TaxAmount" = 0)`
 - `CK_SaleLines_TaxAmount_NotNegative`: `"TaxAmount" >= 0`
 - `CK_SaleLines_TaxRatePercent_NotNegative`: `"TaxRatePercent" >= 0`
 - `CK_SaleLines_UnitCost_NotNegative`: `"UnitCost" >= 0`
@@ -1842,6 +1873,7 @@ Entity `Sale`
 | CounterId | uuid | TEXT | yes | FK → Counters (Restrict) |
 | CustomerId | uuid | TEXT | yes | FK → Customers (Restrict) |
 | DiscountApprovalId | uuid | TEXT | yes | FK → ManagerApprovals (Restrict) |
+| DiscountTax | character varying(30) | TEXT |  |  |
 | GrandTotal | numeric(18,2) | INTEGER |  | ×100 |
 | IdempotencyKey | uuid | TEXT |  |  |
 | LineDiscountTotal | numeric(18,2) | INTEGER |  | ×100 |
@@ -1857,6 +1889,7 @@ Entity `Sale`
 | SalespersonEmployeeId | uuid | TEXT | yes | FK → Employees (Restrict) |
 | Status | character varying(30) | TEXT |  |  |
 | Subtotal | numeric(18,2) | INTEGER |  | ×100 |
+| TaxRounding | character varying(30) | TEXT |  |  |
 | TaxTotal | numeric(18,2) | INTEGER |  | ×100 |
 | WarehouseId | uuid | TEXT |  | FK → Warehouses (Restrict) |
 | CreatedAtUtc | timestamp with time zone | TEXT |  |  |
@@ -1886,6 +1919,7 @@ Checks:
 - `CK_Sales_AmountPaid_NotNegative`: `"AmountPaid" >= 0`
 - `CK_Sales_BillDiscount_NotNegative`: `"BillDiscount" >= 0`
 - `CK_Sales_ChangeGiven_NotNegative`: `"ChangeGiven" >= 0`
+- `CK_Sales_DiscountTax`: `"DiscountTax" IN ('AfterDiscount', 'OnFullPrice')`
 - `CK_Sales_GrandTotal_NotNegative`: `"GrandTotal" >= 0`
 - `CK_Sales_LineDiscountTotal_NotNegative`: `"LineDiscountTotal" >= 0`
 - `CK_Sales_MembershipDiscount`: `"MembershipDiscount" <= "BillDiscount" AND ("MembershipDiscount" > 0) = ("MembershipName" IS NOT NULL)`
@@ -1896,6 +1930,7 @@ Checks:
 - `CK_Sales_PromotionDiscount_NotNegative`: `"PromotionDiscount" >= 0`
 - `CK_Sales_Status`: `"Status" IN ('Draft', 'Posted', 'Cancelled')`
 - `CK_Sales_Subtotal_NotNegative`: `"Subtotal" >= 0`
+- `CK_Sales_TaxRounding`: `"TaxRounding" IN ('PerLine', 'PerBill')`
 - `CK_Sales_TaxTotal_NotNegative`: `"TaxTotal" >= 0`
 
 Triggers: `TR_Sales_Locked_NoDelete`, `TR_Sales_Locked_NoUpdate`
@@ -3386,6 +3421,72 @@ Checks:
 - `CK_RecurringExpenses_Dates`: `"EndDate" IS NULL OR "EndDate" >= "StartDate"`
 - `CK_RecurringExpenses_Frequency`: `"Frequency" IN ('Weekly', 'Monthly', 'Quarterly', 'Yearly')`
 - `CK_RecurringExpenses_Handled`: `"Handled" >= 0`
+
+## Tax and FBR
+
+### FbrSubmissionAttempts
+
+Entity `FbrSubmissionAttempt` · append-only
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| AttemptedAtUtc | timestamp with time zone | TEXT |  |  |
+| FbrSubmissionId | uuid | TEXT |  | FK → FbrSubmissions (Restrict) |
+| Message | character varying(500) | TEXT |  |  |
+| Number | integer | INTEGER |  |  |
+| Outcome | character varying(30) | TEXT |  |  |
+
+Indexes:
+
+- `IX_FbrSubmissionAttempts_AttemptedAtUtc` (AttemptedAtUtc)
+- `IX_FbrSubmissionAttempts_FbrSubmissionId_Number` (FbrSubmissionId, Number) **unique**
+
+Checks:
+
+- `CK_FbrSubmissionAttempts_Number`: `"Number" >= 1`
+- `CK_FbrSubmissionAttempts_Outcome`: `"Outcome" IN ('Accepted', 'WillRetry', 'Rejected')`
+
+Triggers: `TR_FbrSubmissionAttempts_NoDelete`, `TR_FbrSubmissionAttempts_NoUpdate`
+
+### FbrSubmissions
+
+Entity `FbrSubmission`
+
+| Column | PostgreSQL | SQLite | Null | Notes |
+|---|---|---|---|---|
+| Id | uuid | TEXT |  | PK |
+| AcceptedAtUtc | timestamp with time zone | TEXT | yes |  |
+| Amount | numeric(18,2) | INTEGER |  | ×100 |
+| Attempts | integer | INTEGER |  |  |
+| BranchId | uuid | TEXT |  | FK → Branches (Restrict) |
+| DocumentId | uuid | TEXT |  |  |
+| DocumentNumber | character varying(40) | TEXT |  |  |
+| FbrInvoiceNumber | character varying(100) | TEXT | yes |  |
+| Kind | character varying(30) | TEXT |  |  |
+| LastAttemptAtUtc | timestamp with time zone | TEXT | yes |  |
+| LastMessage | character varying(500) | TEXT | yes |  |
+| NextAttemptAtUtc | timestamp with time zone | TEXT | yes |  |
+| QueuedAtUtc | timestamp with time zone | TEXT |  |  |
+| Status | character varying(30) | TEXT |  |  |
+| Tax | numeric(18,2) | INTEGER |  | ×100 |
+
+Indexes:
+
+- `IX_FbrSubmissions_BranchId` (BranchId)
+- `IX_FbrSubmissions_FbrInvoiceNumber` (FbrInvoiceNumber) **unique**
+- `IX_FbrSubmissions_Kind_DocumentId` (Kind, DocumentId) **unique**
+- `IX_FbrSubmissions_QueuedAtUtc` (QueuedAtUtc)
+- `IX_FbrSubmissions_Status_NextAttemptAtUtc` (Status, NextAttemptAtUtc)
+
+Checks:
+
+- `CK_FbrSubmissions_Accepted`: `("Status" = 'Accepted') = ("FbrInvoiceNumber" IS NOT NULL)`
+- `CK_FbrSubmissions_Amount_NotNegative`: `"Amount" >= 0`
+- `CK_FbrSubmissions_Attempts`: `"Attempts" >= 0`
+- `CK_FbrSubmissions_Kind`: `"Kind" IN ('Sale', 'Return')`
+- `CK_FbrSubmissions_Status`: `"Status" IN ('Waiting', 'Accepted', 'Rejected')`
+- `CK_FbrSubmissions_Tax_NotNegative`: `"Tax" >= 0`
 
 ## Employees
 

@@ -23,7 +23,7 @@ public sealed record LabelReceiptItems(Guid ReceiptId, string Number, IReadOnlyL
 /// <summary>A goods receipt to print labels for.</summary>
 public sealed record LabelReceiptChoice(Guid Id, string Number, DateOnly Date, string Supplier, int Pieces)
 {
-    public string Text => $"{Number} · {Date:dd MMM yyyy} · {Supplier} · {Pieces:N0} pieces";
+    public string Text => $"{Number} · {Date:dd-MMM-yyyy} · {Supplier} · {Pieces:N0} pieces";
 }
 
 /// <summary>The label setup with what it needs from elsewhere: the label printer (Settings › Devices) and the shop's name.</summary>

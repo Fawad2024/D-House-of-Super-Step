@@ -238,6 +238,31 @@ public sealed class SystemSettingsService(IAppDbContextFactory dbFactory, TimePr
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>The regional settings (language); every signed-in person needs them for the screens and receipts.</summary>
+    public async Task<Localization.RegionalSettings> GetRegionalAsync(CancellationToken cancellationToken = default)
+    {
+        userContext.DemandAuthenticated();
+        await using var db = dbFactory.CreateDbContext();
+        return Localization.RegionalSettings.Read(await AppSettingsStore.ReadAsync(db, [AppSettingKeys.Language], cancellationToken));
+    }
+
+    public async Task SaveRegionalAsync(Localization.RegionalSettings settings, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var actor = userContext.Demand(Permissions.SettingsManage);
+        if (!Enum.IsDefined(settings.Language))
+        {
+            throw new AppValidationException("Choose English or Urdu.");
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        await using var db = dbFactory.CreateDbContext();
+        await AppSettingsStore.WriteAsync(db, AppSettingKeys.Language, settings.Language.ToString(), now, cancellationToken);
+        AuditTrail.Record(db, now, actor, AuditActions.SettingsChanged,
+            details: settings.IsUrdu ? "Language: Urdu (right-to-left)." : "Language: English.");
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     /// <summary>How receipts and invoices are printed; every signed-in person prints receipts.</summary>
     public async Task<Receipts.ReceiptSettings> GetReceiptsAsync(CancellationToken cancellationToken = default)
     {

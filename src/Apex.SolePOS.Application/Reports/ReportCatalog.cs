@@ -197,7 +197,7 @@ public static class ReportCatalog
         Sales(ReportId.PaymentMethods, "Payment method report", "How customers paid. Cash is what was kept after change.", ReportFilters.Branch),
         Sales(ReportId.Discounts, "Discount report", "Every bill with a discount: by line, offer, bill and membership.", ReportFilters.Branch),
         Sales(ReportId.ReturnsAndExchanges, "Return and exchange report", "Every return and exchange, with the refund and the reason.", ReportFilters.Branch),
-        Sales(ReportId.Tax, "Tax report", "Sales tax collected and given back, by rate.", ReportFilters.Branch),
+        Sales(ReportId.Tax, "Tax report", "Sales tax charged and given back, by tax group and rate, with exempt and untaxed sales.", ReportFilters.Branch),
 
         Stock(ReportId.AvailableStock, "Available stock", "Every size and colour that can be sold now.", ReportPeriod.Now),
         Stock(ReportId.ArticleInventory, "Article-wise inventory", "Pieces of every article: available, reserved, damaged, on the way.", ReportPeriod.Now),

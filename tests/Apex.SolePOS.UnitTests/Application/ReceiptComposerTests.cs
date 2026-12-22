@@ -15,7 +15,7 @@ public sealed class ReceiptComposerTests
     private static readonly BusinessDetails Shop = new("D House of Super Steps", "Main branch", "BA Mall, Airport Road, Quetta", Phone: "081 1234567",
         TaxNumber: "1234567-8", ExchangePolicy: "Exchange within 7 days with this receipt.", ReceiptFooter: "Visit again");
 
-    private static string Time(DateTime utc) => utc.ToString("dd MMM yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Time(DateTime utc) => utc.ToString("dd-MMM-yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     private static ReceiptData Sale(int lines = 2, decimal onCredit = 0m, decimal? balance = null) =>
         new(Guid.NewGuid(), "S-2612-000001", new DateTime(2026, 12, 21, 7, 0, 0, DateTimeKind.Utc), "Ayesha", "Counter 1", "Bilal Khan", "0300 1111111",
@@ -39,6 +39,19 @@ public sealed class ReceiptComposerTests
             .Concat(receipt.ClosingLines).Concat(ReceiptBranding.FooterLines);
 
     [Fact]
+    public void Tax_added_and_tax_included_are_shown_apart_and_an_fbr_number_only_when_fbr_gave_one()
+    {
+        var plain = ReceiptComposer.Sale(Sale(), Time);
+        Assert.DoesNotContain(plain.Details, d => d.Label == "FBR invoice");
+        Assert.DoesNotContain(plain.Totals, t => t.Label.StartsWith("Sales tax", StringComparison.Ordinal));
+
+        var taxed = ReceiptComposer.Sale(Sale() with { Tax = 1_000m, TaxAdded = 720m, FbrInvoiceNumber = "FBR-123" }, Time);
+        Assert.Contains(taxed.Details, d => d is { Label: "FBR invoice", Value: "FBR-123" });
+        Assert.Contains(taxed.Totals, t => t.Label == "Sales tax (added)" && t.Value.Contains("720.00", StringComparison.Ordinal));
+        Assert.Contains(taxed.Totals, t => t.Label == "Sales tax (included)" && t.Value.Contains("280.00", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_sale_receipt_has_the_mandatory_header_items_totals_and_software_support_footer()
     {
         var receipt = ReceiptComposer.Sale(Sale(), Time);
@@ -48,7 +61,7 @@ public sealed class ReceiptComposerTests
         Assert.Equal("Tel 081 1234567", receipt.Shop.Contact);
         Assert.Equal("Main branch", receipt.Shop.Branch);
         Assert.Contains(receipt.Details, d => d is { Label: "Invoice", Value: "S-2612-000001" });
-        Assert.Contains(receipt.Details, d => d is { Label: "Date", Value: "21 Dec 2026 07:00" });
+        Assert.Contains(receipt.Details, d => d is { Label: "Date", Value: "21-Dec-2026 07:00" });
         Assert.Contains(receipt.Details, d => d is { Label: "Branch", Value: "Main branch" });
         Assert.Contains(receipt.Details, d => d is { Label: "Cashier", Value: "Ayesha" });
         Assert.Contains(receipt.Details, d => d.Label == "Customer" && d.Value.StartsWith("Bilal Khan", StringComparison.Ordinal));

@@ -57,7 +57,13 @@ public sealed record ProductInput(
     int? ReorderLevel = null,
     string? Notes = null,
     int? MaximumStockLevel = null,
-    StockUnit Unit = StockUnit.Pair);
+    StockUnit Unit = StockUnit.Pair)
+{
+    /// <summary>True when the form sets the tax group (<see cref="TaxCategoryId"/>; null: no group, no tax). Imports leave it as it is.</summary>
+    public bool ChangesTaxCategory { get; init; }
+
+    public Guid? TaxCategoryId { get; init; }
+}
 
 /// <summary>
 /// Sizes, colours and widths to create as variants: every combination of them. Empty lists mean "none" (an article
@@ -126,6 +132,9 @@ public sealed record ProductDetails(
 {
     public int? MaximumStockLevel { get; init; }
     public StockUnit Unit { get; init; }
+
+    /// <summary>The article's tax group (null: none, no tax).</summary>
+    public Guid? TaxCategoryId { get; init; }
     public int TotalStock => Variants.Sum(v => v.Available);
 }
 

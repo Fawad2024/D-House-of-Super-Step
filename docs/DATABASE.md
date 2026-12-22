@@ -237,6 +237,20 @@ price and code as printed, and the number of labels, 1–999) keep every printin
 (triggers); "Print again" makes a new job with today's prices. The label setup is kept in `AppSettings` (`label.*`); the
 roll printer is `hardware.label_printer` of Settings › Devices.
 
+## Sales tax and FBR
+
+`TaxCategories` are the tax groups (name, first rate, prices with or without tax, exempt, active). `TaxCategoryRates` keeps
+each rate with the date it starts (unique per group and day, append-only). Products point to a group (`TaxCategoryId`).
+Each `SaleLines` row stores its group, rate, whether the tax is inside the price (`TaxIncluded`), whether it is exempt and the
+tax amount; `NetAmount` always includes the tax (a CHECK keeps it so, and exempt lines have no tax). `Sales` keep the rounding
+policy (`PerLine`/`PerBill`) and discount treatment (`AfterDiscount`/`OnFullPrice`) of the day. The rules are rows of
+`AppSettings` (`tax.*`), the FBR setup too (`fbr.*`, the credential DPAPI-encrypted).
+
+`FbrSubmissions` is the FBR reporting queue: one row per sale or return (unique `Kind` + `DocumentId`), status Waiting,
+Accepted or Rejected, attempts, next try, last message and FBR's invoice number (unique; present exactly when Accepted, by a
+CHECK). It is filled only when FBR reporting is live, in the posting transaction. `FbrSubmissionAttempts` keeps every try
+(append-only): when, outcome, message and FBR's number.
+
 ## Promotions model
 
 - `Promotions`: name, kind, discount, days, conditions, limits, priority and combining rules, and, when it has a
@@ -329,6 +343,8 @@ dotnet dotnet-ef migrations add <Name> -p src/Apex.SolePOS.Persistence.PostgreSq
 | `EmployeesTriggers` | recreates the triggers of `CommissionTransactions` that SQLite rebuilt, and adds those of `EmployeePays` |
 | `ReceiptSnapshots` | the shop details printed on each sale, return, customer payment and supplier payment receipt (append-only, triggers in the same migration: the table is new, so SQLite does not rebuild it) |
 | `LabelPrintHistory` | `LabelPrintJobs` and `LabelPrintLines` (append-only, triggers in the same migration) |
+| `PakistanTax` | tax groups gain exempt and active; `TaxCategoryRates`, `FbrSubmissions` and `FbrSubmissionAttempts`; sale lines gain the group, `TaxIncluded` and `TaxExempt` (net-amount and tax checks); sales gain the rounding and discount rules (existing sales: per line, after discounts) |
+| `PakistanTaxTriggers` | recreates the locked-row triggers of `Sales`, `SaleLines`, `SalePayments` and `SalePromotions` that SQLite dropped when it rebuilt `Sales` |
 
 PostgreSQL starts at `InitialCreate`, which creates the same schema and triggers.
 

@@ -20,7 +20,7 @@ public sealed class NavItemViewModel(NavigationEntry entry, int? number)
 {
     public NavigationEntry Entry { get; } = entry;
     public string Key => Entry.Key;
-    public string Title => Entry.Title;
+    public string Title { get; } = UiLanguage.Current.T(entry.Title);
     public string Glyph { get; } = Icons.ForModule(entry.Key);
     public bool IsAvailable => Entry.IsAvailable;
     public int? Number { get; } = number;
@@ -58,6 +58,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
         [ModuleKeys.StockTransfers] = typeof(StockTransfersViewModel),
         [ModuleKeys.StockCounts] = typeof(StockCountsViewModel),
         [ModuleKeys.Barcodes] = typeof(LabelsViewModel),
+        [ModuleKeys.Tax] = typeof(TaxViewModel),
         [ModuleKeys.Purchases] = typeof(PurchasesViewModel),
         [ModuleKeys.Suppliers] = typeof(SuppliersViewModel),
         [ModuleKeys.Reports] = typeof(ReportsViewModel),
@@ -84,6 +85,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
     private DateTimeOffset _lastInput;
     private DateTimeOffset _lastSessionCheck;
     private bool _checkingSession;
+    private readonly UiLanguage _language;
     private string? _currentKey;
     private bool _syncingSelection;
     private bool _disposed;
@@ -91,8 +93,9 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
     public MainViewModel(IServiceProvider services, CurrentSession session, AuthenticationService authenticationService,
         UserPreferencesService preferencesService, BusinessProfileService businessProfileService, ThemeService themes,
         DialogService dialogs, ShellNavigator navigator, StatusBarViewModel statusBar, BrandingOptions branding,
-        SystemSettingsService settingsService, TimeProvider clock)
+        SystemSettingsService settingsService, TimeProvider clock, UiLanguage language)
     {
+        _language = language;
         _services = services;
         _settingsService = settingsService;
         _clock = clock;
@@ -135,7 +138,42 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
     [ObservableProperty] private bool _isNavigationEnabled = true;
     [ObservableProperty] private bool _isAccountMenuOpen;
     [ObservableProperty] private NavItemViewModel? _selectedNavItem;
-    [ObservableProperty] private PageViewModel? _currentPage;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageTitle), nameof(PageSubtitle))]
+    private PageViewModel? _currentPage;
+
+    /// <summary>The page title in the language in use (Urdu titles keep the English subtitle).</summary>
+    public string PageTitle => CurrentPage is { } page ? _language.T(page.Title) : string.Empty;
+
+    public string PageSubtitle => CurrentPage?.Subtitle ?? string.Empty;
+
+    /// <summary>Right to left when Urdu is on.</summary>
+    public System.Windows.FlowDirection FlowDirection => _language.FlowDirection;
+
+    public string SimpleText => _language.T("Simple");
+    public string AdvancedText => _language.T("Advanced");
+
+    /// <summary>Reads the language after sign-in or a change in Settings, and redraws the menu, titles and layout direction.</summary>
+    public async Task ApplyLanguageAsync()
+    {
+        try
+        {
+            _language.Apply((await _settingsService.GetRegionalAsync()).Language);
+        }
+        catch (Application.Common.PermissionDeniedException)
+        {
+            return;
+        }
+
+        OnPropertyChanged(nameof(FlowDirection));
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(SimpleText));
+        OnPropertyChanged(nameof(AdvancedText));
+        if (IsNavigationEnabled && _session.CurrentUser is not null && _currentKey != ChangePasswordKey)
+        {
+            BuildNavigation();
+        }
+    }
 
     // ---------- Screen lock ----------
 
@@ -212,6 +250,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
         OnPropertyChanged(nameof(CanSwitchMode));
         StatusBar.Start();
         await LoadBusinessAsync();
+        await ApplyLanguageAsync();
         await LoadSecurityPolicyAsync();
         _securityTimer.Start();
 
@@ -231,7 +270,11 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
         await OpenAsync(FirstPage());
     }
 
-    public void Receive(BusinessProfileChangedMessage message) => _ = LoadBusinessAsync();
+    public void Receive(BusinessProfileChangedMessage message)
+    {
+        _ = LoadBusinessAsync();
+        _ = ApplyLanguageAsync();
+    }
 
     /// <summary>
     /// Asks before discarding unsaved changes. Returns true when there are none or the user agrees to lose them.

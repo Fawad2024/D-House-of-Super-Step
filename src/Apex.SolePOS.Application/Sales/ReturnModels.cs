@@ -19,6 +19,9 @@ public sealed record ReturnDesk(
     string DamagedLocationName,
     string? ReceiptPrinter)
 {
+    /// <summary>The shop's tax rules, for the new items of an exchange.</summary>
+    public SaleTaxPolicy TaxPolicy { get; init; } = SaleTaxPolicy.Default;
+
     /// <summary>The offers running today, for the new items of an exchange.</summary>
     public IReadOnlyList<PromotionRule> Offers { get; init; } = [];
     public DateOnly Today { get; init; }

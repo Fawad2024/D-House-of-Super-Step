@@ -7,6 +7,7 @@ using Apex.SolePOS.Application.Inventory;
 using Apex.SolePOS.Application.Promotions;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
+using Apex.SolePOS.Application.Tax;
 using Apex.SolePOS.Domain.Auditing;
 using Apex.SolePOS.Domain.Catalog;
 using Apex.SolePOS.Domain.Common;
@@ -76,6 +77,7 @@ public sealed class SaleService(
         var settings = await SystemSettingsService.ReadSalesAsync(db, cancellationToken);
         var hardware = SystemSettingsService.ReadHardware(await AppSettingsStore.ReadAsync(db,
             SystemSettingsService.HardwareKeys, cancellationToken));
+        var taxes = await TaxTable.LoadAsync(db, cancellationToken);
         var shift = await ShiftService.TillShiftAsync(db, counter, cancellationToken);
         var cash = await SystemSettingsService.ReadCashPolicyAsync(db, cancellationToken);
         var salespeople = await Employees.CommissionPosting.Salespeople(db, context.Branch.Id).OrderBy(e => e.FullName)
@@ -83,6 +85,9 @@ public sealed class SaleService(
         return new TillInfo(counter?.Name, warehouse.Id, warehouse.Name, methods, settings, hardware.ReceiptPrinter, hardware.CashDrawer)
         {
             Hardware = hardware,
+            TaxPolicy = taxes.Policy,
+            ChargesTax = taxes.ChargesTax,
+            FbrNotice = await FbrService.NoticeAsync(db, cancellationToken),
             Loyalty = loyalty,
             Salespeople = [.. salespeople.Select(e => new Employees.NamedOption(e.Id, $"{e.FullName} ({e.Code})"))],
             OwnEmployeeId = salespeople.Find(e => e.UserId == session.UserId)?.Id,
@@ -164,7 +169,7 @@ public sealed class SaleService(
         var exact = await ExactAsync(db, context.Organization.Id, typed, cancellationToken);
         if (exact is { } found)
         {
-            return new TillLookup(await ArticleAsync(db, found.ProductId, warehouse.Id, found.VariantId, cancellationToken), []);
+            return new TillLookup(await ArticleAsync(db, found.ProductId, warehouse.Id, found.VariantId, Today, cancellationToken), []);
         }
 
         var products = db.Products.AsNoTracking().Where(p => p.OrganizationId == context.Organization.Id && p.IsActive);
@@ -173,7 +178,7 @@ public sealed class SaleService(
             .ToListAsync(cancellationToken);
         if (rows.Count == 1)
         {
-            return new TillLookup(await ArticleAsync(db, rows[0].Id, warehouse.Id, null, cancellationToken), []);
+            return new TillLookup(await ArticleAsync(db, rows[0].Id, warehouse.Id, null, Today, cancellationToken), []);
         }
 
         var ids = rows.Select(r => r.Id).ToList();
@@ -196,7 +201,7 @@ public sealed class SaleService(
         await using var db = dbFactory.CreateDbContext();
         var context = await BranchContext.GetAsync(db, tracking: false, cancellationToken);
         var (_, warehouse) = await TillAsync(db, context.Branch, cancellationToken);
-        return await ArticleAsync(db, productId, warehouse.Id, null, cancellationToken);
+        return await ArticleAsync(db, productId, warehouse.Id, null, Today, cancellationToken);
     }
 
     // ------------------------------------------------------------------ completing a sale
@@ -290,7 +295,7 @@ public sealed class SaleService(
             created.SetPriceLevel(request.PriceLevel);
             created.SetCustomer(customer?.Id);
             created.SetNotes(notes);
-            BillCalculator.Fill(created, [.. priced.Select(p => p.ToBillLine(0m))], billDiscount, benefit);
+            BillCalculator.Fill(created, [.. priced.Select(p => p.ToBillLine(0m))], billDiscount, benefit, PolicyOf(priced));
             return created;
         });
         if (request.ExpectedTotal is { } expected && expected != sale.GrandTotal)
@@ -356,7 +361,7 @@ public sealed class SaleService(
     private static decimal DraftTotal(BranchContext context, List<PricedLine> priced, decimal billDiscount, MemberBenefit benefit) => Guard.Domain(() =>
     {
         var draft = new Sale(context.Branch.Id, Guid.CreateVersion7(), null, null, Guid.CreateVersion7(), Guid.CreateVersion7(), DateOnly.MinValue);
-        BillCalculator.Fill(draft, [.. priced.Select(p => p.ToBillLine(0m))], billDiscount, benefit);
+        BillCalculator.Fill(draft, [.. priced.Select(p => p.ToBillLine(0m))], billDiscount, benefit, PolicyOf(priced));
         return draft.GrandTotal;
     });
 
@@ -374,7 +379,7 @@ public sealed class SaleService(
         }
 
         var organizationId = context.Organization.Id;
-        var priced = await PriceLinesAsync(db, request.Lines, request.PriceLevel, checkPrices, cancellationToken);
+        var priced = await PriceLinesAsync(db, request.Lines, request.PriceLevel, checkPrices, Today, cancellationToken);
         var customer = request.CustomerId is { } customerId ? await ActiveCustomerAsync(db, organizationId, customerId, cancellationToken) : null;
         var coupon = string.IsNullOrWhiteSpace(request.CouponCode) ? null : await CouponAsync(db, organizationId, request.CouponCode, cancellationToken);
         var rules = await PromotionPosting.RulesAsync(db, organizationId, Today, coupon?.Offer.Id, cancellationToken);
@@ -394,7 +399,7 @@ public sealed class SaleService(
             var known = await PromotionPosting.ItemsAsync(db, [.. priced.Select(p => p.Variant.Id)], cancellationToken);
             var items = priced.Select(p => known[p.Variant.Id] with { Quantity = p.Quantity, UnitPrice = p.UnitPrice }).ToList();
             var kept = returned is null ? null : BillCalculator.Kept(returned.SaleNumber, returned.Pieces, items);
-            var outcomes = BillCalculator.Offers([.. items.Select((item, i) => new BillItem(item, priced[i].TaxRatePercent) { Kept = kept?[i] })], offers);
+            var outcomes = BillCalculator.Offers([.. items.Select((item, i) => new BillItem(item, priced[i].TaxRatePercent) { Kept = kept?[i], Tax = priced[i].Tax })], offers);
             priced = [.. priced.Select((p, i) => p with { Offers = outcomes[i], Kept = kept?[i] })];
             if (priced.Find(p => p.Discount > 0 && p.Discount + p.Offers.Amount > Money.Round(p.Quantity * p.UnitPrice)) is { } wrong)
             {
@@ -427,7 +432,7 @@ public sealed class SaleService(
             final.SetCustomer(customer?.Id);
             final.SetSalesperson(request.SalespersonId);
             final.SetNotes(notes);
-            BillCalculator.Fill(final, [.. priced.Select(p => p.ToBillLine(costs[p.Variant.Id]))], billDiscount, benefit);
+            BillCalculator.Fill(final, [.. priced.Select(p => p.ToBillLine(costs[p.Variant.Id]))], billDiscount, benefit, PolicyOf(priced));
             final.SetDiscountApproval(approval?.Id);
             foreach (var payment in payments)
             {
@@ -462,6 +467,7 @@ public sealed class SaleService(
         var points = await PointsAsync(db, context, sale, payments, methods, customer, benefit, actor.User.Id, now, cancellationToken);
         var journal = await PostJournalAsync(db, sale, number, customer, methods, posted, points.Cost, actor.User.Id, now, cancellationToken);
         Guard.Domain(() => sale.Post(number, now, actor.User.Id));
+        await FbrQueue.AddAsync(db, sale.BranchId, Domain.Tax.FbrDocumentKind.Sale, sale.Id, number, sale.GrandTotal, sale.TaxTotal, now, cancellationToken);
         var pieces = sale.Lines.Sum(l => l.Quantity);
         var onCredit = sale.Payments.Where(p => p.Kind == PaymentKind.CustomerAccount).Sum(p => p.Amount);
         AuditTrail.Record(db, now, actor.Session, AuditActions.SaleCompleted, nameof(Sale), sale.Id.ToString(),
@@ -639,7 +645,7 @@ public sealed class SaleService(
 
             if (!articles.TryGetValue(productId, out var article))
             {
-                article = await ArticleAsync(db, productId, warehouse.Id, null, cancellationToken, requireActive: false);
+                article = await ArticleAsync(db, productId, warehouse.Id, null, Today, cancellationToken, requireActive: false);
                 articles[productId] = article;
             }
 
@@ -939,7 +945,7 @@ public sealed class SaleService(
         return bySupplier.Count == 1 ? (bySupplier[0], null) : null;
     }
 
-    private static async Task<TillArticle> ArticleAsync(IAppDbContext db, Guid productId, Guid warehouseId, Guid? scannedVariantId,
+    private static async Task<TillArticle> ArticleAsync(IAppDbContext db, Guid productId, Guid warehouseId, Guid? scannedVariantId, DateOnly day,
         CancellationToken cancellationToken, bool requireActive = true)
     {
         var product = await db.Products.AsNoTracking().Where(p => p.Id == productId)
@@ -953,7 +959,7 @@ public sealed class SaleService(
                 p.CategoryId,
                 p.BrandId,
                 Brand = db.Brands.Where(b => b.Id == p.BrandId).Select(b => b.Name).FirstOrDefault(),
-                TaxRate = db.TaxCategories.Where(t => t.Id == p.TaxCategoryId && t.IsActive).Select(t => (decimal?)t.RatePercent).FirstOrDefault(),
+                p.TaxCategoryId,
             })
             .SingleOrDefaultAsync(cancellationToken) ?? throw new NotFoundException("The article no longer exists.");
         if (requireActive && !product.IsActive)
@@ -968,8 +974,10 @@ public sealed class SaleService(
             .Select(v => new TillVariant(v.Id, v.ColourId, v.Colour, v.SizeId, v.Size, v.SizeOrder, v.Width, v.Sku, v.SalePrice,
                 product.WholesalePrice ?? v.SalePrice, Math.Max(available.GetValueOrDefault(v.Id), 0), v.IsActive && product.IsActive))
             .ToList();
-        return new TillArticle(product.Id, product.ArticleNumber, product.Name, product.Brand, product.TaxRate ?? 0, thumbnail, rows, scannedVariantId)
+        var tax = (await TaxTable.LoadAsync(db, cancellationToken)).For(product.TaxCategoryId, day);
+        return new TillArticle(product.Id, product.ArticleNumber, product.Name, product.Brand, tax.Rate, thumbnail, rows, scannedVariantId)
         {
+            Tax = tax,
             HasWholesalePrice = product.WholesalePrice is not null,
             CategoryId = product.CategoryId,
             BrandId = product.BrandId,
@@ -977,16 +985,24 @@ public sealed class SaleService(
         };
     }
 
-    internal sealed record PricedLine(VariantInfo Variant, int Quantity, decimal UnitPrice, decimal Discount, decimal TaxRatePercent, decimal? MinimumPrice)
+    internal sealed record PricedLine(VariantInfo Variant, int Quantity, decimal UnitPrice, decimal Discount, LineTax Tax, decimal? MinimumPrice)
     {
         public LineOutcome Offers { get; init; } = LineOutcome.None;
         public KeptPrice? Kept { get; init; }
 
-        public BillCalculator.BillLine ToBillLine(decimal cost) => new(Variant.Id, Quantity, UnitPrice, Discount, TaxRatePercent, Offers, cost);
+        /// <summary>The shop's tax rules when the bill was priced (the same for every line).</summary>
+        public SaleTaxPolicy Policy { get; init; } = SaleTaxPolicy.Default;
+
+        public decimal TaxRatePercent => Tax.Rate;
+
+        public BillCalculator.BillLine ToBillLine(decimal cost) => new(Variant.Id, Quantity, UnitPrice, Discount, Tax.Rate, Offers, cost) { Tax = Tax };
     }
 
+    /// <summary>The tax rules of a priced bill.</summary>
+    private static SaleTaxPolicy PolicyOf(IReadOnlyList<PricedLine> priced) => priced.Count == 0 ? SaleTaxPolicy.Default : priced[0].Policy;
+
     /// <summary>The items with today's price list; a price that changed since the item was put on the bill is refused (unless the bill is only put aside).</summary>
-    private static async Task<List<PricedLine>> PriceLinesAsync(IAppDbContext db, IReadOnlyList<SaleLineInput> lines, SalePriceLevel level, bool check,
+    private static async Task<List<PricedLine>> PriceLinesAsync(IAppDbContext db, IReadOnlyList<SaleLineInput> lines, SalePriceLevel level, bool check, DateOnly day,
         CancellationToken cancellationToken)
     {
         var variants = await InventoryPoster.VariantInfoAsync(db, [.. lines.Select(l => l.VariantId)], cancellationToken);
@@ -1002,9 +1018,10 @@ public sealed class SaleService(
                 p.Id,
                 p.WholesalePrice,
                 p.MinimumSalePrice,
-                TaxRate = db.TaxCategories.Where(t => t.Id == p.TaxCategoryId && t.IsActive).Select(t => (decimal?)t.RatePercent).FirstOrDefault(),
+                p.TaxCategoryId,
             })
             .ToDictionaryAsync(p => p.Id, cancellationToken);
+        var taxes = await TaxTable.LoadAsync(db, cancellationToken);
         var priced = new List<PricedLine>(lines.Count);
         foreach (var line in lines)
         {
@@ -1030,7 +1047,7 @@ public sealed class SaleService(
                 throw new AppValidationException($"The discount on {variant.Describe()} cannot be more than its price.");
             }
 
-            priced.Add(new PricedLine(variant, line.Quantity, price, line.Discount, product.TaxRate ?? 0, product.MinimumSalePrice));
+            priced.Add(new PricedLine(variant, line.Quantity, price, line.Discount, taxes.For(product.TaxCategoryId, day), product.MinimumSalePrice) { Policy = taxes.Policy });
         }
 
         return priced;
@@ -1203,7 +1220,7 @@ public sealed class SaleService(
 
             if (card.ExpiresOn is { } expires && expires < today)
             {
-                throw new AppValidationException($"Gift card {card.CardNumber} expired on {expires:dd MMM yyyy}.");
+                throw new AppValidationException($"Gift card {card.CardNumber} expired on {expires:dd-MMM-yyyy}.");
             }
 
             var usedHere = result.Where(r => ReferenceEquals(r.Value, card)).Sum(r => r.Key.Amount);
@@ -1399,6 +1416,10 @@ public sealed class SaleService(
             PointsBalance = points.Count == 0 ? null : points.OrderBy(p => p.OccurredAtUtc).Last().BalanceAfter,
             Business = business,
             CustomerBalance = balance,
+            TaxAdded = sale.Lines.Where(l => !l.TaxIncluded).Sum(l => l.TaxAmount),
+            FbrInvoiceNumber = await db.FbrSubmissions.AsNoTracking()
+                .Where(f => f.Kind == Domain.Tax.FbrDocumentKind.Sale && f.DocumentId == sale.Id && f.Status == Domain.Tax.FbrSubmissionStatus.Accepted)
+                .Select(f => f.FbrInvoiceNumber).FirstOrDefaultAsync(cancellationToken),
         };
     }
 

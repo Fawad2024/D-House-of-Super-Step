@@ -158,7 +158,7 @@ public sealed class SupplierService(
             supplier.Id, journal, amount > 0 ? "Opening balance owed" : "Opening advance paid", debit: amount < 0 ? size : 0, credit: amount > 0 ? size : 0,
             dueDate: amount > 0 ? asOf : null, now, actor.User.Id));
         AuditTrail.Record(db, now, actor.Session, AuditActions.SupplierOpeningBalancePosted, nameof(Supplier), supplier.Id.ToString(),
-            $"{supplier.Code} {supplier.Name}: {(amount > 0 ? "owed" : "advance paid")} {PurchasePosting.Rs(size)} on {asOf:dd MMM yyyy}; journal {journal}.");
+            $"{supplier.Code} {supplier.Name}: {(amount > 0 ? "owed" : "advance paid")} {PurchasePosting.Rs(size)} on {asOf:dd-MMM-yyyy}; journal {journal}.");
         await StockService.SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return journal;

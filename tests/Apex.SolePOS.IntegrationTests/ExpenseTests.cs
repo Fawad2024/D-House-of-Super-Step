@@ -188,7 +188,7 @@ public sealed class ExpenseTests
         Assert.Empty((await reports.RunAsync(ExpenseReportKind.Unpaid, Today, Today)).Rows);
         var details = await shop.Expenses.GetDetailsAsync(bill.Id);
         Assert.Equal((ExpenseState.Paid, "JazzCash", Today.AddDays(10)), (details.Item.State, details.Item.PaidBy, details.PaidOn!.Value));
-        Assert.Equal(["Recorded", "Paid on 23 Dec 2026: JazzCash"], details.History.Select(h => h.Text));
+        Assert.Equal(["Recorded", "Paid on 23-Dec-2026: JazzCash"], details.History.Select(h => h.Text));
         await AssertBooksBalanceAsync(host);
     }
 

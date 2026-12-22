@@ -24,7 +24,7 @@ internal static class AdminReports
     public static IReadOnlyList<string> BackupActions { get; } = [AuditActions.BackupCreated, AuditActions.AutomaticBackupCreated, AuditActions.AutomaticBackupFailed];
 
     private static string Period(DateOnly from, DateOnly to) =>
-        from == to ? from.ToString("dd MMM yyyy", Invariant) : $"{from.ToString("dd MMM yyyy", Invariant)} to {to.ToString("dd MMM yyyy", Invariant)}";
+        from == to ? from.ToString("dd-MMM-yyyy", Invariant) : $"{from.ToString("dd-MMM-yyyy", Invariant)} to {to.ToString("dd-MMM-yyyy", Invariant)}";
 
     private static (DateTime Start, DateTime End) Utc(DisplayTimeZone timeZone, DateOnly from, DateOnly to) =>
         (timeZone.LocalDayToUtcRange(from).StartUtc, timeZone.LocalDayToUtcRange(to).EndUtc);

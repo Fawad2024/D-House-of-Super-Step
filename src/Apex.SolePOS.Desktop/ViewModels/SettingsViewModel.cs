@@ -791,6 +791,9 @@ public sealed partial class SettingsViewModel : PageViewModel
         }
 
         PinSignInEnabled = await _systemSettings.GetPinSignInEnabledAsync();
+        var regional = await _systemSettings.GetRegionalAsync();
+        _savedLanguage = regional.Language;
+        Language = Languages.First(l => l.Value == regional.Language);
         if (!HasUnsavedTill)
         {
             ShowTill(await _systemSettings.GetSalesAsync());
@@ -909,6 +912,45 @@ public sealed partial class SettingsViewModel : PageViewModel
             LogoResources.Apply(null);
             HasCustomLogo = false;
             OnPropertyChanged(nameof(LogoPreview));
+        }
+    }
+
+    // ---- Regional ---------------------------------------------------------------------------------------------------
+
+    public IReadOnlyList<Choice<Application.Localization.AppLanguage>> Languages { get; } =
+    [
+        new(Application.Localization.AppLanguage.English, "English"),
+        new(Application.Localization.AppLanguage.Urdu, "اردو  Urdu (right to left)"),
+    ];
+
+    private Application.Localization.AppLanguage _savedLanguage;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsavedLanguage))]
+    private Choice<Application.Localization.AppLanguage>? _language;
+
+    public bool HasUnsavedLanguage => Language is { } chosen && chosen.Value != _savedLanguage;
+
+    public string RegionalText =>
+        $"Currency {Application.Localization.RegionalSettings.Currency} (Rs) · Country {Application.Localization.RegionalSettings.Country} · Time zone {TimeZoneText} · "
+        + $"Dates {Application.Localization.RegionalSettings.DateFormat} (for example 22-Dec-2026)";
+
+    [RelayCommand]
+    private async Task SaveLanguageAsync()
+    {
+        if (Language is not { } chosen)
+        {
+            return;
+        }
+
+        if (await RunAsync(() => _systemSettings.SaveRegionalAsync(new Application.Localization.RegionalSettings(chosen.Value)),
+                chosen.Value == Application.Localization.AppLanguage.Urdu
+                    ? "Urdu is on: the menu, page titles, till totals, customer display and receipt headings are in Urdu, and the layout is right to left."
+                    : "English is on."))
+        {
+            _savedLanguage = chosen.Value;
+            OnPropertyChanged(nameof(HasUnsavedLanguage));
+            WeakReferenceMessenger.Default.Send(new BusinessProfileChangedMessage());
         }
     }
 

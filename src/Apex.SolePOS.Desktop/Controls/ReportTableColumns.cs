@@ -119,8 +119,8 @@ public static class ReportTableColumns
         ReportColumnKind.Money => "{0:#,##0.00}",
         ReportColumnKind.UnitCost => "{0:#,##0.00##}",
         ReportColumnKind.Percent => "{0:0.00'%'}", // inside the braces, so an empty value shows nothing
-        ReportColumnKind.Date => "{0:dd MMM yyyy}",
-        ReportColumnKind.DateTime => "{0:dd MMM yyyy  hh:mm tt}",
+        ReportColumnKind.Date => "{0:dd-MMM-yyyy}",
+        ReportColumnKind.DateTime => "{0:dd-MMM-yyyy  hh:mm tt}",
         _ => null,
     };
 }

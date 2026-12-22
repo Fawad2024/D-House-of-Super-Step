@@ -6,9 +6,10 @@
         xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
         xmlns:views="clr-namespace:Apex.SolePOS.Desktop.Views"
         xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+        xmlns:svc="clr-namespace:Apex.SolePOS.Desktop.Services"
         mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MainViewModel}"
         Style="{StaticResource AppWindowStyle}"
-        Title="{Binding ApplicationName}"
+        Title="{Binding ApplicationName}" FlowDirection="{Binding FlowDirection}"
         Width="1280" Height="760" MinWidth="1000" MinHeight="620"
         WindowStartupLocation="CenterScreen" WindowState="Maximized" Icon="pack://application:,,,/Assets/app.ico">
     <Window.Resources>
@@ -35,6 +36,7 @@
         <DataTemplate DataType="{x:Type vm:SuppliersViewModel}"><views:SuppliersView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:StockCountsViewModel}"><views:StockCountsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:LabelsViewModel}"><views:LabelsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:TaxViewModel}"><views:TaxView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ChangePasswordViewModel}"><views:ChangePasswordView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:HelpViewModel}"><views:HelpView /></DataTemplate>
@@ -87,7 +89,7 @@
                 <StackPanel Margin="16,18,16,12">
                     <!-- Official logo on its own cream background, scaled only. -->
                     <Border Width="84" Height="84" CornerRadius="42" Background="{DynamicResource Brand.LogoBackground}" HorizontalAlignment="Center">
-                        <Image Source="{DynamicResource BusinessLogoImage}" Width="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                        <Image FlowDirection="LeftToRight" Source="{DynamicResource BusinessLogoImage}" Width="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
                                AutomationProperties.Name="D House of Super Steps logo" />
                     </Border>
                     <TextBlock Text="{Binding BusinessName}" Style="{StaticResource BusinessNameText}" FontSize="15" Foreground="{DynamicResource Sidebar.Text}"
@@ -104,9 +106,9 @@
                         Visibility="{Binding CanSwitchMode, Converter={StaticResource BoolToVisibility}}"
                         IsEnabled="{Binding IsNavigationEnabled}">
                     <UniformGrid Columns="2" AutomationProperties.Name="Menu mode">
-                        <RadioButton Content="Simple" GroupName="MenuMode" Style="{StaticResource SegmentButton}" IsChecked="{Binding IsSimpleMode}"
+                        <RadioButton Content="{Binding SimpleText}" GroupName="MenuMode" Style="{StaticResource SegmentButton}" IsChecked="{Binding IsSimpleMode}"
                                      ToolTip="Simple menu: only the daily shop tasks (Ctrl+Shift+M)" AutomationProperties.Name="Simple menu" />
-                        <RadioButton Content="Advanced" GroupName="MenuMode" Style="{StaticResource SegmentButton}" IsChecked="{Binding IsAdvancedMode}"
+                        <RadioButton Content="{Binding AdvancedText}" GroupName="MenuMode" Style="{StaticResource SegmentButton}" IsChecked="{Binding IsAdvancedMode}"
                                      ToolTip="Advanced menu: every module you are allowed to use (Ctrl+Shift+M)" AutomationProperties.Name="Advanced menu" />
                     </UniformGrid>
                 </Border>
@@ -133,7 +135,7 @@
                                 <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                 <Border Grid.Column="2" Style="{StaticResource SoonBadge}" Margin="6,0,0,0"
                                         Visibility="{Binding IsAvailable, Converter={StaticResource InverseBoolToVisibility}}">
-                                    <TextBlock Text="Soon" />
+                                    <TextBlock Text="{svc:Tr Soon}" />
                                 </Border>
                             </Grid>
                         </DataTemplate>
@@ -181,32 +183,35 @@
                                             <TextBlock Text="{Binding StatusBar.UserText}" Style="{StaticResource CaptionText}" />
                                         </StackPanel>
                                         <Separator Margin="0,0,0,4" />
-                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{x:Static controls:Icons.Lock}" Content="Change password"
+                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{x:Static controls:Icons.Lock}" Content="{svc:Tr Change password}"
                                                 Command="{Binding OpenChangePasswordCommand}" ToolTip="Ctrl+Shift+P" />
                                         <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{x:Static controls:Icons.Help}" Content="Help and Support"
                                                 Command="{Binding OpenHelpCommand}" ToolTip="F1" />
-                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{Binding ThemeGlyph}" Content="Switch theme"
+                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{Binding ThemeGlyph}" Content="{svc:Tr Switch theme}"
                                                 Command="{Binding ToggleThemeCommand}" ToolTip="Ctrl+Shift+T" />
                                         <Separator Margin="0,4" />
-                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{x:Static controls:Icons.Lock}" Content="Lock screen"
+                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{x:Static controls:Icons.Lock}" Content="{svc:Tr Lock screen}"
                                                 Command="{Binding LockScreenCommand}" ToolTip="Ctrl+L. Your open work stays; enter your password to continue." />
-                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{x:Static controls:Icons.SignOut}" Content="Sign out"
+                                        <Button Style="{StaticResource MenuButton}" controls:Ui.Glyph="{x:Static controls:Icons.SignOut}" Content="{svc:Tr Sign out}"
                                                 Command="{Binding LogoutCommand}" ToolTip="Ctrl+Shift+L" />
                                     </StackPanel>
                                 </Border>
                             </Popup>
                         </StackPanel>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock Text="{Binding CurrentPage.Title}" Style="{StaticResource PageTitleText}" />
-                            <TextBlock Text="{Binding CurrentPage.Subtitle}" Style="{StaticResource SubtleText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
-                                       Visibility="{Binding CurrentPage.Subtitle, Converter={StaticResource TextToVisibility}}" />
+                            <TextBlock Text="{Binding PageTitle}" Style="{StaticResource PageTitleText}" />
+                            <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource SubtleText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                       HorizontalAlignment="Left" FlowDirection="LeftToRight"
+                                       Visibility="{Binding PageSubtitle, Converter={StaticResource TextToVisibility}}" />
                         </StackPanel>
                     </DockPanel>
                 </Border>
                 <ProgressBar Style="{StaticResource LoadingBar}" VerticalAlignment="Bottom"
                              Visibility="{Binding CurrentPage.IsBusy, Converter={StaticResource BoolToVisibility}}" />
 
-                <DockPanel Grid.Row="1">
+                <!-- Pages are in English, so they keep the left-to-right layout inside the right-to-left Urdu shell
+                     (English sentences in a right-to-left flow would show their full stops and brackets on the wrong side). -->
+                <DockPanel Grid.Row="1" FlowDirection="LeftToRight">
                     <controls:MessageBanners DockPanel.Dock="Top" Margin="28,12,28,0" />
                     <ContentControl x:Name="PageHost" Content="{Binding CurrentPage}" Focusable="False" />
                 </DockPanel>
@@ -215,7 +220,7 @@
 
         <!-- Status bar -->
         <Border Grid.Row="1" Background="{DynamicResource App.SurfaceAlt}" BorderBrush="{DynamicResource App.Border}" BorderThickness="0,1,0,0"
-                IsEnabled="{Binding IsUnlocked}" Padding="12,3" DataContext="{Binding StatusBar}" TextElement.FontSize="12.5" TextElement.Foreground="{DynamicResource App.TextMuted}">
+                IsEnabled="{Binding IsUnlocked}" Padding="12,3" DataContext="{Binding StatusBar}" FlowDirection="LeftToRight" TextElement.FontSize="12.5" TextElement.Foreground="{DynamicResource App.TextMuted}">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,20,0" ToolTip="Signed-in user">
                     <TextBlock Text="{x:Static controls:Icons.Contact}" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,6,0" />
@@ -285,7 +290,7 @@
         </Border>
 
         <!-- Screen lock: covers everything (open work stays underneath, unseen) until the same person unlocks. -->
-        <Grid Grid.RowSpan="2" Panel.ZIndex="10" Background="{DynamicResource App.Background}"
+        <Grid Grid.RowSpan="2" Panel.ZIndex="10" Background="{DynamicResource App.Background}" FlowDirection="LeftToRight"
               Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}" KeyboardNavigation.TabNavigation="Cycle">
             <Border Style="{StaticResource Card}" Width="430" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32,28">
                 <StackPanel>
@@ -310,7 +315,7 @@
                     <WrapPanel Margin="0,14,0,0">
                         <Button Content="{Binding UnlockSwitchText}" Style="{StaticResource LinkButton}" Margin="0,0,18,0" Command="{Binding ToggleUnlockMethodCommand}"
                                 Visibility="{Binding CanUnlockWithPin, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="Sign out" Style="{StaticResource LinkButton}" Command="{Binding SignOutFromLockCommand}"
+                        <Button Content="{svc:Tr Sign out}" Style="{StaticResource LinkButton}" Command="{Binding SignOutFromLockCommand}"
                                 ToolTip="Let someone else sign in on this computer" />
                     </WrapPanel>
                     <TextBlock Text="Too many wrong entries lock your account and sign you out." Style="{StaticResource CaptionText}" Margin="0,14,0,0" TextWrapping="Wrap" />

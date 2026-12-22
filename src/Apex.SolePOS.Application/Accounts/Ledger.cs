@@ -125,9 +125,11 @@ internal static class Ledger
             from l in db.SaleLines.AsNoTracking()
             join s in db.Sales.AsNoTracking() on l.SaleId equals s.Id
             where s.Status == DocumentStatus.Posted && s.BusinessDate >= @from && s.BusinessDate <= to && (l.DiscountAmount != 0m || l.BillDiscountShare != 0m)
-            select new { s.BusinessDate, l.DiscountAmount, l.BillDiscountShare, l.TaxRatePercent }).ToListAsync(cancellationToken);
+            select new { s.BusinessDate, l.DiscountAmount, l.BillDiscountShare, l.TaxRatePercent, l.TaxIncluded }).ToListAsync(cancellationToken);
         return rows.GroupBy(r => r.BusinessDate)
-            .ToDictionary(g => g.Key, g => g.Sum(r => ProfitFigures.WithoutTax(r.DiscountAmount + r.BillDiscountShare, r.TaxRatePercent)));
+            .ToDictionary(g => g.Key, g => g.Sum(r => r.TaxIncluded
+                ? ProfitFigures.WithoutTax(r.DiscountAmount + r.BillDiscountShare, r.TaxRatePercent)
+                : r.DiscountAmount + r.BillDiscountShare)); // a discount on a price without tax has no tax in it
     }
 
     /// <summary>The profit of every day of a period on which something was posted. Year-closing entries are not profit or loss.</summary>
@@ -162,7 +164,7 @@ internal static class Ledger
     /// <summary>The code and id of every account of the organization the application posts to.</summary>
     public static LedgerAccount ByCode(IReadOnlyDictionary<Guid, LedgerAccount> accounts, string code) => accounts.Values.First(a => a.Code == code);
 
-    public static string Day(DateOnly date) => date.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+    public static string Day(DateOnly date) => date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
 
     public static string Rs(decimal amount) => ShiftService.Rs(amount);
 

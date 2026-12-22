@@ -62,7 +62,7 @@ public sealed record CashShiftRow(ShiftListItem Item, string Opened, string Clos
 
 public sealed record CashDailyRow(DailyCashLine Line)
 {
-    public string DateText => Line.Date.ToString("ddd dd MMM yyyy", CultureInfo.InvariantCulture);
+    public string DateText => Line.Date.ToString("ddd dd-MMM-yyyy", CultureInfo.InvariantCulture);
     public string ShiftsText => Line.OpenShifts > 0 ? $"{Line.Shifts} ({Line.OpenShifts} open)" : Line.Shifts.ToString(CultureInfo.InvariantCulture);
     public string OpeningText => TillMath.Rs(Line.Opening);
     public string SalesText => TillMath.Rs(Line.CashSales);
@@ -364,8 +364,8 @@ public sealed partial class CashViewModel : PageViewModel
 
         var shift = report.Shift;
         ReportHeading = shift.IsOpen ? $"Shift {shift.Number} · cash expected now {TillMath.Rs(shift.Expected)}" : $"Shift {shift.Number} closed";
-        ReportInfo = $"{shift.Cashier} · opened {_timeZone.Format(shift.OpenedAtUtc, "dd MMM hh:mm tt")}"
-            + (shift.ClosedAtUtc is { } closed ? $" · closed {_timeZone.Format(closed, "dd MMM hh:mm tt")} by {shift.ClosedBy}" : string.Empty)
+        ReportInfo = $"{shift.Cashier} · opened {_timeZone.Format(shift.OpenedAtUtc, "dd-MMM hh:mm tt")}"
+            + (shift.ClosedAtUtc is { } closed ? $" · closed {_timeZone.Format(closed, "dd-MMM hh:mm tt")} by {shift.ClosedBy}" : string.Empty)
             + (shift.PreviousShift is { } previous ? $" · taken over from {previous}" : string.Empty)
             + (shift.NextShift is { } next ? $" · handed over to {next}" : string.Empty)
             + $"\n{report.Sales} {(report.Sales == 1 ? "sale" : "sales")} ({report.Pieces} {(report.Pieces == 1 ? "piece" : "pieces")}) {TillMath.Rs(report.SalesTotal)}"
@@ -812,12 +812,12 @@ public sealed partial class CashViewModel : PageViewModel
             return;
         }
 
-        Fill(ReportShifts, report!.Shifts.Select(s => new CashShiftRow(s, _timeZone.Format(s.OpenedAtUtc, "dd MMM hh:mm tt"),
-            s.ClosedAtUtc is { } closed ? _timeZone.Format(closed, "dd MMM hh:mm tt") : string.Empty)));
+        Fill(ReportShifts, report!.Shifts.Select(s => new CashShiftRow(s, _timeZone.Format(s.OpenedAtUtc, "dd-MMM hh:mm tt"),
+            s.ClosedAtUtc is { } closed ? _timeZone.Format(closed, "dd-MMM hh:mm tt") : string.Empty)));
         Fill(ReportDaily, report.Daily.Select(d => new CashDailyRow(d)));
         Fill(ReportPayments, report.Payments.Select(p => new CashPaymentRow(p)));
         Fill(ReportCashiers, report.Cashiers.Select(c => new CashierRow(c)));
-        Fill(ReportDiscrepancies, report.Discrepancies.Select(d => new CashDiscrepancyRow(d, _timeZone.Format(d.CountedAtUtc, "dd MMM hh:mm tt"))));
+        Fill(ReportDiscrepancies, report.Discrepancies.Select(d => new CashDiscrepancyRow(d, _timeZone.Format(d.CountedAtUtc, "dd-MMM hh:mm tt"))));
         ReportSummary = report.Shifts.Count == 0
             ? "No shifts in these days."
             : $"{report.Shifts.Count} {(report.Shifts.Count == 1 ? "shift" : "shifts")} · cash sales {TillMath.Rs(report.Daily.Sum(d => d.CashSales))} · "

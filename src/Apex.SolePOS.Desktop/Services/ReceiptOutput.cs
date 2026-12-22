@@ -18,7 +18,7 @@ namespace Apex.SolePOS.Desktop.Services;
 /// till; an A4 or A5 invoice to the invoice printer chosen in Settings; when none is chosen the Windows print dialog asks.
 /// Printing always happens after the document is saved: a missing or failing printer never stops a sale.
 /// </summary>
-public sealed class ReceiptOutput(DisplayTimeZone displayTimeZone, WindowsPrinterCatalog printers)
+public sealed class ReceiptOutput(DisplayTimeZone displayTimeZone, WindowsPrinterCatalog printers, UiLanguage language)
 {
     private static readonly Lazy<BitmapSource> OfficialLogo = new(() =>
     {
@@ -34,15 +34,18 @@ public sealed class ReceiptOutput(DisplayTimeZone displayTimeZone, WindowsPrinte
         return image;
     });
 
-    public string Time(DateTime utc) => displayTimeZone.Format(utc, "dd MMM yyyy hh:mm tt");
+    public string Time(DateTime utc) => displayTimeZone.Format(utc, Domain.Common.DateFormats.DateTime);
 
-    public ReceiptDocument Sale(ReceiptData receipt) => ReceiptComposer.Sale(receipt, Time);
+    public ReceiptDocument Sale(ReceiptData receipt) => Localize(ReceiptComposer.Sale(receipt, Time));
 
-    public ReceiptDocument Return(ReturnReceiptData receipt) => ReceiptComposer.Return(receipt, Time);
+    public ReceiptDocument Return(ReturnReceiptData receipt) => Localize(ReceiptComposer.Return(receipt, Time));
 
-    public ReceiptDocument CustomerPayment(CustomerPaymentReceipt receipt) => ReceiptComposer.CustomerPayment(receipt, Time);
+    public ReceiptDocument CustomerPayment(CustomerPaymentReceipt receipt) => Localize(ReceiptComposer.CustomerPayment(receipt, Time));
 
-    public ReceiptDocument SupplierPayment(PaymentVoucher voucher, bool isReprint) => ReceiptComposer.SupplierPayment(voucher, Time, isReprint);
+    public ReceiptDocument SupplierPayment(PaymentVoucher voucher, bool isReprint) => Localize(ReceiptComposer.SupplierPayment(voucher, Time, isReprint));
+
+    /// <summary>With Urdu on, the title and main labels are printed in English and Urdu (the receipt is drawn as a picture, so Urdu prints on any printer).</summary>
+    private ReceiptDocument Localize(ReceiptDocument receipt) => language.IsUrdu ? Application.Localization.UrduText.Bilingual(receipt) : receipt;
 
     /// <summary>The paper a document prints on by default: the receipt paper, but a supplier's voucher always on a sheet.</summary>
     public static ReceiptPaper PaperFor(ReceiptDocument receipt, ReceiptSettings settings)

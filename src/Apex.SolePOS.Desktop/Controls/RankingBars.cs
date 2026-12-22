@@ -31,6 +31,7 @@ public sealed class RankingBars : FrameworkElement
 
     public RankingBars()
     {
+        FlowDirection = FlowDirection.LeftToRight; // drawn left to right in Urdu too (text, axes, bars)
         SetResourceReference(BarBrushProperty, "Chart.Bar");
         SetResourceReference(TrackBrushProperty, "App.SurfaceHover");
         SetResourceReference(TextBrushProperty, "App.Text");

@@ -214,7 +214,7 @@ internal static class PurchasePosting
         if (existing is not null)
         {
             throw new AppValidationException(
-                $"Bill {supplierInvoiceNumber.Trim()} of {supplierName} was already entered ({existing.Number}, {existing.InvoiceDate:dd MMM yyyy}). The same bill cannot be entered twice.");
+                $"Bill {supplierInvoiceNumber.Trim()} of {supplierName} was already entered ({existing.Number}, {existing.InvoiceDate:dd-MMM-yyyy}). The same bill cannot be entered twice.");
         }
     }
 

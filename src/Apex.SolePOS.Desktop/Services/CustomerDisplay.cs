@@ -14,8 +14,21 @@ namespace Apex.SolePOS.Desktop.Services;
 public sealed partial class CustomerDisplayModel : ObservableObject
 {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsWelcome), nameof(IsItem), nameof(IsThanks), nameof(HasChange))]
+    [NotifyPropertyChangedFor(nameof(IsWelcome), nameof(IsItem), nameof(IsThanks), nameof(HasChange), nameof(Urdu), nameof(UrduWelcome), nameof(UrduThanks),
+        nameof(TotalLabel), nameof(AmountLabel), nameof(PaidLabel), nameof(ChangeLabel))]
     private CustomerDisplayState _state = CustomerDisplayText.Idle(null);
+
+    /// <summary>With Urdu on, the display shows Urdu wording beside or under the English (amounts stay in English digits).</summary>
+    public bool Urdu => UiLanguage.Current.IsUrdu;
+
+    public string? UrduWelcome => Urdu ? Application.Localization.UrduText.Find("Welcome") : null;
+    public string? UrduThanks => Urdu ? Application.Localization.UrduText.Find("Thank you for shopping!") : null;
+    public string TotalLabel => Label("Total");
+    public string AmountLabel => Label("Amount");
+    public string PaidLabel => Label("Paid");
+    public string ChangeLabel => Label("Change");
+
+    private string Label(string english) => Urdu ? Application.Localization.UrduText.Both(english) : english;
 
     public bool IsWelcome => State.Stage == CustomerDisplayStage.Welcome;
     public bool IsItem => State.Stage == CustomerDisplayStage.Item;

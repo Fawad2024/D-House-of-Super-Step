@@ -100,7 +100,7 @@ public sealed partial class SalesHistoryViewModel : PageViewModel
         Sales.Clear();
         foreach (var sale in history!.Sales)
         {
-            Sales.Add(new SaleRow(sale, _timeZone.Format(sale.PostedAtUtc, "dd MMM hh:mm tt")));
+            Sales.Add(new SaleRow(sale, _timeZone.Format(sale.PostedAtUtc, "dd-MMM hh:mm tt")));
         }
 
         ShowsProfit = history.ShowsProfit;
@@ -131,7 +131,7 @@ public sealed partial class SalesHistoryViewModel : PageViewModel
         Details = details;
         var receipt = details!.Receipt;
         DetailHeading = $"Invoice {receipt.Number}";
-        DetailInfo = $"{_timeZone.Format(receipt.PostedAtUtc, "dd MMM yyyy hh:mm tt")} · {receipt.Cashier}" + (receipt.Counter is { } counter ? $" · {counter}" : string.Empty)
+        DetailInfo = $"{_timeZone.Format(receipt.PostedAtUtc, "dd-MMM-yyyy hh:mm tt")} · {receipt.Cashier}" + (receipt.Counter is { } counter ? $" · {counter}" : string.Empty)
             + $"\n{receipt.Customer ?? "Walk-in customer"}" + (receipt.PriceLevel == Domain.Sales.SalePriceLevel.Wholesale ? " · wholesale prices" : string.Empty)
             + (details.Salesperson is { } salesperson ? $"\nSold by {salesperson}" : string.Empty)
             + (details.DiscountApprovedBy is { } approver ? $"\nDiscount approved by {approver}" : string.Empty);

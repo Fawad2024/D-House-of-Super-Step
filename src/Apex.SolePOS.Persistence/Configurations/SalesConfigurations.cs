@@ -53,7 +53,13 @@ internal sealed class SaleLineConfiguration : IEntityTypeConfiguration<SaleLine>
         builder.Check("CK_SaleLines_Quantity", "\"Quantity\" > 0");
         builder.Check("CK_SaleLines_Discount", "\"DiscountAmount\" <= \"GrossAmount\"");
         builder.Check("CK_SaleLines_PromotionAmount", "\"PromotionAmount\" <= \"DiscountAmount\"");
-        builder.Check("CK_SaleLines_NetAmount", "\"NetAmount\" = \"GrossAmount\" - \"DiscountAmount\" - \"BillDiscountShare\"");
+        builder.HasOne<TaxCategory>().WithMany().HasForeignKey(l => l.TaxCategoryId);
+        builder.Property(l => l.TaxIncluded).HasDefaultValue(true);
+
+        // The customer pays the price after discounts, plus the tax when it is added on top of the price.
+        builder.Check("CK_SaleLines_NetAmount",
+            "\"NetAmount\" = \"GrossAmount\" - \"DiscountAmount\" - \"BillDiscountShare\" + CASE WHEN \"TaxIncluded\" THEN 0 ELSE \"TaxAmount\" END");
+        builder.Check("CK_SaleLines_Tax", "\"TaxAmount\" <= \"NetAmount\" AND (\"TaxExempt\" = FALSE OR \"TaxAmount\" = 0)");
     }
 }
 

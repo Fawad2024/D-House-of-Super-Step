@@ -29,6 +29,15 @@ public sealed record TillInfo(
     /// <summary>The devices of this computer (all optional): scanner, drawer command, customer display.</summary>
     public HardwareSettings Hardware { get; init; } = HardwareSettings.None;
 
+    /// <summary>The shop's tax rules, so the till shows the same tax the sale will record.</summary>
+    public SaleTaxPolicy TaxPolicy { get; init; } = SaleTaxPolicy.Default;
+
+    /// <summary>True when the shop is registered for sales tax and charges it.</summary>
+    public bool ChargesTax { get; init; }
+
+    /// <summary>Shown at the till when the business must report sales to FBR but reporting is not live.</summary>
+    public string? FbrNotice { get; init; }
+
     /// <summary>Who may be chosen as the salesperson, and the signed-in person when they are one of them.</summary>
     public IReadOnlyList<Employees.NamedOption> Salespeople { get; init; } = [];
     public Guid? OwnEmployeeId { get; init; }
@@ -99,11 +108,17 @@ public sealed record TillArticle(
     public Guid? BrandId { get; init; }
     public IReadOnlyCollection<Guid> CollectionIds { get; init; } = [];
 
+    /// <summary>The article's sales tax today (group, rate, price basis); none when the shop does not charge sales tax.</summary>
+    public LineTax Tax { get; init; } = LineTax.None;
+
+    /// <summary>True when the tax is added on top of the price at the till.</summary>
+    public bool TaxAddedOnTop => Tax.Rate > 0 && !Tax.PriceIncludesTax;
+
     /// <summary>The item as the offers see it.</summary>
     public BillItem BillItem(TillVariant variant, int quantity, decimal price)
     {
         ArgumentNullException.ThrowIfNull(variant);
-        return new BillItem(new PromotionItem(ProductId, CategoryId, BrandId, CollectionIds, variant.ColourId, variant.SizeId, quantity, price), TaxRatePercent);
+        return new BillItem(new PromotionItem(ProductId, CategoryId, BrandId, CollectionIds, variant.ColourId, variant.SizeId, quantity, price), TaxRatePercent) { Tax = Tax };
     }
 }
 
@@ -248,6 +263,12 @@ public sealed record ReceiptData(
 
     /// <summary>What the customer owed in all right after this sale; only for a sale (partly) on the customer's account.</summary>
     public decimal? CustomerBalance { get; init; }
+
+    /// <summary>The part of <see cref="Tax"/> added on top of prices without tax (the rest is inside the prices).</summary>
+    public decimal TaxAdded { get; init; }
+
+    /// <summary>The invoice number FBR gave this sale, once FBR accepted it (never made up; null otherwise).</summary>
+    public string? FbrInvoiceNumber { get; init; }
 }
 
 public sealed record ReceiptLine(string ArticleNumber, string Name, string Item, int Quantity, decimal UnitPrice, decimal Discount, decimal Total)

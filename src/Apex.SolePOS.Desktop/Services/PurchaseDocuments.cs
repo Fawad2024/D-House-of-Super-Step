@@ -47,8 +47,8 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
         document.Blocks.Add(TwoColumns(
             [("Supplier", p.Supplier), ("Code", purchase.SupplierCode), ("Phone", purchase.SupplierPhone), ("Address", purchase.SupplierAddress),
                 ("NTN", purchase.SupplierTaxNumber)],
-            [("Purchase no.", p.Number), ("Supplier bill no.", p.SupplierInvoiceNumber), ("Date", p.Date.ToString("dd MMM yyyy", Invariant)),
-                ("Due date", p.DueDate?.ToString("dd MMM yyyy", Invariant)), ("Received into", purchase.Warehouse), ("Goods receipt", p.Receipts)]));
+            [("Purchase no.", p.Number), ("Supplier bill no.", p.SupplierInvoiceNumber), ("Date", p.Date.ToString("dd-MMM-yyyy", Invariant)),
+                ("Due date", p.DueDate?.ToString("dd-MMM-yyyy", Invariant)), ("Received into", purchase.Warehouse), ("Goods receipt", p.Receipts)]));
 
         var table = NewTable([28, 70, 180, 120, 55, 100, 120], 4, 5, 6);
         AddRow(table, Row.Header, "#", "Article", "Name", "Colour / size", "Qty", "Price each", "Value");
@@ -81,7 +81,7 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
             AddRow(payments, Row.Header, "Voucher", "Date", "Paid by", "Reference", "Amount");
             foreach (var payment in purchase.Payments)
             {
-                AddRow(payments, Row.Normal, payment.Number ?? string.Empty, payment.Date.ToString("dd MMM yyyy", Invariant), payment.Method, payment.Reference ?? string.Empty,
+                AddRow(payments, Row.Normal, payment.Number ?? string.Empty, payment.Date.ToString("dd-MMM-yyyy", Invariant), payment.Method, payment.Reference ?? string.Empty,
                     Money(payment.Amount));
             }
 
@@ -93,7 +93,7 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
             document.Blocks.Add(new Paragraph(new Run("Notes: " + purchase.Notes)) { Margin = new Thickness(0, 8, 0, 0) });
         }
 
-        Footer(document, $"Entered by {purchase.EnteredBy ?? "—"} on {displayTimeZone.Format(purchase.PostedAtUtc, "dd MMM yyyy hh:mm tt")}",
+        Footer(document, $"Entered by {purchase.EnteredBy ?? "—"} on {displayTimeZone.Format(purchase.PostedAtUtc, "dd-MMM-yyyy hh:mm tt")}",
             ["Received by", "Checked by", "Approved by"]);
         return document;
     }
@@ -106,8 +106,8 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
         Header(document, business, item.State == ExpenseState.Reversal ? "EXPENSE REVERSAL VOUCHER" : "EXPENSE VOUCHER");
         document.Blocks.Add(TwoColumns(
             [("Paid to", item.Payee), ("Category", item.Category), ("What for", item.Description), ("Branch", item.Branch)],
-            [("Voucher no.", item.Number), ("Date", item.Date.ToString("dd MMM yyyy", Invariant)),
-                ("Paid by", item.State == ExpenseState.Unpaid ? "Not paid yet" : item.PaidBy + (expense.PaidOn is { } paid && paid != item.Date ? $" on {paid.ToString("dd MMM yyyy", Invariant)}" : string.Empty)),
+            [("Voucher no.", item.Number), ("Date", item.Date.ToString("dd-MMM-yyyy", Invariant)),
+                ("Paid by", item.State == ExpenseState.Unpaid ? "Not paid yet" : item.PaidBy + (expense.PaidOn is { } paid && paid != item.Date ? $" on {paid.ToString("dd-MMM-yyyy", Invariant)}" : string.Empty)),
                 ("Reference", expense.PaymentReference ?? expense.Reference)]));
         var amount = new Paragraph { Margin = new Thickness(0, 12, 0, 4), FontSize = 15 };
         amount.Inlines.Add(new Run("Amount: "));
@@ -125,7 +125,7 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
             document.Blocks.Add(new Paragraph(new Run(line)) { Margin = new Thickness(0, 4, 0, 0) });
         }
 
-        Footer(document, $"Entered by {item.EnteredBy} on {displayTimeZone.Format(expense.EnteredAtUtc, "dd MMM yyyy hh:mm tt")}", ["Prepared by", "Approved by", "Received by"]);
+        Footer(document, $"Entered by {item.EnteredBy} on {displayTimeZone.Format(expense.EnteredAtUtc, "dd-MMM-yyyy hh:mm tt")}", ["Prepared by", "Approved by", "Received by"]);
         return document;
     }
 
@@ -137,7 +137,7 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
         var document = NewDocument();
         Header(document, business, VoucherService.NameOf(item.Kind).ToUpperInvariant() + (item.IsReversal ? " (REVERSAL)" : string.Empty));
         document.Blocks.Add(TwoColumns([("What for", item.Description), ("Party", item.Party), ("Reference", item.Reference)],
-            [("Voucher no.", item.Number), ("Date", item.Date.ToString("dd MMM yyyy", Invariant)), ("Journal no.", item.JournalNumber)]));
+            [("Voucher no.", item.Number), ("Date", item.Date.ToString("dd-MMM-yyyy", Invariant)), ("Journal no.", item.JournalNumber)]));
         var table = NewTable([270, 190, 110, 110], 2, 3);
         AddRow(table, Row.Header, "Account", "Note", "Debit", "Credit");
         foreach (var line in details.Lines)
@@ -163,7 +163,7 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
         var document = NewDocument();
         Header(document, business, "SUPPLIER STATEMENT");
         var s = statement.Supplier;
-        var period = statement.From is { } from ? $"{from:dd MMM yyyy} to {statement.To:dd MMM yyyy}" : $"Up to {statement.To:dd MMM yyyy}";
+        var period = statement.From is { } from ? $"{from:dd-MMM-yyyy} to {statement.To:dd-MMM-yyyy}" : $"Up to {statement.To:dd-MMM-yyyy}";
         document.Blocks.Add(TwoColumns([("Supplier", s.Name), ("Code", s.Code), ("Phone", s.Phone), ("Address", s.Address)],
             [("Period", period), ("Payment terms", s.PaymentTermsDays == 0 ? "On delivery" : $"{s.PaymentTermsDays} days"),
                 ("Credit limit", s.CreditLimit is { } limit ? Amounts(limit) : "None")]));
@@ -176,7 +176,7 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
 
         foreach (var line in statement.Lines)
         {
-            AddRow(table, Row.Normal, line.Date.ToString("dd MMM yy", Invariant), line.Number ?? string.Empty, line.KindText, line.Description,
+            AddRow(table, Row.Normal, line.Date.ToString("dd-MMM-yy", Invariant), line.Number ?? string.Empty, line.KindText, line.Description,
                 line.Debit == 0 ? string.Empty : Money(line.Debit), line.Credit == 0 ? string.Empty : Money(line.Credit), Balance(line.Balance));
         }
 
@@ -184,7 +184,7 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
         document.Blocks.Add(Totals([("Closing balance", Balance(statement.ClosingBalance))]));
         document.Blocks.Add(new Paragraph(new Run("Debit reduces what is owed (payments, returns); credit adds to it (bills). \"Advance\" means paid ahead."))
             { FontSize = 10, Foreground = Brushes.DimGray, Margin = new Thickness(0, 8, 0, 0) });
-        Footer(document, $"Printed on {displayTimeZone.Format(timeProvider.GetUtcNow().UtcDateTime, "dd MMM yyyy hh:mm tt")}", []);
+        Footer(document, $"Printed on {displayTimeZone.Format(timeProvider.GetUtcNow().UtcDateTime, "dd-MMM-yyyy hh:mm tt")}", []);
         return document;
     }
 
@@ -196,19 +196,19 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
         Header(document, business, "CUSTOMER STATEMENT");
         var c = statement.Customer;
         document.Blocks.Add(TwoColumns([("Customer", c.Name), ("Customer ID", c.Code), ("Phone", c.Phone)],
-            [("Period", $"{statement.From:dd MMM yyyy} to {statement.To:dd MMM yyyy}"), ("Credit limit", c.CreditLimit > 0 ? Amounts(c.CreditLimit) : "None")]));
+            [("Period", $"{statement.From:dd-MMM-yyyy} to {statement.To:dd-MMM-yyyy}"), ("Credit limit", c.CreditLimit > 0 ? Amounts(c.CreditLimit) : "None")]));
         var table = NewTable([75, 115, 100, 170, 75, 75, 90], 4, 5, 6);
         AddRow(table, Row.Header, "Date", "Entry", "Number", "Details", "Added", "Paid", "Balance");
-        AddRow(table, Row.Normal, statement.From.ToString("dd MMM yy", Invariant), "Balance before", string.Empty, string.Empty, string.Empty, string.Empty, Owed(statement.BroughtForward));
+        AddRow(table, Row.Normal, statement.From.ToString("dd-MMM-yy", Invariant), "Balance before", string.Empty, string.Empty, string.Empty, string.Empty, Owed(statement.BroughtForward));
         foreach (var line in statement.Lines)
         {
-            AddRow(table, Row.Normal, line.Date.ToString("dd MMM yy", Invariant), line.Kind, line.Number ?? string.Empty, line.Description,
+            AddRow(table, Row.Normal, line.Date.ToString("dd-MMM-yy", Invariant), line.Kind, line.Number ?? string.Empty, line.Description,
                 line.Change > 0 ? Money(line.Change) : string.Empty, line.Change < 0 ? Money(-line.Change) : string.Empty, Owed(line.Balance));
         }
 
         document.Blocks.Add(table);
         document.Blocks.Add(Totals([(statement.Closing < 0 ? "In your favour" : "You owe", Amounts(Math.Abs(statement.Closing)))]));
-        Footer(document, $"Printed on {displayTimeZone.Format(timeProvider.GetUtcNow().UtcDateTime, "dd MMM yyyy hh:mm tt")}", []);
+        Footer(document, $"Printed on {displayTimeZone.Format(timeProvider.GetUtcNow().UtcDateTime, "dd-MMM-yyyy hh:mm tt")}", []);
         return document;
 
         static string Owed(decimal balance) => balance < 0 ? $"{Money(-balance)} in hand" : Money(balance);

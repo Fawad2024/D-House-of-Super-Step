@@ -23,7 +23,11 @@ public sealed record CatalogLookups(
     IReadOnlyList<string> Materials,
     IReadOnlyList<string> Seasons,
     IReadOnlyList<string> Collections,
-    IReadOnlyList<string> Colours);
+    IReadOnlyList<string> Colours)
+{
+    /// <summary>The active tax groups (an article in none carries no tax).</summary>
+    public IReadOnlyList<NamedOption> TaxGroups { get; init; } = [];
+}
 
 /// <summary>Product categories and brands, and the names offered when adding products.</summary>
 public sealed class CatalogService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext)
@@ -42,7 +46,12 @@ public sealed class CatalogService(IAppDbContextFactory dbFactory, TimeProvider 
             await Names(db.Materials.Where(m => m.OrganizationId == organizationId && m.IsActive)),
             await Names(db.Seasons.Where(s => s.OrganizationId == organizationId && s.IsActive)),
             await Names(db.Collections.Where(c => c.OrganizationId == organizationId && c.IsActive)),
-            await Names(db.Colours.Where(c => c.OrganizationId == organizationId && c.IsActive)));
+            await Names(db.Colours.Where(c => c.OrganizationId == organizationId && c.IsActive)))
+        {
+            TaxGroups = [.. (await db.TaxCategories.AsNoTracking().Where(t => t.OrganizationId == organizationId && t.IsActive).OrderBy(t => t.Name)
+                .Select(t => new { t.Id, t.Name, t.IsExempt }).ToListAsync(cancellationToken))
+                .Select(t => new NamedOption(t.Id, t.IsExempt ? $"{t.Name} (exempt)" : t.Name))],
+        };
 
         Task<List<string>> Names<T>(IQueryable<T> query) where T : NamedMasterEntity =>
             query.AsNoTracking().OrderBy(e => e.Name).Select(e => e.Name).ToListAsync(cancellationToken);

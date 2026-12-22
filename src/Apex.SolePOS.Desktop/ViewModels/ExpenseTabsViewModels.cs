@@ -289,7 +289,7 @@ public sealed partial class ExpenseBudgetViewModel : ViewModelBase
 
 public sealed record OwnerMoneyRow(OwnerMoneyItem Item)
 {
-    public string DateText => Item.Date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+    public string DateText => Item.Date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
     public string KindText => ExpenseText.Of(Item.Kind) + (Item.IsReversal ? " (reversal)" : string.Empty);
     public string AmountText => (Item.Amount < 0 ? "− " : string.Empty) + TillMath.Rs(Math.Abs(Item.Amount));
     public string StateText => Item.IsReversed ? "Reversed" : string.Empty;
@@ -443,7 +443,7 @@ public sealed record RegularExpenseRow(RecurringExpenseItem Item)
     public string AmountText => TillMath.Rs(Item.Amount);
     public string FrequencyText => ExpenseText.Of(Item.Frequency);
 
-    public string NextText => Item.IsFinished ? "Finished" : !Item.IsActive ? "Switched off" : Item.NextDueDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
+    public string NextText => Item.IsFinished ? "Finished" : !Item.IsActive ? "Switched off" : Item.NextDueDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)
         + (Item.IsDue ? " (due)" : string.Empty);
 }
 

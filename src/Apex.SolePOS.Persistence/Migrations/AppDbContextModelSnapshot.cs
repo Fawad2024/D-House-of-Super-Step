@@ -1140,6 +1140,9 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsExempt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1180,6 +1183,44 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.ToTable("TaxCategories", null, t =>
                         {
                             t.HasCheckConstraint("CK_TaxCategories_RatePercent_NotNegative", "\"RatePercent\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Catalog.TaxCategoryRate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("RatePercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TaxCategoryId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("TaxCategoryId", "EffectiveFrom")
+                        .IsUnique();
+
+                    b.ToTable("TaxCategoryRates", null, t =>
+                        {
+                            t.HasTrigger("TR_TaxCategoryRates_NoDelete");
+
+                            t.HasTrigger("TR_TaxCategoryRates_NoUpdate");
+
+                            t.HasCheckConstraint("CK_TaxCategoryRates_RatePercent_NotNegative", "\"RatePercent\" >= 0");
                         });
                 });
 
@@ -7127,6 +7168,11 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.Property<Guid?>("DiscountApprovalId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("DiscountTax")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
                     b.Property<long>("GrandTotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("INTEGER");
@@ -7185,6 +7231,11 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.Property<long>("Subtotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("TaxRounding")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
 
                     b.Property<long>("TaxTotal")
                         .HasPrecision(18, 2)
@@ -7245,6 +7296,8 @@ namespace Apex.SolePOS.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_Sales_ChangeGiven_NotNegative", "\"ChangeGiven\" >= 0");
 
+                            t.HasCheckConstraint("CK_Sales_DiscountTax", "\"DiscountTax\" IN ('AfterDiscount', 'OnFullPrice')");
+
                             t.HasCheckConstraint("CK_Sales_GrandTotal_NotNegative", "\"GrandTotal\" >= 0");
 
                             t.HasCheckConstraint("CK_Sales_LineDiscountTotal_NotNegative", "\"LineDiscountTotal\" >= 0");
@@ -7264,6 +7317,8 @@ namespace Apex.SolePOS.Persistence.Migrations
                             t.HasCheckConstraint("CK_Sales_Status", "\"Status\" IN ('Draft', 'Posted', 'Cancelled')");
 
                             t.HasCheckConstraint("CK_Sales_Subtotal_NotNegative", "\"Subtotal\" >= 0");
+
+                            t.HasCheckConstraint("CK_Sales_TaxRounding", "\"TaxRounding\" IN ('PerLine', 'PerBill')");
 
                             t.HasCheckConstraint("CK_Sales_TaxTotal_NotNegative", "\"TaxTotal\" >= 0");
                         });
@@ -7310,6 +7365,17 @@ namespace Apex.SolePOS.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("TaxCategoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("TaxExempt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("TaxIncluded")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
                     b.Property<long>("TaxRatePercent")
                         .HasPrecision(18, 4)
                         .HasColumnType("INTEGER");
@@ -7325,6 +7391,8 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProductVariantId");
+
+                    b.HasIndex("TaxCategoryId");
 
                     b.HasIndex("SaleId", "LineNumber")
                         .IsUnique();
@@ -7347,7 +7415,7 @@ namespace Apex.SolePOS.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_SaleLines_LineNumber", "\"LineNumber\" >= 1");
 
-                            t.HasCheckConstraint("CK_SaleLines_NetAmount", "\"NetAmount\" = \"GrossAmount\" - \"DiscountAmount\" - \"BillDiscountShare\"");
+                            t.HasCheckConstraint("CK_SaleLines_NetAmount", "\"NetAmount\" = \"GrossAmount\" - \"DiscountAmount\" - \"BillDiscountShare\" + CASE WHEN \"TaxIncluded\" THEN 0 ELSE \"TaxAmount\" END");
 
                             t.HasCheckConstraint("CK_SaleLines_NetAmount_NotNegative", "\"NetAmount\" >= 0");
 
@@ -7356,6 +7424,8 @@ namespace Apex.SolePOS.Persistence.Migrations
                             t.HasCheckConstraint("CK_SaleLines_PromotionAmount_NotNegative", "\"PromotionAmount\" >= 0");
 
                             t.HasCheckConstraint("CK_SaleLines_Quantity", "\"Quantity\" > 0");
+
+                            t.HasCheckConstraint("CK_SaleLines_Tax", "\"TaxAmount\" <= \"NetAmount\" AND (\"TaxExempt\" = FALSE OR \"TaxAmount\" = 0)");
 
                             t.HasCheckConstraint("CK_SaleLines_TaxAmount_NotNegative", "\"TaxAmount\" >= 0");
 
@@ -8174,6 +8244,136 @@ namespace Apex.SolePOS.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Apex.SolePOS.Domain.Tax.FbrSubmission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("AcceptedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DocumentNumber")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FbrInvoiceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastAttemptAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("QueuedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Tax")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("FbrInvoiceNumber")
+                        .IsUnique();
+
+                    b.HasIndex("QueuedAtUtc");
+
+                    b.HasIndex("Kind", "DocumentId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "NextAttemptAtUtc");
+
+                    b.ToTable("FbrSubmissions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FbrSubmissions_Accepted", "(\"Status\" = 'Accepted') = (\"FbrInvoiceNumber\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_FbrSubmissions_Amount_NotNegative", "\"Amount\" >= 0");
+
+                            t.HasCheckConstraint("CK_FbrSubmissions_Attempts", "\"Attempts\" >= 0");
+
+                            t.HasCheckConstraint("CK_FbrSubmissions_Kind", "\"Kind\" IN ('Sale', 'Return')");
+
+                            t.HasCheckConstraint("CK_FbrSubmissions_Status", "\"Status\" IN ('Waiting', 'Accepted', 'Rejected')");
+
+                            t.HasCheckConstraint("CK_FbrSubmissions_Tax_NotNegative", "\"Tax\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Tax.FbrSubmissionAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("AttemptedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("FbrSubmissionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttemptedAtUtc");
+
+                    b.HasIndex("FbrSubmissionId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("FbrSubmissionAttempts", null, t =>
+                        {
+                            t.HasTrigger("TR_FbrSubmissionAttempts_NoDelete");
+
+                            t.HasTrigger("TR_FbrSubmissionAttempts_NoUpdate");
+
+                            t.HasCheckConstraint("CK_FbrSubmissionAttempts_Number", "\"Number\" >= 1");
+
+                            t.HasCheckConstraint("CK_FbrSubmissionAttempts_Outcome", "\"Outcome\" IN ('Accepted', 'WillRetry', 'Rejected')");
+                        });
+                });
+
             modelBuilder.Entity("Apex.SolePOS.Domain.Catalog.Brand", b =>
                 {
                     b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
@@ -8400,6 +8600,20 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Catalog.TaxCategoryRate", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Apex.SolePOS.Domain.Catalog.TaxCategory", null)
+                        .WithMany()
+                        .HasForeignKey("TaxCategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -10006,6 +10220,11 @@ namespace Apex.SolePOS.Persistence.Migrations
                         .HasForeignKey("SaleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Apex.SolePOS.Domain.Catalog.TaxCategory", null)
+                        .WithMany()
+                        .HasForeignKey("TaxCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Apex.SolePOS.Domain.Sales.SalePayment", b =>
@@ -10198,6 +10417,24 @@ namespace Apex.SolePOS.Persistence.Migrations
                     b.HasOne("Apex.SolePOS.Domain.Organizations.Organization", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Tax.FbrSubmission", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Organizations.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Apex.SolePOS.Domain.Tax.FbrSubmissionAttempt", b =>
+                {
+                    b.HasOne("Apex.SolePOS.Domain.Tax.FbrSubmission", null)
+                        .WithMany()
+                        .HasForeignKey("FbrSubmissionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

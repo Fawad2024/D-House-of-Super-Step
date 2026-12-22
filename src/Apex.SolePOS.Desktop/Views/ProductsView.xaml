@@ -15,7 +15,7 @@
                 <Grid>
                     <TextBlock Text="{x:Static controls:Icons.Package}" Style="{StaticResource IconText}" FontSize="18" Foreground="{DynamicResource App.TextMuted}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Image FlowDirection="LeftToRight" Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                 </Grid>
             </Border>
         </DataTemplate>
@@ -207,7 +207,7 @@
                             <Grid>
                                 <TextBlock Text="{x:Static controls:Icons.Package}" Style="{StaticResource IconText}" FontSize="30" Foreground="{DynamicResource App.TextMuted}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                <Image Source="{Binding MainImage}" Stretch="UniformToFill" />
+                                <Image FlowDirection="LeftToRight" Source="{Binding MainImage}" Stretch="UniformToFill" />
                             </Grid>
                         </Border>
                         <StackPanel DockPanel.Dock="Right" MinWidth="170" Margin="16,0,0,0">
@@ -538,7 +538,7 @@
                                     <DataTemplate>
                                         <StackPanel Width="124">
                                             <Border Width="120" Height="120" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource App.SurfaceAlt}">
-                                                <Image Source="{Binding Image}" Stretch="UniformToFill" />
+                                                <Image FlowDirection="LeftToRight" Source="{Binding Image}" Stretch="UniformToFill" />
                                             </Border>
                                             <TextBlock Text="Shown in lists" Style="{StaticResource CaptionText}" HorizontalAlignment="Center"
                                                        Visibility="{Binding IsMain, Converter={StaticResource BoolToVisibility}}" />
@@ -557,7 +557,7 @@
                                 <Button Content="Remove photo" Style="{StaticResource DangerButton}" Margin="8,0,0,0" Command="{Binding RemovePhotoCommand}"
                                         CommandParameter="{Binding SelectedPhoto}" />
                             </StackPanel>
-                            <Image Source="{Binding LargePhoto}" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Top" MaxHeight="520" />
+                            <Image FlowDirection="LeftToRight" Source="{Binding LargePhoto}" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Top" MaxHeight="520" />
                         </DockPanel>
                     </Grid>
                 </TabItem>

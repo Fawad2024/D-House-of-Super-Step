@@ -57,7 +57,7 @@ public sealed record TrendPoint(DateOnly Start, DateOnly End, string Label, deci
 {
     public string Period => Start == End ? Day(Start) : $"{Day(Start)} to {Day(End)}";
 
-    private static string Day(DateOnly date) => date.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+    private static string Day(DateOnly date) => date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
 }
 
 /// <summary>

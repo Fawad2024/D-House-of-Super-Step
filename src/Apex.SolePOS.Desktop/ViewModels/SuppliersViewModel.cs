@@ -14,11 +14,11 @@ namespace Apex.SolePOS.Desktop.ViewModels;
 /// <summary>Dates typed into a box: "13 Dec 2026", "13-12-2026", "13/12/2026" or "2026-12-13".</summary>
 public static class Dates
 {
-    private static readonly string[] Formats = ["d MMM yyyy", "dd MMM yyyy", "d-M-yyyy", "dd-MM-yyyy", "d/M/yyyy", "dd/MM/yyyy", "yyyy-MM-dd", "d MMM yy", "d-M-yy", "d/M/yy"];
+    private static readonly string[] Formats = ["dd-MMM-yyyy", "dd-MMM-yyyy", "d-M-yyyy", "dd-MM-yyyy", "d/M/yyyy", "dd/MM/yyyy", "yyyy-MM-dd", "dd-MMM-yy", "d-M-yy", "d/M/yy"];
 
-    public static string Edit(DateOnly date) => date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+    public static string Edit(DateOnly date) => date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
 
-    public static string Show(DateOnly? date) => date?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? string.Empty;
+    public static string Show(DateOnly? date) => date?.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture) ?? string.Empty;
 
     public static bool TryParse(string? text, out DateOnly date) =>
         DateOnly.TryParseExact((text ?? string.Empty).Trim(), Formats, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out date);
@@ -42,7 +42,7 @@ public sealed record SupplierRow(SupplierListItem Item)
 
 public sealed record StatementRow(SupplierStatementLine Line)
 {
-    public string DateText => Line.Date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+    public string DateText => Line.Date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
     public string DebitText => Line.Debit == 0 ? string.Empty : Line.Debit.ToString("#,##0.00", CultureInfo.InvariantCulture);
     public string CreditText => Line.Credit == 0 ? string.Empty : Line.Credit.ToString("#,##0.00", CultureInfo.InvariantCulture);
     public string BalanceText => Dates.Balance(Line.Balance);
@@ -64,7 +64,7 @@ public sealed record PayTargetOption(Guid? BillId, string Text, decimal? Open)
 
 public sealed record PaymentRow(SupplierPaymentItem Item)
 {
-    public string DateText => Item.Date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+    public string DateText => Item.Date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
     public string AmountText => Amounts.Format(Item.Amount);
     public string StateText => Item.IsTakenBack ? "Taken back" : string.Empty;
 }

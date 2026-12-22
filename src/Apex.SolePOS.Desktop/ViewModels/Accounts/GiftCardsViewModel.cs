@@ -158,7 +158,7 @@ public sealed partial class GiftCardsViewModel : AccountsTabViewModel
         History.Clear();
         foreach (var row in rows)
         {
-            History.Add(new GiftCardMoveRow(row, _timeZone.Format(row.AtUtc, "dd MMM yyyy hh:mm tt")));
+            History.Add(new GiftCardMoveRow(row, _timeZone.Format(row.AtUtc, "dd-MMM-yyyy hh:mm tt")));
         }
     }
 

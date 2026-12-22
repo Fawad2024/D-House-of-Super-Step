@@ -45,6 +45,7 @@ public sealed class TrendChart : FrameworkElement
 
     public TrendChart()
     {
+        FlowDirection = FlowDirection.LeftToRight; // drawn left to right in Urdu too (text, axes, bars)
         Focusable = true;
         SetResourceReference(FocusVisualStyleProperty, "FocusRing");
         SetResourceReference(FirstBrushProperty, "Chart.Bar");

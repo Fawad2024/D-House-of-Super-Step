@@ -678,6 +678,26 @@ a QR code.
 **Print history** lists every printing: when, by whom, for what, how many labels, the size and the printer. Choose one to
 see its items; **Print again** adds them to the list with today's prices. The history cannot be changed or deleted.
 
+## 5p. Tax and FBR (Accountant, Owner; Manager and Auditor can look)
+
+Sales tax is charged only when Business details say **Registered for sales tax** (with NTN and STRN). The program has no
+rate of its own: the accountant sets them up.
+
+- **Tax groups**: **Add tax group** with a name (e.g. "Footwear"), the rate, and whether shelf prices **include** the tax
+  or have it **added on top**; or tick **Exempt** for goods with no tax. **Add rate from a date** sets a new rate from today
+  or a later day; earlier sales keep their rate. **Give a whole category this group** sets the group of every article in it;
+  a single article gets its group in the product form (More details).
+- **Rules**: rounding per item or once per bill, and tax after discounts or on the full price → **Save tax rules**.
+- At the till, prices with tax added show "+ 18% tax" and the bill shows "Sales tax (added)" or "(included)". Returns give
+  back the tax that was paid. The **Tax** report (Reports › Sales) shows tax by group and rate.
+- **FBR setup** (optional): FBR POS reporting is off. It can be switched on only when every line of the checklist is
+  ticked: registration confirmed, requirements verified, the official API document named, the POS ID, address and
+  credential entered and **Test connection** passed, and an official FBR connection added to the program by the developer.
+  Until then receipts are ordinary receipts. If the shop must report by law and reporting is off, the till shows a warning.
+- **FBR queue** (when live): every sale and return waits to be reported; failures are tried again by themselves; refused
+  ones show the error history and can be **sent again** after fixing. **Reconcile** compares a period's sales with what FBR
+  accepted.
+
 ## 5b. Categories and Brands
 
 The shop starts with 16 footwear categories (Ladies Shoes, Ladies Heels, … Accessories). People allowed to manage
@@ -701,6 +721,10 @@ Open **Change password** from the menu under your name (or Ctrl+Shift+P).
 - **Business details** (Administrator): name, branch, address, shop telephone, WhatsApp and e-mail, tax
   registration (NTN, STRN), financial year, invoice prefix, exchange policy and receipt footer → **Save details**.
   **Discard changes** puts back the saved details. Managers can see but not change them.
+- **Regional and language**: currency PKR (Rs), Pakistan, Asia/Karachi time and dates like 22-Dec-2026 are fixed. Choose
+  **English** or **اردو Urdu** → **Save language**. Urdu changes the menu, page titles, till totals, the customer display and
+  the headings of receipts (printed in English and Urdu), and puts the menu on the right with the window right to left. The
+  pages themselves, numbers and dates stay in English, left to right.
 - **Logo**: **Choose image…** (PNG or JPEG, up to 2 MB) or **Use official logo**. Saved at once; shown on the
   sign-in screen, the menu and the dashboard.
 - **Devices on this computer** (all optional, all off at first; the till works with none of them). Tick a device to

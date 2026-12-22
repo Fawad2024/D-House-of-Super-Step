@@ -91,6 +91,10 @@
                             <HeaderedContentControl Style="{StaticResource FormField}" Header="Maximum stock per size" controls:Ui.Hint="More than this shows as overstock; empty for no limit">
                                 <TextBox Text="{Binding MaximumStock, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Maximum stock per size" />
                             </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Tax group" Margin="0,0,8,12"
+                                                    controls:Ui.Hint="Sales tax is charged only when the business is registered for sales tax">
+                                <ComboBox ItemsSource="{Binding TaxGroups}" SelectedItem="{Binding TaxGroup}" DisplayMemberPath="Name" AutomationProperties.Name="Tax group" />
+                            </HeaderedContentControl>
                         </UniformGrid>
                         <HeaderedContentControl Style="{StaticResource FormField}" Header="Notes">
                             <TextBox Style="{StaticResource MultiLineTextBox}" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MinHeight="60" AutomationProperties.Name="Notes" />
@@ -144,7 +148,7 @@
                                 <DataTemplate>
                                     <Grid Width="84" Height="84" Margin="0,0,8,8">
                                         <Border CornerRadius="6" ClipToBounds="True" Background="{DynamicResource App.SurfaceAlt}">
-                                            <Image Source="{Binding Preview}" Stretch="UniformToFill" />
+                                            <Image FlowDirection="LeftToRight" Source="{Binding Preview}" Stretch="UniformToFill" />
                                         </Border>
                                         <Button Style="{StaticResource IconButton}" controls:Ui.Glyph="{x:Static controls:Icons.Close}" Width="26" Height="26" MinWidth="26" MinHeight="26"
                                                 HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource App.Surface}"

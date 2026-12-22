@@ -171,6 +171,7 @@ public sealed class ProductService(
         {
             MaximumStockLevel = p.MaximumStockLevel,
             Unit = p.Unit,
+            TaxCategoryId = p.TaxCategoryId,
         };
 
         Task<string?> NameAsync<T>(IQueryable<T> set, Guid? id) where T : NamedMasterEntity =>
@@ -713,12 +714,21 @@ public sealed class ProductService(
         var season = await writer.SeasonAsync(input.Season, cancellationToken);
         var collection = await writer.CollectionAsync(input.Collection, cancellationToken);
         var supplier = await writer.SupplierAsync(input.Supplier, cancellationToken);
+        var taxCategoryId = product.TaxCategoryId;
+        if (input.ChangesTaxCategory && input.TaxCategoryId != product.TaxCategoryId)
+        {
+            taxCategoryId = input.TaxCategoryId is { } wanted
+                ? await db.TaxCategories.AsNoTracking().Where(t => t.Id == wanted && t.IsActive).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(cancellationToken)
+                  ?? throw new AppValidationException("The chosen tax group no longer exists or is switched off. Choose another one.")
+                : null;
+        }
+
         Guard.Domain(() =>
         {
             product.ChangeArticleNumber(input.ArticleNumber);
             product.Rename(input.Name);
             product.Describe(input.Notes);
-            product.Classify(input.CategoryId, product.SubCategoryId, brand?.Id, product.SizeGroupId, material?.Id, collection?.Id, season?.Id, product.TaxCategoryId,
+            product.Classify(input.CategoryId, product.SubCategoryId, brand?.Id, product.SizeGroupId, material?.Id, collection?.Id, season?.Id, taxCategoryId,
                 input.Gender);
             product.SetPricing(input.PurchaseCost ?? product.PurchaseCost, input.RetailPrice, input.WholesalePrice, input.MinimumSalePrice);
             product.SetSupplier(supplier?.Id);

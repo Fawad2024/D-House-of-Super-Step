@@ -13,6 +13,9 @@ namespace Apex.SolePOS.Desktop.Controls;
 /// </summary>
 public sealed class BarcodeView : FrameworkElement
 {
+    /// <summary>A barcode is always drawn left to right, also in the Urdu layout.</summary>
+    public BarcodeView() => FlowDirection = FlowDirection.LeftToRight;
+
     public static readonly DependencyProperty ValueProperty =
         DependencyProperty.Register(nameof(Value), typeof(string), typeof(BarcodeView),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.AffectsMeasure));

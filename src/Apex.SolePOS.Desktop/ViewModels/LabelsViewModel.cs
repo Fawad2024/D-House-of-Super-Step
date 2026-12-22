@@ -653,7 +653,7 @@ public sealed partial class LabelsViewModel : PageViewModel
         var from = _timeZone.LocalDayToUtcRange(today.AddDays(-90)).StartUtc;
         var to = _timeZone.LocalDayToUtcRange(today).EndUtc;
         var jobs = await _labels.GetHistoryAsync(from, to);
-        Replace(History, jobs.Select(j => new LabelJobRow(j, _timeZone.Format(j.PrintedAtUtc, "dd MMM yyyy hh:mm tt"))));
+        Replace(History, jobs.Select(j => new LabelJobRow(j, _timeZone.Format(j.PrintedAtUtc, "dd-MMM-yyyy hh:mm tt"))));
     }
 
     /// <summary>Adds items to the list; an item already there gets more labels (or keeps its own number when <paramref name="addCopies"/> is false).</summary>

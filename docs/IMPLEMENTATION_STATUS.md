@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-21 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–19 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty, promotions, employees and commission, dashboard, reports, branded receipts) complete
+Last updated: 2026-12-22 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–22 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty, promotions, employees and commission, dashboard, reports, branded receipts, labels, optional hardware, Pakistan localization and tax) complete
 
 Legend: ✅ done and tested · 🟡 partly done · ⬜ not started
 
@@ -616,6 +616,37 @@ names the drawer command and the customer display.
 - The ESC/POS test and drawer commands are sent to a printer queue; printers on a serial port without a Windows driver are not
   supported.
 - Not checked on a real second screen, receipt printer, drawer or scanner, nor on a 4 GB computer (see TESTING).
+
+## Prompt 22 — Pakistan localization and tax ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| Defaults: D House of Super Steps, BA Mall, Airport Road, Quetta; PKR; Pakistan; Asia/Karachi; dd-MMM-yyyy; English | ✅ | `RegionalSettings`, `DateFormats` (every date in the program, receipts and reports uses dd-MMM-yyyy), `UiLanguage.CreateCulture` (en-PK with dd-MMM-yyyy short dates); business defaults from setup. Settings › Regional and language shows them |
+| Optional Urdu with right-to-left layout | ✅ | Settings › Regional and language (`SaveRegionalAsync`, audited, business-wide). `UrduText` translates the menu, page titles, account menu, till totals, customer display and receipt headings; `UiLanguage` sets the window to right to left (menu on the right, Urdu titles); logos, barcodes and charts stay left to right. Page contents and the status bar stay in English and keep their left-to-right layout, as English sentences in a right-to-left flow would show their full stops and brackets on the wrong side (partial translation) |
+| Urdu in PDF and printer output | ✅ | Receipts are drawn by WPF (thermal image, PDF, Windows driver), so Urdu shapes correctly; with Urdu on receipts print bilingual headings and an Urdu thank-you (`UrduText.Bilingual`). The plain-text ESC/POS test page stays English |
+| Tax registration status, NTN, STRN | ✅ | Business details (Prompt 03); tax is charged only when registered for sales tax (`TaxTable`) |
+| Configurable rates, effective dates; no universal rate | ✅ | Tax and FBR › Tax groups (`TaxService`): groups with dated rates (`TaxCategoryRates`, append-only, unique per day, today or later) |
+| Tax-inclusive and tax-exclusive prices, exempt products, product tax category | ✅ | Per group; `LineTax` on each sale line (`TaxIncluded`, `TaxExempt`, group); product form and per category |
+| Rounding policy, discount tax treatment | ✅ | Tax and FBR › Rules (`TaxSettings`): per line or per bill; after discounts or on full price; stored on each sale |
+| Return tax adjustment | ✅ | Returns give back the original sale's tax proportionally (unchanged return posting, now with added tax included) |
+| Tax reporting | ✅ | Reports › Sales › Tax: by group, rate and kind (taxable, zero rate, exempt, not taxed), sales, returns and net |
+| Optional FBR module, never live until verified | ✅ | Tax and FBR › FBR setup (`FbrService`): five-condition checklist (registration, requirements, official API document, credentials, passed test) plus an official client; the program ships `UnavailableFbrClient`, so it cannot go live |
+| Secure credentials, queue, status, retry, duplicate prevention, reconciliation, error history | ✅ | DPAPI credential; `FbrSubmissions` (one per document, filled in the posting transaction), retries 1–60 minutes, send again, `FbrSubmissionAttempts` (append-only), reconciliation by period |
+| No fabricated FBR numbers or QR codes; no false compliance | ✅ | The receipt shows an FBR number only from FBR's own answer; an accepted answer without a number is retried. "Required by law" without live reporting shows a warning at the till and on the tax page |
+| Local billing works independently | ✅ | With FBR off nothing is queued and billing is unchanged |
+| Assumptions documented for the accountant | ✅ | ACCOUNTING_RULES sections 7, 7a and 9 (T1–T9) |
+
+Permissions "View tax" (Manager, Accountant, Auditor) and "Manage tax and FBR" (Accountant); Owner and Administrator have
+both. New audit actions: tax group changed, tax rate added, tax rules changed, FBR setup changed, FBR document sent again.
+
+### Known limitations / follow-ups from Prompt 22
+
+- No FBR connection is included: one must be written from FBR's official documentation and tested before the module can go
+  live (an `IFbrInvoiceClient`). FBR's QR code is not printed for the same reason.
+- Urdu is partial: forms, messages, reports and most page contents are English. Numbers and dates stay in English digits.
+- Further tax, extra tax for unregistered buyers, withholding tax and provincial service tax are not calculated.
+- The Urdu receipts were checked as images and PDF here, not on a real thermal printer. On narrow rolls a long Urdu label
+  wraps over two lines; each line reads correctly, and the Urdu wording avoids brackets for this reason.
 
 ## Roadmap
 

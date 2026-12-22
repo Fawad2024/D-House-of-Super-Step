@@ -229,7 +229,7 @@ public sealed partial class StockAdjustmentsViewModel : PageViewModel
         Adjustments.Clear();
         foreach (var item in items)
         {
-            Adjustments.Add(new AdjustmentRow(item, _timeZone.Format(item.CreatedAtUtc, "dd MMM yyyy hh:mm tt"), item.PiecesChanged.ToString("+#,##0;-#,##0;0", CultureInfo.InvariantCulture),
+            Adjustments.Add(new AdjustmentRow(item, _timeZone.Format(item.CreatedAtUtc, "dd-MMM-yyyy hh:mm tt"), item.PiecesChanged.ToString("+#,##0;-#,##0;0", CultureInfo.InvariantCulture),
                 item.Value is { } value ? Amounts.Format(value) : string.Empty));
         }
 

@@ -23,7 +23,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Image Source="{DynamicResource BusinessLogoImage}" MaxWidth="300" MaxHeight="340" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                <Image FlowDirection="LeftToRight" Source="{DynamicResource BusinessLogoImage}" MaxWidth="300" MaxHeight="340" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
                        VerticalAlignment="Center" AutomationProperties.Name="Business logo" />
                 <StackPanel Grid.Row="1" HorizontalAlignment="Center">
                     <TextBlock Text="{Binding BusinessName}" Foreground="#252A28" FontFamily="{StaticResource BrandFont}" FontSize="20" FontWeight="SemiBold"

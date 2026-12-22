@@ -27,7 +27,7 @@ public sealed record OfferListRow(PromotionListItem Item)
     public string UsedText => Item.Bills == 0 ? string.Empty : $"{Item.Bills.ToString("#,##0", CultureInfo.InvariantCulture)} {(Item.Bills == 1 ? "bill" : "bills")}";
     public bool IsRunning => Item.State == PromotionState.Running;
 
-    private static string Day(DateOnly day) => day.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+    private static string Day(DateOnly day) => day.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
 }
 
 public sealed record CouponRow(CouponItem Item)
@@ -99,7 +99,7 @@ public sealed partial class OffersViewModel : AccountsTabViewModel
     public string Summary => Details is not { } d ? string.Empty : string.Join("\n", new[]
     {
         $"{PromotionText.Name(d.Terms.Type)}: {PromotionText.Gives(d.Terms)}",
-        $"{PromotionsViewModel.StateText(d.State)} · {d.Terms.StartsOn.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)} to {d.Terms.EndsOn.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)}",
+        $"{PromotionsViewModel.StateText(d.State)} · {d.Terms.StartsOn.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)} to {d.Terms.EndsOn.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)}",
         d.Targets.Count == 0 ? "For every article" : "For " + string.Join(" · ", d.Targets.GroupBy(t => t.Kind).Select(g => string.Join(", ", g.Take(8).Select(t => t.Name)) + (g.Count() > 8 ? $" and {g.Count() - 8} more" : string.Empty))),
         PromotionText.Needs(d.Terms) is { Length: > 0 } needs ? "Conditions: " + needs : null,
         $"Priority {d.Terms.Priority}" + (d.Terms.Combines ? " · works together with other offers" : " · not together with other offers") + (d.Terms.WithMembership ? " · members also get their own discount" : string.Empty),
@@ -142,7 +142,7 @@ public sealed partial class OffersViewModel : AccountsTabViewModel
         Details = details;
         Fill(Coupons, details?.Coupons.Select(c => new CouponRow(c)));
         Fill(Below, details?.Coverage.BelowMinimum.Take(50).Select(b => new BelowMinimumRow(b)));
-        Fill(History, details?.History.Select(h => new ChangeRow(_timeZone.Format(h.AtUtc, "dd MMM yyyy hh:mm tt"), h.By, h.What)));
+        Fill(History, details?.History.Select(h => new ChangeRow(_timeZone.Format(h.AtUtc, "dd-MMM-yyyy hh:mm tt"), h.By, h.What)));
         OnPropertyChanged(nameof(IsChoosing));
     }
 

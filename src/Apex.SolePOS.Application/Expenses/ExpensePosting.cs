@@ -108,7 +108,7 @@ public static class ExpenseText
 
     internal static string Rs(decimal amount) => ShiftService.Rs(amount);
 
-    internal static string Day(DateOnly date) => date.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+    internal static string Day(DateOnly date) => date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
 }
 
 /// <summary>Finds and checks the money an expense or the owner's entry uses, and posts journal entries for it.</summary>

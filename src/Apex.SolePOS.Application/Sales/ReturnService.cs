@@ -89,6 +89,7 @@ public sealed class ReturnService(
             damaged.Id == warehouse.Id ? $"{warehouse.Name} (damaged stock)" : $"{damaged.Name} (damaged stock)", hardware.ReceiptPrinter)
         {
             Today = Today,
+            TaxPolicy = (await Tax.TaxTable.LoadAsync(db, cancellationToken)).Policy,
             Offers = await PromotionPosting.RulesAsync(db, context.Organization.Id, Today, null, cancellationToken),
             CanReturn = session.HasPermission(Permissions.SalesReturn),
             CanExchange = session.HasPermission(Permissions.SalesExchange) && session.HasPermission(Permissions.SalesCreate),
@@ -780,6 +781,8 @@ public sealed class ReturnService(
             DocumentType.SaleReturn, saleReturn.Id, journalLines, now, actor.User.Id, cancellationToken);
         logger.LogDebug("Return {Number} posted journal {Journal}", number, journal);
         Guard.Domain(() => saleReturn.Post(number, now, actor.User.Id));
+        await Tax.FbrQueue.AddAsync(db, context.Branch.Id, Domain.Tax.FbrDocumentKind.Return, saleReturn.Id, number, saleReturn.RefundTotal, saleReturn.TaxTotal, now,
+            cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return saleReturn;
     }

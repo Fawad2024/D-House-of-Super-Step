@@ -148,7 +148,7 @@ public sealed class GiftCardService(
             var card = await CardAsync(db, context, request.CardId, cancellationToken);
             if (card.ExpiresOn < Today)
             {
-                throw new AppValidationException($"Gift card {card.CardNumber} expired on {card.ExpiresOn:dd MMM yyyy}.");
+                throw new AppValidationException($"Gift card {card.CardNumber} expired on {card.ExpiresOn:dd-MMM-yyyy}.");
             }
 
             return await TakeMoneyAsync(db, context, card, GiftCardTransactionType.TopUp, ExpenseService.CheckAmount(request.Amount), request.PaymentMethodId, request.Reference,
@@ -173,7 +173,7 @@ public sealed class GiftCardService(
             if (request.PayBackMethodId is null && !(card.ExpiresOn < Today))
             {
                 throw new AppValidationException(card.ExpiresOn is { } expires
-                    ? $"The card is valid until {expires:dd MMM yyyy}. Until then the money belongs to the holder: pay it back."
+                    ? $"The card is valid until {expires:dd-MMM-yyyy}. Until then the money belongs to the holder: pay it back."
                     : "The card does not expire, so the money belongs to the holder: pay it back.");
             }
 

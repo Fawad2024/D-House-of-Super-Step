@@ -92,7 +92,7 @@
 
 ## Authorization
 
-- Role-based permissions (`Permissions.cs`): 74 permissions in eight categories. Built-in roles Owner,
+- Role-based permissions (`Permissions.cs`): 77 permissions in eight categories. Built-in roles Owner,
   Administrator, Manager, Cashier, Inventory Manager, Purchase Officer, Accountant and Auditor (`SystemRoles.cs`),
   plus custom roles. A user may hold several roles (`UserRoles`); the permissions are the union. The `Permissions`
   table lists every code with its category and name and is synchronised from the code at each start.
@@ -287,6 +287,8 @@
 - The password of the shop's mail account is encrypted with Windows DPAPI for this computer before it is stored. It is never
   shown, logged or audited, must be typed again when the server or user changes, and mail is only sent over an
   encrypted connection (STARTTLS).
+- The FBR credential (Tax and FBR › FBR setup) is encrypted the same way (DPAPI), never shown, logged or audited, and only
+  sent to an https address. Only people with "Manage tax and FBR" can change it.
 - No production credentials in source control or configuration files. Future secrets (e.g. PostgreSQL password,
   licence signing keys) go in Windows Credential Manager / DPAPI-protected storage or environment variables on the
   server, never in `appsettings.json` committed to Git.

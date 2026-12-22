@@ -78,6 +78,9 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<Collection> Collections => Set<Collection>();
     public DbSet<Season> Seasons => Set<Season>();
     public DbSet<TaxCategory> TaxCategories => Set<TaxCategory>();
+    public DbSet<TaxCategoryRate> TaxCategoryRates => Set<TaxCategoryRate>();
+    public DbSet<Domain.Tax.FbrSubmission> FbrSubmissions => Set<Domain.Tax.FbrSubmission>();
+    public DbSet<Domain.Tax.FbrSubmissionAttempt> FbrSubmissionAttempts => Set<Domain.Tax.FbrSubmissionAttempt>();
     public DbSet<PriceHistory> PriceHistories => Set<PriceHistory>();
 
     // Inventory

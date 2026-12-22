@@ -398,7 +398,7 @@ public sealed partial class StockViewModel : PageViewModel
         {
             var details = $"{item.Warehouse} · {item.State} stock" + (item.User is null ? string.Empty : $" · by {item.User}")
                 + (item.Value is { } v ? $" · value {Amounts.Format(v)}" : string.Empty);
-            Movements.Add(new StockMovementRow(item, _timeZone.Format(item.OccurredAtUtc, "dd MMM yy hh:mm tt"),
+            Movements.Add(new StockMovementRow(item, _timeZone.Format(item.OccurredAtUtc, "dd-MMM-yy hh:mm tt"),
                 item.QuantityChange.ToString("+#;-#;0", CultureInfo.InvariantCulture), item.UnitCost is { } c ? Amounts.Format(c) : string.Empty, details));
         }
     }

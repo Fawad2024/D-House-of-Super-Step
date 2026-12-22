@@ -15,7 +15,7 @@
             <Border Style="{StaticResource Card}" Padding="16,12">
                 <DockPanel>
                     <Border DockPanel.Dock="Left" Style="{StaticResource LogoPlate}" Width="64" Height="64" Padding="4">
-                        <Image Source="{DynamicResource BusinessLogoImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                        <Image FlowDirection="LeftToRight" Source="{DynamicResource BusinessLogoImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
                                AutomationProperties.Name="D House of Super Steps logo" />
                     </Border>
                     <HeaderedContentControl DockPanel.Dock="Right" Style="{StaticResource FormField}" Header="Branch" Width="220" Margin="16,0,0,0" VerticalAlignment="Center">

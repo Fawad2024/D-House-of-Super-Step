@@ -247,7 +247,7 @@ public sealed class CustomerAccountService(
         var journal = await InventoryJournal.PostToAccountsAsync(db, context.Branch.Id, asOf, $"Opening balance of {customer.Name}", DocumentType.OpeningBalance, id,
             [amount > 0 ? (customers, equity, amount) : (equity, customers, -amount)], now, userId, cancellationToken);
         return (new CustomerAccountEntry(id, context.Branch.Id, customer.Id, CustomerEntryKind.OpeningBalance, asOf, amount, description, null, journal, now, userId,
-            idempotencyKey), $"{customer.Code} {customer.Name}: {Ledger.Rs(amount)} on {asOf:dd MMM yyyy}; journal {journal}.");
+            idempotencyKey), $"{customer.Code} {customer.Name}: {Ledger.Rs(amount)} on {asOf:dd-MMM-yyyy}; journal {journal}.");
     }
 
     /// <summary>Gives up an amount the customer will never pay: it leaves their account and becomes a bad debt expense.</summary>

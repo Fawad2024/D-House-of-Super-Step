@@ -118,6 +118,23 @@
                 </StackPanel>
             </Border>
 
+                <!-- Regional -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Regional and language" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock Text="{Binding RegionalText}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <StackPanel Orientation="Horizontal">
+                            <HeaderedContentControl Style="{StaticResource FormField}" Header="Language" Width="300" Margin="0,0,12,8"
+                                                    controls:Ui.Hint="Urdu covers the menu, page titles, till totals, customer display and receipt headings.">
+                                <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" DisplayMemberPath="Text" AutomationProperties.Name="Language"
+                                          IsEnabled="{Binding CanEdit}" />
+                            </HeaderedContentControl>
+                            <Button Content="Save language" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Margin="0,6,0,0" Command="{Binding SaveLanguageCommand}"
+                                    IsEnabled="{Binding HasUnsavedLanguage}" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- Returns -->
                 <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
@@ -248,7 +265,7 @@
                         <TextBlock Text="Logo" Style="{StaticResource SectionTitleText}" />
                         <DockPanel Margin="0,8,0,0">
                             <Border DockPanel.Dock="Left" Style="{StaticResource LogoPlate}" Width="88" Height="88" Padding="6" Margin="0,0,14,0">
-                                <Image Source="{Binding LogoPreview}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Current logo" />
+                                <Image FlowDirection="LeftToRight" Source="{Binding LogoPreview}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Current logo" />
                             </Border>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding LogoText}" TextWrapping="Wrap" />

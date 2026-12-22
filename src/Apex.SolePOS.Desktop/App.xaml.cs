@@ -29,6 +29,7 @@ public partial class App
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        UiLanguage.ApplyCulture(); // English (Pakistan) with dd-MMM-yyyy dates
 
         // One copy per Windows session: two copies could post the same transaction twice.
         _singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out var createdNew);
@@ -136,6 +137,7 @@ public partial class App
 
         services.AddSingleton<WindowsPrinterCatalog>();
         services.AddSingleton<ThemeService>();
+        services.AddSingleton<UiLanguage>();
         services.AddSingleton<DialogService>();
         services.AddSingleton<ShellNavigator>();
         services.AddSingleton<ShellCoordinator>();
@@ -196,6 +198,7 @@ public partial class App
         services.AddTransient<StockTransfersViewModel>();
         services.AddTransient<StockCountsViewModel>();
         services.AddTransient<LabelsViewModel>();
+        services.AddTransient<TaxViewModel>();
         services.AddTransient<PurchasesViewModel>();
         services.AddTransient<SuppliersViewModel>();
         services.AddTransient<ReportsViewModel>();

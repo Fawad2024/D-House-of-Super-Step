@@ -89,6 +89,14 @@ public sealed partial class ProductFormViewModel : ViewModelBase
     public ObservableCollection<string> Suppliers { get; } = [];
     public ObservableCollection<string> Materials { get; } = [];
     public ObservableCollection<string> Seasons { get; } = [];
+
+    /// <summary>"No tax group" first, then the active tax groups.</summary>
+    public ObservableCollection<NamedOption> TaxGroups { get; } = [NoTaxGroup];
+
+    public static NamedOption NoTaxGroup { get; } = new(Guid.Empty, "No tax group (no tax)");
+
+    [ObservableProperty]
+    private NamedOption _taxGroup = NoTaxGroup;
     public ObservableCollection<string> Collections { get; } = [];
     public ObservableCollection<string> KnownColours { get; } = [];
     public ObservableCollection<PhotoDraft> Photos { get; } = [];
@@ -225,6 +233,9 @@ public sealed partial class ProductFormViewModel : ViewModelBase
         Replace(Suppliers, lookups.Suppliers);
         Replace(Materials, lookups.Materials);
         Replace(Seasons, lookups.Seasons);
+        var taxGroup = TaxGroup.Id;
+        Replace(TaxGroups, [NoTaxGroup, .. lookups.TaxGroups]);
+        TaxGroup = TaxGroups.FirstOrDefault(t => t.Id == taxGroup) ?? NoTaxGroup;
         Replace(Collections, lookups.Collections);
         Replace(KnownColours, lookups.Colours);
         Category = Categories.FirstOrDefault(c => c.Id == category);
@@ -240,6 +251,7 @@ public sealed partial class ProductFormViewModel : ViewModelBase
         PurchaseCost = RetailPrice = WholesalePrice = MinimumPrice = ReorderLevel = MaximumStock = string.Empty;
         Unit = Units[0];
         Brand = Supplier = SupplierReference = Material = Season = Collection = Notes = null;
+        TaxGroup = NoTaxGroup;
         Gender = Genders[0];
         SelectedSizeSystem = SizeSystems[0];
         Colours = Sizes = Widths = string.Empty;
@@ -277,9 +289,13 @@ public sealed partial class ProductFormViewModel : ViewModelBase
         Material = details.Material;
         Season = details.Season;
         Collection = details.Collection;
+        TaxGroup = details.TaxCategoryId is { } taxId
+            ? TaxGroups.FirstOrDefault(t => t.Id == taxId) ?? AddSwitchedOffGroup(taxId)
+            : NoTaxGroup;
         Notes = details.Notes;
         Gender = Genders.FirstOrDefault(g => g.Value == details.Gender) ?? Genders[0];
-        ShowMoreDetails = details.Brand is not null || details.Supplier is not null || details.WholesalePrice is not null || details.MinimumSalePrice is not null;
+        ShowMoreDetails = details.Brand is not null || details.Supplier is not null || details.WholesalePrice is not null || details.MinimumSalePrice is not null
+                          || details.TaxCategoryId is not null;
         Photos.Clear();
         Finish();
     }
@@ -393,7 +409,19 @@ public sealed partial class ProductFormViewModel : ViewModelBase
             int.TryParse(ReorderLevel, NumberStyles.None, CultureInfo.InvariantCulture, out var level) ? level : null,
             Notes,
             int.TryParse(MaximumStock, NumberStyles.None, CultureInfo.InvariantCulture, out var maximum) ? maximum : null,
-            Unit.Value);
+            Unit.Value)
+        {
+            ChangesTaxCategory = true,
+            TaxCategoryId = TaxGroup.Id == Guid.Empty ? null : TaxGroup.Id,
+        };
+    }
+
+    /// <summary>A switched-off tax group still shows for the article that uses it.</summary>
+    private NamedOption AddSwitchedOffGroup(Guid id)
+    {
+        var option = new NamedOption(id, "Switched-off tax group (no tax)");
+        TaxGroups.Add(option);
+        return option;
     }
 
     private VariantPlan BuildPlan()
@@ -455,7 +483,7 @@ public sealed partial class ProductFormViewModel : ViewModelBase
     }
 
     private string Snapshot() => string.Join('\u001f', ArticleNumber, Name, Category?.Id, PurchaseCost, RetailPrice, Brand, Supplier, SupplierReference,
-        Material, Gender.Value, Season, Collection, WholesalePrice, MinimumPrice, ReorderLevel, MaximumStock, Unit.Value, Notes, SelectedSizeSystem.Value, Colours, Sizes, Widths,
+        Material, Gender.Value, Season, Collection, WholesalePrice, MinimumPrice, ReorderLevel, MaximumStock, Unit.Value, TaxGroup.Id, Notes, SelectedSizeSystem.Value, Colours, Sizes, Widths,
         HalfSizes, Photos.Count);
 
     private static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> items)

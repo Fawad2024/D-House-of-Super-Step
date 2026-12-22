@@ -18,7 +18,7 @@ internal static class PurchaseReports
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
     private static string Period(DateOnly from, DateOnly to) =>
-        from == to ? from.ToString("dd MMM yyyy", Invariant) : $"{from.ToString("dd MMM yyyy", Invariant)} to {to.ToString("dd MMM yyyy", Invariant)}";
+        from == to ? from.ToString("dd-MMM-yyyy", Invariant) : $"{from.ToString("dd-MMM-yyyy", Invariant)} to {to.ToString("dd-MMM-yyyy", Invariant)}";
 
     private static DateTime Day(DateOnly date) => new(date, TimeOnly.MinValue);
 

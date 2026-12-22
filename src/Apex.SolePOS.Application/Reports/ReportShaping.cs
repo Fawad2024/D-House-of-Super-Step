@@ -155,8 +155,8 @@ public static class ReportShaping
             ReportColumnKind.Percent => d.ToString("0.00", CultureInfo.InvariantCulture) + "%",
             _ => d.ToString("#,##0.00", CultureInfo.InvariantCulture),
         },
-        DateTime t => kind == ReportColumnKind.Date ? t.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) : t.ToString("dd MMM yyyy hh:mm tt", CultureInfo.InvariantCulture),
-        DateOnly d => d.ToString("dd MMM yyyy", CultureInfo.InvariantCulture),
+        DateTime t => kind == ReportColumnKind.Date ? t.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture) : t.ToString("dd-MMM-yyyy hh:mm tt", CultureInfo.InvariantCulture),
+        DateOnly d => d.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture),
         _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty,
     };
 
@@ -259,8 +259,8 @@ public static class ReportShaping
     private static string Text(object? value) => value switch
     {
         null => string.Empty,
-        DateTime t => t.ToString("dd MMM yyyy hh:mm tt", CultureInfo.InvariantCulture),
-        DateOnly d => d.ToString("dd MMM yyyy", CultureInfo.InvariantCulture),
+        DateTime t => t.ToString("dd-MMM-yyyy hh:mm tt", CultureInfo.InvariantCulture),
+        DateOnly d => d.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture),
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString() ?? string.Empty,
     };

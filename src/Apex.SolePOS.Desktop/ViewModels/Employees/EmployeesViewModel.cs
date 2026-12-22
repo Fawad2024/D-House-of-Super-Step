@@ -54,7 +54,7 @@ internal static class EmployeeForm
 {
     public static string Month(DateOnly month) => month.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
 
-    public static string Day(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+    public static string Day(DateOnly day) => day.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
 
     /// <summary>Months to choose from, latest first.</summary>
     public static List<Option<DateOnly>> MonthOptions(DateTime today, int ahead, int back)

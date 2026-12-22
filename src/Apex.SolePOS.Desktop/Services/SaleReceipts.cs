@@ -36,10 +36,10 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
         Row(info, "Shift", shift.Number, bold: true);
         Row(info, "Counter", shift.Counter);
         Row(info, "Cashier", shift.Cashier);
-        Row(info, "Opened", displayTimeZone.Format(shift.OpenedAtUtc, "dd MMM yyyy hh:mm tt"));
+        Row(info, "Opened", displayTimeZone.Format(shift.OpenedAtUtc, "dd-MMM-yyyy hh:mm tt"));
         if (shift.ClosedAtUtc is { } closed)
         {
-            Row(info, "Closed", displayTimeZone.Format(closed, "dd MMM yyyy hh:mm tt"));
+            Row(info, "Closed", displayTimeZone.Format(closed, "dd-MMM-yyyy hh:mm tt"));
             Row(info, "Closed by", shift.ClosedBy ?? string.Empty);
         }
 
@@ -135,7 +135,7 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
         document.Blocks.Add(Rule());
         document.Blocks.Add(Centred("Cashier: ____________________", 9.5));
         document.Blocks.Add(Centred("Manager: ____________________", 9.5));
-        document.Blocks.Add(Centred($"Printed {displayTimeZone.Format(timeProvider.GetUtcNow().UtcDateTime, "dd MMM yyyy hh:mm tt")} · {ProductInfo.EngineName}", 8));
+        document.Blocks.Add(Centred($"Printed {displayTimeZone.Format(timeProvider.GetUtcNow().UtcDateTime, "dd-MMM-yyyy hh:mm tt")} · {ProductInfo.EngineName}", 8));
         return document;
     }
 

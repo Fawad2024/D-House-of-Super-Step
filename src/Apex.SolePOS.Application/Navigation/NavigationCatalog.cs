@@ -22,6 +22,7 @@ public static class ModuleKeys
     public const string Promotions = "promotions";
     public const string Accounts = "accounts";
     public const string Expenses = "expenses";
+    public const string Tax = "tax";
     public const string Employees = "employees";
     public const string Reports = "reports";
     public const string Barcodes = "barcodes";
@@ -131,6 +132,7 @@ public static class NavigationCatalog
             OrPermission = Permissions.AccountsReceivePayments, // customer payments and gift cards only
         },
         Expenses,
+        new(ModuleKeys.Tax, "Tax and FBR", "Tax groups and rates, tax rules and optional FBR reporting", Permissions.TaxView, true),
         new(ModuleKeys.Employees, "Employees", "Staff, attendance, targets, salaries and commission", Permissions.EmployeesView, true),
         Reports,
         new(ModuleKeys.Barcodes, "Barcode and Labels", "Shoe box labels, barcodes and the label print history", Permissions.InventoryPrintLabels, true),

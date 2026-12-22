@@ -55,7 +55,7 @@
                                                     <Grid>
                                                         <TextBlock Text="{x:Static controls:Icons.Package}" Style="{StaticResource IconText}" FontSize="16"
                                                                    Foreground="{DynamicResource App.TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                        <Image FlowDirection="LeftToRight" Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
@@ -108,7 +108,7 @@
                                             <Grid>
                                                 <TextBlock Text="{x:Static controls:Icons.Package}" Style="{StaticResource IconText}" FontSize="36"
                                                            Foreground="{DynamicResource App.TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                <Image Source="{Binding ArticlePhoto}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                <Image FlowDirection="LeftToRight" Source="{Binding ArticlePhoto}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                                             </Grid>
                                         </Border>
                                         <StackPanel Grid.Column="1">

@@ -21,13 +21,13 @@ namespace Apex.SolePOS.IntegrationTests;
 /// </summary>
 public sealed class ReturnsTests
 {
-    private static async Task<(Till Till, ReturnService Returns)> DeskAsync(TestHost host)
+    internal static async Task<(Till Till, ReturnService Returns)> DeskAsync(TestHost host)
     {
         var till = await TillAsync(host);
         return (till, host.Get<ReturnService>());
     }
 
-    private static async Task<SaleResult> SellAsync(Till till, string sku, int quantity, decimal cash, decimal billDiscount = 0, Guid? customer = null,
+    internal static async Task<SaleResult> SellAsync(Till till, string sku, int quantity, decimal cash, decimal billDiscount = 0, Guid? customer = null,
         params SalePaymentInput[] more) =>
         await till.Sales.CompleteAsync(Bill(Line(till, sku, quantity)) with
         {
@@ -36,10 +36,10 @@ public sealed class ReturnsTests
             Payments = cash > 0 ? [Pay(till, SystemPaymentMethods.Cash, cash), .. more] : [.. more],
         });
 
-    private static async Task<Guid> LineIdAsync(ReturnService returns, Guid saleId, int index = 0) =>
+    internal static async Task<Guid> LineIdAsync(ReturnService returns, Guid saleId, int index = 0) =>
         (await returns.GetSaleAsync(saleId)).Lines[index].SaleLineId;
 
-    private static ReturnRequest Return(Till till, Guid saleId, Guid lineId, int quantity, ReturnCondition condition = ReturnCondition.Resellable,
+    internal static ReturnRequest Return(Till till, Guid saleId, Guid lineId, int quantity, ReturnCondition condition = ReturnCondition.Resellable,
         string method = SystemPaymentMethods.Cash, string reason = "Size does not fit") =>
         new(Guid.CreateVersion7(), saleId, [new ReturnLineInput(lineId, quantity, condition, reason)], till.Method(method), null, null, null);
 
@@ -158,6 +158,8 @@ public sealed class ReturnsTests
             await db.SaveChangesAsync();
             await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"Products\" SET \"TaxCategoryId\" = {tax.Id} WHERE \"Id\" = {till.Shop.Heel}");
         }
+
+        await TaxTests.RegisterForSalesTaxAsync(host); // sales tax is charged only by a business registered for it
 
         var godown = (await host.Get<WarehouseService>().CreateAsync("Damaged shelf")).Id;
         var settings = host.Get<SystemSettingsService>();

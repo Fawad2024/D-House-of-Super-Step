@@ -134,7 +134,7 @@ public sealed partial class DashboardViewModel
     {
         PeriodText = a.From == a.To
             ? a.From.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture)
-            : $"{a.From.ToString("d MMM yyyy", CultureInfo.InvariantCulture)} to {a.To.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}";
+            : $"{a.From.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)} to {a.To.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)}";
         PeriodFigures.Clear();
         AddFigure("Sales", a.Sales);
         AddFigure("Gross profit", a.GrossProfit);

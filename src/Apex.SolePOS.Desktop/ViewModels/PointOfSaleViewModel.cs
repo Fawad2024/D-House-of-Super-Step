@@ -101,7 +101,7 @@ public sealed partial class CartLine : ObservableObject
     public decimal Discount => TillMath.Discount(DiscountText, Math.Max(Gross - OfferAmount, 0m), out _) ?? 0m;
     public string? DiscountError => TillMath.Discount(DiscountText, Math.Max(Gross - OfferAmount, 0m), out var error) is null ? error : null;
     public decimal LineTotal => Gross - OfferAmount - Discount;
-    public string UnitPriceText => TillMath.Rs(UnitPrice);
+    public string UnitPriceText => TillMath.Rs(UnitPrice) + (Article.TaxAddedOnTop ? " + tax" : string.Empty);
     public string LineTotalText => TillMath.Rs(LineTotal);
     public string DiscountShown => Discount + OfferAmount > 0 ? "-" + TillMath.Rs(Discount + OfferAmount) : string.Empty;
 
@@ -313,9 +313,10 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     [ObservableProperty]
     private string _quantityText = "1";
 
-    public string PriceText => SelectedSize is { } size
+    public string PriceText => (SelectedSize is { } size
         ? TillMath.Rs(size.Variant.Price(PriceLevel))
-        : Article is null || Article.Variants.Count == 0 ? string.Empty : PriceRange(Article);
+        : Article is null || Article.Variants.Count == 0 ? string.Empty : PriceRange(Article))
+        + (Article?.TaxAddedOnTop == true ? $" + {Apex.SolePOS.Application.Tax.TaxService.Percent(Article.Tax.Rate)} tax" : string.Empty);
 
     public string StockText => SelectedSize is { } size ? $"{size.Label}: {size.Detail.ToLowerInvariant()}" : "Choose the colour and size.";
 
@@ -349,6 +350,9 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
     [ObservableProperty] private string _offerNamesText = string.Empty;
     [ObservableProperty] private string _memberDiscountText = string.Empty;
     [ObservableProperty] private string _taxText = string.Empty;
+
+    /// <summary>"Sales tax (included)" when every taxed price includes it, else "Sales tax (added)" or just "Sales tax" for a mix.</summary>
+    [ObservableProperty] private string _taxLabel = "Sales tax (included)";
     [ObservableProperty] private string _totalText = TillMath.Rs(0);
     [ObservableProperty] private string _piecesText = "No items yet";
     [ObservableProperty] private string? _billDiscountError;
@@ -910,7 +914,8 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         ShowOffers(outcomes);
         var billDiscount = TillMath.Discount(BillDiscountText, ItemsTotal, out var error);
         BillDiscountError = error;
-        return BillCalculator.Total(items, outcomes, [.. Cart.Select(l => l.Discount)], billDiscount ?? 0m, BillCalculator.Benefit(Customer?.Benefit, PriceLevel));
+        return BillCalculator.Total(items, outcomes, [.. Cart.Select(l => l.Discount)], billDiscount ?? 0m, BillCalculator.Benefit(Customer?.Benefit, PriceLevel),
+            Till?.TaxPolicy);
     }
 
     private void ShowTotals(BillTotals bill)
@@ -923,6 +928,10 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
         DiscountTotalText = discounts > 0 ? "-" + TillMath.Rs(discounts) : string.Empty;
         MemberDiscountText = member > 0 ? "-" + TillMath.Rs(member) : string.Empty;
         TaxText = tax > 0 ? TillMath.Rs(tax) : string.Empty;
+        var taxed = Cart.Where(l => l.Article.Tax.Rate > 0).ToList();
+        TaxLabel = UiLanguage.Current.T(taxed.All(l => l.Article.Tax.PriceIncludesTax) ? "Sales tax (included)"
+            : taxed.All(l => !l.Article.Tax.PriceIncludesTax) ? "Sales tax (added)"
+            : "Sales tax");
         TotalText = TillMath.Rs(Total);
         var pieces = Cart.Sum(l => l.Quantity);
         PiecesText = pieces == 0 ? "No items yet" : $"{pieces} {(pieces == 1 ? "piece" : "pieces")}";

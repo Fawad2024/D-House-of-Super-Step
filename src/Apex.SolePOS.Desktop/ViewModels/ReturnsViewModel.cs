@@ -182,7 +182,7 @@ public sealed partial class ReturnsViewModel : PageViewModel
 
     public string SaleInfo => Sale is null
         ? string.Empty
-        : $"{_timeZone.Format(Sale.PostedAtUtc, "dd MMM yyyy hh:mm tt")} ({DaysText(Sale.DaysSinceSale)}) · {Sale.Cashier}\nPaid by {string.Join(", ", Sale.Payments)}";
+        : $"{_timeZone.Format(Sale.PostedAtUtc, "dd-MMM-yyyy hh:mm tt")} ({DaysText(Sale.DaysSinceSale)}) · {Sale.Cashier}\nPaid by {string.Join(", ", Sale.Payments)}";
 
     public string SaleCustomerText => Sale?.Customer is { } c ? $"{c.Name}" + (c.Phone is { } p ? $" · {p}" : string.Empty) : "Walk-in customer";
 
@@ -365,7 +365,7 @@ public sealed partial class ReturnsViewModel : PageViewModel
         Matches.Clear();
         foreach (var match in found!)
         {
-            Matches.Add(new ReturnMatchRow(match, _timeZone.Format(match.PostedAtUtc, "dd MMM yyyy hh:mm tt")));
+            Matches.Add(new ReturnMatchRow(match, _timeZone.Format(match.PostedAtUtc, "dd-MMM-yyyy hh:mm tt")));
         }
 
         OnPropertyChanged(nameof(HasMatches));
@@ -632,7 +632,7 @@ public sealed partial class ReturnsViewModel : PageViewModel
         items = [.. items.Select((item, i) => item with { Kept = kept[i] })];
         var benefit = BillCalculator.Benefit(sale.Customer?.Benefit, SalePriceLevel.Retail);
         var offers = BillCalculator.Offers(items, BillOffers.For(desk.Today, SalePriceLevel.Retail, desk.Offers, sale.Customer));
-        var bill = BillCalculator.Total(items, offers, new decimal[items.Count], 0m, benefit);
+        var bill = BillCalculator.Total(items, offers, new decimal[items.Count], 0m, benefit, desk.TaxPolicy);
         return (bill.Total, string.Join(", ", offers.SelectMany(o => o.Promotions).GroupBy(p => p.Name).Select(g => $"{g.Key} -{TillMath.Rs(g.Sum(p => p.Amount))}")
             .Append(bill.Membership > 0 ? $"{benefit.DiscountName} member discount -{TillMath.Rs(bill.Membership)}" : string.Empty).Where(s => s.Length > 0)));
     }
@@ -898,7 +898,7 @@ public sealed partial class ReturnsViewModel : PageViewModel
         History.Clear();
         foreach (var item in report!.Returns)
         {
-            History.Add(new ReturnHistoryRow(item, _timeZone.Format(item.PostedAtUtc, "dd MMM hh:mm tt")));
+            History.Add(new ReturnHistoryRow(item, _timeZone.Format(item.PostedAtUtc, "dd-MMM hh:mm tt")));
         }
 
         HistoryOwnOnly = report.OnlyOwnToday;

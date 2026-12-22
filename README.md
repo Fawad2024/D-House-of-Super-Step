@@ -18,7 +18,7 @@ display and internet connection are all optional and off until switched on.
 
 ## Status
 
-This repository is at **Prompt 21: standard PCs and optional hardware**. What works today:
+This repository is at **Prompt 22: Pakistan localization and tax**. What works today:
 
 - Eight-step first-run setup wizard: installation mode, business and tax details, owner account, opening cash and
   bank balance, devices (printers, cash drawer, scanner), automatic daily backups
@@ -56,6 +56,11 @@ This repository is at **Prompt 21: standard PCs and optional hardware**. What wo
   barcode or QR code (manufacturer EAN/UPC as stored, or the SKU as Code 128); 50×25 to 70×50 mm or custom sizes on
   label printers or A4 sheets, by article, size, search or goods received, with preview, copies, dots-per-inch setup and a
   print history. The shop works fully without barcodes
+- Pakistan settings: PKR, Asia/Karachi time, dates as dd-MMM-yyyy; optional Urdu (menus, page titles, till totals, customer
+  display and bilingual receipts) with a right-to-left layout
+- Sales tax: tax groups with dated rates (no built-in rate), prices with or without tax, exempt articles, rounding and
+  discount rules, tax given back on returns, a tax report; an optional FBR reporting module (queue, retries, error history,
+  reconciliation) that stays off until the official integration is verified
 - The official logo throughout, an application icon from its monogram, a splash screen and installer images
 - Light and dark themes in the brand colours, reusable WPF styles, keyboard shortcuts, inline validation
 - Simple and Advanced menus (switchable for roles allowed the advanced menu), status bar with branch, database

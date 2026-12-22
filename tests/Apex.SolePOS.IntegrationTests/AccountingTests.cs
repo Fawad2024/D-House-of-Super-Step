@@ -169,6 +169,8 @@ public sealed class AccountingTests
             await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"Products\" SET \"TaxCategoryId\" = {tax.Id} WHERE \"Id\" = {product}");
         }
 
+        await TaxTests.RegisterForSalesTaxAsync(host); // sales tax is charged only by a business registered for it
+
         // 1,180 with 118 off: the customer pays 1,062, of which 162 is tax for the government.
         await till.Sales.CompleteAsync(Bill(new SaleLineInput(shoe, 1, 1_180m, 118m)) with { Payments = [Pay(till, SystemPaymentMethods.Cash, 1_062m)] });
         var profit = await ProfitAsync(host);

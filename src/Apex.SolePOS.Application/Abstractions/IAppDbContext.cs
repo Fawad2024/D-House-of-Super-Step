@@ -63,6 +63,9 @@ public interface IAppDbContext : IAsyncDisposable, IDisposable
     DbSet<Collection> Collections { get; }
     DbSet<Season> Seasons { get; }
     DbSet<TaxCategory> TaxCategories { get; }
+    DbSet<TaxCategoryRate> TaxCategoryRates { get; }
+    DbSet<Domain.Tax.FbrSubmission> FbrSubmissions { get; }
+    DbSet<Domain.Tax.FbrSubmissionAttempt> FbrSubmissionAttempts { get; }
     DbSet<PriceHistory> PriceHistories { get; }
 
     // Inventory

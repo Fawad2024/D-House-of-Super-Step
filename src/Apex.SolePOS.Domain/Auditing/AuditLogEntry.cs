@@ -149,6 +149,11 @@ public static class AuditActions
     public const string ReceiptPrinted = "sales.receipt_printed";
     public const string LabelsPrinted = "labels.printed";
     public const string LabelSettingsChanged = "labels.settings_changed";
+    public const string TaxGroupChanged = "tax.group_changed";
+    public const string TaxRateChanged = "tax.rate_changed";
+    public const string TaxSettingsChanged = "tax.settings_changed";
+    public const string FbrSettingsChanged = "fbr.settings_changed";
+    public const string FbrDocumentSentAgain = "fbr.sent_again";
     public const string CustomerCreated = "sales.customer_created";
     public const string CustomerUpdated = "customers.updated";
     public const string LoyaltyRulesChanged = "customers.loyalty_rules";
@@ -324,6 +329,11 @@ public static class AuditActions
         [ReceiptPrinted] = "Receipt printed again",
         [LabelsPrinted] = "Labels printed",
         [LabelSettingsChanged] = "Label setup changed",
+        [TaxGroupChanged] = "Tax group changed",
+        [TaxRateChanged] = "Tax rate changed",
+        [TaxSettingsChanged] = "Tax rules changed",
+        [FbrSettingsChanged] = "FBR settings changed",
+        [FbrDocumentSentAgain] = "FBR document sent again",
         [CustomerCreated] = "Customer added",
         [CustomerUpdated] = "Customer changed",
         [LoyaltyRulesChanged] = "Loyalty rules changed",

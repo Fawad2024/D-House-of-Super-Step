@@ -84,6 +84,7 @@ public static class Icons
         ModuleKeys.Employees => Contact,
         ModuleKeys.Reports => Report,
         ModuleKeys.Barcodes => QrCode,
+        ModuleKeys.Tax => Checklist,
         ModuleKeys.Users => Admin,
         ModuleKeys.AuditLogs => List,
         ModuleKeys.Backup => Save,

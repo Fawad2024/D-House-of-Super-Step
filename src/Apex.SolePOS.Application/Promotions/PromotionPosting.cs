@@ -51,8 +51,8 @@ internal static class PromotionPosting
             ?? throw new AppValidationException($"There is no coupon with the code {shown}.");
         var promotion = await db.Promotions.AsNoTracking().SingleAsync(p => p.Id == coupon.PromotionId, cancellationToken);
         var reason = !coupon.IsActive || !promotion.IsActive ? "is no longer valid"
-            : today < promotion.StartsOn ? $"can be used from {promotion.StartsOn:dd MMM yyyy}"
-            : today > promotion.EndsOn ? $"ended on {promotion.EndsOn:dd MMM yyyy}"
+            : today < promotion.StartsOn ? $"can be used from {promotion.StartsOn:dd-MMM-yyyy}"
+            : today > promotion.EndsOn ? $"ended on {promotion.EndsOn:dd-MMM-yyyy}"
             : coupon.MaxUses is { } most && coupon.TimesUsed >= most ? "was already used"
             : promotion.MaxUses is { } all && promotion.TimesUsed >= all ? "was already used on all the bills it was meant for"
             : null;

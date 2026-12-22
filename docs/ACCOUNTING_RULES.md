@@ -346,9 +346,38 @@ cost of goods sold and income tax. The built-in accounts below cannot be switche
 
 ## 7. Tax
 
-- Prices are tax-inclusive (implemented in Prompt 09): the article's tax category gives the rate; the receipt shows
-  "Sales tax included". **(Decide)** whether FBR POS invoice integration is required for this outlet.
-- Tax amounts are rounded per line and stored; never re-derived from totals later.
+Set up in **Tax and FBR** (Prompt 22). There is no built-in or universal rate: every rate is typed by the accountant.
+
+- **Who charges tax.** Only a business whose Business details say *Registered for sales tax* (with NTN and STRN). Any other
+  status charges no tax, even if articles have a tax group.
+- **Tax groups** (e.g. "Footwear 18%"). Each has a rate, says whether shelf prices **include** the tax or have it **added on
+  top**, or is **exempt** (no tax at all). An article gets its group from the product form or for a whole category at once;
+  an article without a group carries no tax. Switched-off groups charge nothing.
+- **Effective dates.** A new rate is added from a date (today or later); the old rate stays for the days before. Rates are
+  never changed or removed (append-only table). Each sale line keeps its rate, group and amount, so old sales never change.
+- **Inclusive:** tax = price × rate / (100 + rate). **Exclusive:** tax = price × rate / 100, added to the bill.
+- **Rounding policy:** per item (default: each line rounded to 2 decimals) or once for the whole bill (shared back over the
+  lines so they add up exactly).
+- **Discount treatment:** tax on the price after discounts (default), or on the full price before discounts. Inside the
+  price, the tax is never more than what the customer paid.
+- **Returns** give back the tax of the original sale for the returned pieces, in proportion (journals as in section 4).
+- **Tax report** (Reports › Sales › Tax): per group and rate: taxable sales and tax, returns and tax given back, and the
+  net amounts; zero-rated, exempt and untaxed sales are listed apart.
+- Sales tax is a liability (2200), never revenue; amounts are stored per line and never re-derived from totals later.
+- **FBR** reporting is an optional module that is **off**. See section 7a.
+
+## 7a. FBR invoice reporting (optional, off)
+
+- Settings in Tax and FBR › FBR setup: required by law (yes/no), registration confirmed, requirements verified, the name
+  and version of the official API document, POS ID, address (https only) and the credential (encrypted, never shown).
+- Going live needs all five conditions in the checklist. Changing the connection while live is refused: switch off, test,
+  switch on again.
+- When live, each posted sale and return is put in a queue **in the same transaction** as the posting, once per document
+  (unique). A background sender reports them; an answer without an FBR invoice number is not accepted; failures are retried
+  after 1, 2, 4 … up to 60 minutes; refusals wait for a person to fix and **send again**. Every attempt is kept (error
+  history, append-only). The FBR number is printed on reprints only once FBR gave it.
+- The reconciliation report compares the sales and returns of a period with the queue: accepted, waiting, refused, not
+  reported, and amounts that differ.
 
 ## 8. Day close (cash sessions)
 
@@ -369,7 +398,7 @@ Please confirm each line, or say what should be different. Nothing here has been
 | 6 | Stock is never written down to net realisable value by itself | At year end, enter a stock adjustment for old stock worth less than its cost |
 | 7 | Differences between a supplier's bill and the goods receipt (5100) are cost of goods sold of the month of the bill | They are not shared out to articles, so the product reports can differ from the statement by this amount |
 | 8 | Inventory losses (5200), cash shortages (5400) and bad debts (6140) are operating expenses | They lower the operating profit, not the gross profit |
-| 9 | Sales tax is inside the price, taken out per line, and kept in 2200 until a payment voucher pays it | It is never revenue. Whether FBR invoice integration is needed is still open |
+| 9 | Sales tax is taken out of (or added to) each line, and kept in 2200 until a payment voucher pays it | It is never revenue |
 | 10 | Income tax is not calculated. The accountant enters it: 9000 against 2210 | Net profit equals profit before tax until then |
 | 11 | **Depreciation is not calculated.** Fixed assets stay at cost in 1600 until a journal voucher lowers them | Profit is too high until depreciation is entered |
 | 12 | A gift card is owed to its holder when sold and becomes a sale when used. The rest of an expired card becomes other income only when someone ends the card | Local rules on unclaimed balances may differ |
@@ -383,6 +412,20 @@ Please confirm each line, or say what should be different. Nothing here has been
 | 20 | Bank accounts and the shop's cash may go below zero in the books | A minus means something was not entered, usually the opening balance |
 | 21 | Card and wallet payments go to the bank or wallet at the full amount. Their fees are entered as bank charges | Until then, the books show more than the bank |
 | 22 | Footwear or accessories is decided by the category, from the next sale on. Returns follow the original sale | Changing a category does not change past figures |
+
+### Sales tax and FBR (Prompt 22)
+
+| # | Assumption | Why it matters |
+|---|---|---|
+| T1 | Tax is charged only when the business is registered for sales tax; NTN and STRN come from Business details | A shop not registered must not show tax on its receipts |
+| T2 | No rate is built in. The accountant creates the tax groups and rates that apply to the shop's goods | Rates on footwear, reduced rates and exemptions change with the law and the Finance Act |
+| T3 | A rate change applies from the chosen date, by the shop's own date (Asia/Karachi) | A bill made just after midnight takes the new rate |
+| T4 | Default: tax per line, rounded to 2 decimals, after discounts. Per bill and on the full price are options | Confirm which the shop's tax adviser wants |
+| T5 | Returns give back the tax of the original bill (not today's rate) | The return undoes exactly what the sale posted |
+| T6 | Exempt and zero-rated goods are shown apart in the tax report; zero-rated is a group with rate 0, exempt a group marked exempt | Returns to FBR treat them differently |
+| T7 | Further tax, extra tax for unregistered buyers, withholding tax and provincial sales tax on services are not calculated | Enter them by journal voucher if they apply |
+| T8 | FBR POS integration is off. It can only be switched on when registration and the requirements are confirmed, the official API documentation is recorded, credentials are stored, a connection test has passed **and** an official FBR connection has been added to the program (the program ships none) | Until then receipts are ordinary receipts, never FBR invoices; no FBR number or QR code is ever made up |
+| T9 | If the shop is required by law to report in real time and reporting is not live, the till and the tax page warn that the receipts are not FBR invoices | Selling may still be unlawful for such a shop: the owner and their tax adviser decide |
 
 Not covered: several currencies, withholding tax, payroll calculation, sharing shop costs out to products, and consolidated
 accounts of several branches.

@@ -22,6 +22,39 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-22 (Prompt 22, Pakistan localization and tax)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **782 passed**, 0 failed, **1 skipped** (`PostgreSql_server_enforces_the_same_rules`: no `APEX_TEST_POSTGRES` server configured) — 783 in all |
+
+New tests:
+
+- `SaleTaxTests` (unit): tax inside the price and added on top; exempt lines carry no tax; discounts lower the tax unless
+  tax is on the full price (and a bill discount counts too; inclusive tax never exceeds what is paid); per-bill rounding
+  rounds once and still adds up; a group takes the latest rate on or before the day; only a business registered for sales
+  tax charges it (switched-off groups and articles without a group charge nothing; rates checked); an FBR number is only
+  taken from FBR's answer, finished documents cannot be tried again, retries wait 1, 2, 4 … 60 minutes, the shipped FBR
+  client is unavailable and the checklist starts all unmet; every Urdu translation is in Arabic script and has no brackets,
+  and bilingual receipts keep amounts as they are; the dd-MMM-yyyy date formats.
+- `ReceiptComposerTests` (unit): tax added and tax included shown apart; the FBR invoice line only when FBR gave a number.
+- `TaxTests` (integration): no built-in group; tax only after registration; added tax at the till, on the bill and in the
+  ledger (never revenue); a new rate from tomorrow while today keeps 18%, refused in the past or twice on a day; rate
+  history append-only (direct SQL refused); inclusive prices with tax after discounts and on the full price; exempt group;
+  each sale keeps its rules; a return gives back the added tax; the tax report by group; permissions (cashier refused,
+  manager may look but not change, accountant manages); FBR cannot go live without the official client, the credential is
+  stored encrypted, billing works and nothing is queued; with a test client, live reporting queues each sale and return once
+  (duplicate refused by the database), accepts, retries and refuses, ignores an "accepted" answer without a number, sends
+  again by hand, keeps the attempt history (append-only) and reconciles the period.
+- Updated: sales, returns and accounting tax tests register the business for sales tax first; the advanced menu now has
+  "Tax and FBR" after Expenses; dates in the new format; the schema document has a "Tax and FBR" section.
+
+Desktop check (off-screen harness, 1366 × 768): the Tax and FBR page in light and dark (groups, rules, FBR setup and
+checklist, queue), Settings › Regional and language, and with Urdu on: the menu and page titles in Urdu on the right, pages
+left to right, the till's Urdu totals, the customer display (welcome, item, thank-you in Urdu). Receipts with Urdu were drawn
+on 58 mm, 80 mm and A4 and saved as PDF: the Urdu letters join correctly and wrapped Urdu reads in the right order.
+
 ## Results — 2026-12-21 (Prompt 21, standard PCs and optional hardware)
 
 | Step | Result |

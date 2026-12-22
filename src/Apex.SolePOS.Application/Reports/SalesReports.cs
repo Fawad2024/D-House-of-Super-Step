@@ -33,7 +33,7 @@ internal static class SalesReports
     private static ReportColumn Money(string name) => new(name, ReportColumnKind.Money);
 
     private static string Period(DateOnly from, DateOnly to) =>
-        from == to ? from.ToString("dd MMM yyyy", Invariant) : $"{from.ToString("dd MMM yyyy", Invariant)} to {to.ToString("dd MMM yyyy", Invariant)}";
+        from == to ? from.ToString("dd-MMM-yyyy", Invariant) : $"{from.ToString("dd-MMM-yyyy", Invariant)} to {to.ToString("dd-MMM-yyyy", Invariant)}";
 
     private static IQueryable<Sale> Sales(IAppDbContext db, DashboardScope scope, DateOnly from, DateOnly to) =>
         db.Sales.AsNoTracking().InBranches(scope.BranchIds).Where(s => s.Status == DocumentStatus.Posted && s.BusinessDate >= @from && s.BusinessDate <= to);
@@ -105,8 +105,8 @@ internal static class SalesReports
             end = end > to ? to : end;
             var label = step switch
             {
-                SalesStep.Day => start.ToString("ddd dd MMM yyyy", Invariant),
-                SalesStep.Week => $"{start.ToString("dd MMM", Invariant)} – {end.ToString("dd MMM yyyy", Invariant)}",
+                SalesStep.Day => start.ToString("ddd dd-MMM-yyyy", Invariant),
+                SalesStep.Week => $"{start.ToString("dd-MMM", Invariant)} – {end.ToString("dd-MMM-yyyy", Invariant)}",
                 SalesStep.Month => start.ToString("MMMM yyyy", Invariant),
                 _ => start.Year.ToString(Invariant),
             };
@@ -373,32 +373,48 @@ internal static class SalesReports
             rows, Sum(rows, $"{rows.Count} returns", 6, 10, 13), Join("Amounts include sales tax.", more));
     }
 
+    /// <summary>
+    /// Sales tax by tax group and rate: taxable sales, tax charged, returns and the tax given back, and the net. Exempt
+    /// items and items without a tax group are shown on their own rows, so every rupee of sales is accounted for.
+    /// </summary>
     public static async Task<ReportTable> TaxAsync(IAppDbContext db, DashboardScope scope, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         var sold = await (
             from l in db.SaleLines.AsNoTracking()
             join s in Sales(db, scope, @from, to) on l.SaleId equals s.Id
-            group l by l.TaxRatePercent into g
-            select new { Rate = g.Key, Amount = g.Sum(l => l.NetAmount), Tax = g.Sum(l => l.TaxAmount) }).ToListAsync(cancellationToken);
+            group l by new { l.TaxCategoryId, l.TaxRatePercent, l.TaxExempt } into g
+            select new { g.Key.TaxCategoryId, Rate = g.Key.TaxRatePercent, Exempt = g.Key.TaxExempt, Amount = g.Sum(l => l.NetAmount), Tax = g.Sum(l => l.TaxAmount) })
+            .ToListAsync(cancellationToken);
         var back = await (
             from l in db.SaleReturnLines.AsNoTracking()
             join r in Returns(db, scope, @from, to) on l.SaleReturnId equals r.Id
             join o in db.SaleLines.AsNoTracking() on l.OriginalSaleLineId equals o.Id
-            group l by o.TaxRatePercent into g
-            select new { Rate = g.Key, Amount = g.Sum(l => l.RefundAmount), Tax = g.Sum(l => l.TaxAmount) }).ToListAsync(cancellationToken);
-        var rows = sold.Select(s => s.Rate).Union(back.Select(b => b.Rate)).Order().Select(rate =>
-        {
-            var s = sold.FirstOrDefault(x => x.Rate == rate);
-            var b = back.FirstOrDefault(x => x.Rate == rate);
-            var (taxable, tax, taxableBack, taxBack) = (s is null ? 0m : s.Amount - s.Tax, s?.Tax ?? 0m, b is null ? 0m : b.Amount - b.Tax, b?.Tax ?? 0m);
-            return (object?[])[rate, taxable, tax, taxableBack, taxBack, taxable - taxableBack, tax - taxBack];
-        }).ToList();
-        var totals = Sum(rows, "Total", 1, 7, 7);
+            group l by new { o.TaxCategoryId, o.TaxRatePercent, o.TaxExempt } into g
+            select new { g.Key.TaxCategoryId, Rate = g.Key.TaxRatePercent, Exempt = g.Key.TaxExempt, Amount = g.Sum(l => l.RefundAmount), Tax = g.Sum(l => l.TaxAmount) })
+            .ToListAsync(cancellationToken);
+        var groupNames = await db.TaxCategories.AsNoTracking().IgnoreQueryFilters().ToDictionaryAsync(t => t.Id, t => t.Name, cancellationToken);
+        var keys = sold.Select(s => (s.TaxCategoryId, s.Rate, s.Exempt)).Union(back.Select(b => (b.TaxCategoryId, b.Rate, b.Exempt))).ToList();
+        var rows = keys
+            .Select(key =>
+            {
+                var s = sold.FirstOrDefault(x => (x.TaxCategoryId, x.Rate, x.Exempt) == key);
+                var b = back.FirstOrDefault(x => (x.TaxCategoryId, x.Rate, x.Exempt) == key);
+                var name = key.TaxCategoryId is { } id ? groupNames.GetValueOrDefault(id) ?? "Removed group" : "No tax group";
+                var kind = key.Exempt ? "Exempt" : key.TaxCategoryId is null ? "Not taxed" : key.Rate == 0 ? "Zero rate" : "Taxable";
+                var (value, tax, valueBack, taxBack) = (s is null ? 0m : s.Amount - s.Tax, s?.Tax ?? 0m, b is null ? 0m : b.Amount - b.Tax, b?.Tax ?? 0m);
+                return (Order: (key.Exempt ? 2 : key.TaxCategoryId is null ? 3 : 1, name, key.Rate),
+                    Row: (object?[])[name, kind, key.Rate, value, tax, valueBack, taxBack, value - valueBack, tax - taxBack]);
+            })
+            .OrderBy(r => r.Order.Item1).ThenBy(r => r.Order.name, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Order.Rate)
+            .Select(r => r.Row).ToList();
+        var totals = Sum(rows, "Total", 3, 9, 9);
         totals[0] = "Total";
         return new ReportTable("Tax report", Period(from, to),
-            [new("Tax rate", ReportColumnKind.Percent), Money("Taxable sales"), Money("Tax on sales"), Money("Taxable returns"), Money("Tax given back"), Money("Net taxable"),
-                Money("Net tax")],
-            rows, totals, "Sales tax is inside the price and taken out per line. Net tax is what is kept for the tax office.");
+            [Text("Tax group"), Text("Kind"), new("Tax rate", ReportColumnKind.Percent), Money("Sales before tax"), Money("Tax on sales"), Money("Returns before tax"),
+                Money("Tax given back"), Money("Net sales before tax"), Money("Net tax")],
+            rows, totals,
+            "Each sale keeps the tax group, rate and price basis of its day. Returns give back the tax of the original bill. Net tax is what is due to the tax office before "
+            + "any adjustment the accountant makes. Exempt items and items without a tax group carry no tax.");
     }
 
     public static async Task<ReportTable> CreditSalesAsync(IAppDbContext db, DashboardScope scope, DateOnly from, DateOnly to, DisplayTimeZone timeZone,

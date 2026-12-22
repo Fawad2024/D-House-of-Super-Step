@@ -18,7 +18,7 @@
             <Border Background="{DynamicResource Sidebar.Background}">
                 <StackPanel VerticalAlignment="Center" Margin="40,0">
                     <Border Background="{DynamicResource Brand.LogoBackground}" CornerRadius="20" Width="300" Height="300" HorizontalAlignment="Center" Padding="16">
-                        <Image Source="{DynamicResource BusinessLogoImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <Image FlowDirection="LeftToRight" Source="{DynamicResource BusinessLogoImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                     </Border>
                     <TextBlock Text="{Binding State.ShopName}" Foreground="{DynamicResource Sidebar.Text}" FontSize="30" FontWeight="Bold" TextAlignment="Center"
                                TextWrapping="Wrap" Margin="0,30,0,0" />
@@ -28,6 +28,8 @@
             <!-- Welcome -->
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="60,0" Visibility="{Binding IsWelcome, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="Welcome" Foreground="{DynamicResource App.Text}" FontSize="84" FontWeight="Bold" />
+                <TextBlock Text="{Binding UrduWelcome}" Foreground="{DynamicResource App.Text}" FontSize="64" FontWeight="Bold" FlowDirection="RightToLeft" HorizontalAlignment="Left"
+                           Visibility="{Binding UrduWelcome, Converter={StaticResource TextToVisibility}}" />
                 <TextBlock Text="Your items and the total will appear here." Foreground="{DynamicResource App.TextMuted}" FontSize="32" TextWrapping="Wrap" Margin="0,12,0,0" />
             </StackPanel>
 
@@ -51,7 +53,7 @@
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding State.RunningTotal}" Foreground="{DynamicResource App.Text}" FontSize="72" FontWeight="Bold" VerticalAlignment="Center" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Total" Foreground="{DynamicResource App.Text}" FontSize="40" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding TotalLabel}" Foreground="{DynamicResource App.Text}" FontSize="40" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding State.Pieces}" Foreground="{DynamicResource App.TextMuted}" FontSize="26" />
                         </StackPanel>
                     </DockPanel>
@@ -60,7 +62,7 @@
 
             <!-- The completed sale -->
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="60,0" Visibility="{Binding IsThanks, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="Amount" Foreground="{DynamicResource App.TextMuted}" FontSize="32" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding AmountLabel}" Foreground="{DynamicResource App.TextMuted}" FontSize="32" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding State.FinalAmount}" Foreground="{DynamicResource App.Text}" FontSize="104" FontWeight="Bold" />
                 <Grid Margin="0,20,0,0">
                     <Grid.ColumnDefinitions>
@@ -71,14 +73,16 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="Paid" Foreground="{DynamicResource App.TextMuted}" FontSize="38" Margin="0,0,40,0" />
+                    <TextBlock Text="{Binding PaidLabel}" Foreground="{DynamicResource App.TextMuted}" FontSize="38" Margin="0,0,40,0" />
                     <TextBlock Grid.Column="1" Text="{Binding State.Paid}" Foreground="{DynamicResource App.Text}" FontSize="38" FontWeight="SemiBold" />
-                    <TextBlock Grid.Row="1" Text="Change" Foreground="{DynamicResource App.TextMuted}" FontSize="38" Margin="0,8,40,0"
+                    <TextBlock Grid.Row="1" Text="{Binding ChangeLabel}" Foreground="{DynamicResource App.TextMuted}" FontSize="38" Margin="0,8,40,0"
                                Visibility="{Binding HasChange, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding State.Change}" Foreground="{DynamicResource App.Text}" FontSize="38" FontWeight="SemiBold" Margin="0,8,0,0"
                                Visibility="{Binding HasChange, Converter={StaticResource BoolToVisibility}}" />
                 </Grid>
                 <TextBlock Text="{Binding State.Message}" Foreground="{DynamicResource Status.SuccessText}" FontSize="52" FontWeight="Bold" Margin="0,40,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding UrduThanks}" Foreground="{DynamicResource Status.SuccessText}" FontSize="48" FontWeight="Bold" Margin="0,8,0,0" TextWrapping="Wrap"
+                           FlowDirection="RightToLeft" HorizontalAlignment="Left" Visibility="{Binding UrduThanks, Converter={StaticResource TextToVisibility}}" />
             </StackPanel>
         </Grid>
     </Viewbox>

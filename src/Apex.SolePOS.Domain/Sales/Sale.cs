@@ -89,6 +89,12 @@ public sealed class Sale : PostableDocument
     public string? MembershipName { get; private set; }
     public decimal TaxTotal { get; private set; }
 
+    /// <summary>How the tax was rounded (the shop's rule when the sale was made).</summary>
+    public TaxRounding TaxRounding { get; private set; }
+
+    /// <summary>Whether discounts lowered the value the tax was worked out on (the shop's rule when the sale was made).</summary>
+    public DiscountTaxTreatment DiscountTax { get; private set; }
+
     /// <summary>Rounding of the bill to a whole rupee (may be negative).</summary>
     public decimal RoundingAdjustment { get; private set; }
     public decimal GrandTotal { get; private set; }
@@ -119,6 +125,19 @@ public sealed class Sale : PostableDocument
         PriceLevel = Check.Defined(level, "price list");
     }
 
+    /// <summary>The shop's tax rules for this bill; set before the items so every item is worked out the same way.</summary>
+    public void SetTaxPolicy(SaleTaxPolicy policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        EnsureDraft();
+        TaxRounding = Check.Defined(policy.Rounding, "tax rounding");
+        DiscountTax = Check.Defined(policy.Discounts, "discount tax treatment");
+        if (_lines.Count > 0)
+        {
+            Recalculate();
+        }
+    }
+
     public void SetDiscountApproval(Guid? approvalId)
     {
         EnsureDraft();
@@ -133,11 +152,14 @@ public sealed class Sale : PostableDocument
 
     /// <param name="lineDiscount">The cashier's discount on the item.</param>
     /// <param name="offers">The shop's offers on the item; taken off before the cashier's discount.</param>
-    public SaleLine AddLine(Guid productVariantId, int quantity, decimal unitPrice, decimal lineDiscount, decimal taxRatePercent, decimal unitCost, LineOutcome? offers = null)
+    /// <param name="tax">The item's tax group, rate and price basis; without it, <paramref name="taxRatePercent"/> on a price that includes the tax.</param>
+    public SaleLine AddLine(Guid productVariantId, int quantity, decimal unitPrice, decimal lineDiscount, decimal taxRatePercent, decimal unitCost, LineOutcome? offers = null,
+        LineTax? tax = null)
     {
         EnsureDraft();
         offers ??= LineOutcome.None;
-        var line = new SaleLine(Id, _lines.Count + 1, productVariantId, quantity, unitPrice, Check.Amount(lineDiscount, "Discount"), taxRatePercent, unitCost, offers);
+        var line = new SaleLine(Id, _lines.Count + 1, productVariantId, quantity, unitPrice, Check.Amount(lineDiscount, "Discount"), tax ?? LineTax.Included(taxRatePercent),
+            unitCost, offers);
         _lines.Add(line);
         foreach (var offer in offers.Promotions)
         {
@@ -223,7 +245,19 @@ public sealed class Sale : PostableDocument
 
         for (var i = 0; i < _lines.Count; i++)
         {
-            _lines[i].ShareBillDiscount(shares[i]);
+            _lines[i].ShareBillDiscount(shares[i], DiscountTax);
+        }
+
+        if (TaxRounding == TaxRounding.PerBill && _lines.Count > 1)
+        {
+            // One rounding for the whole bill; the paisas are shared over the items in proportion to their exact tax.
+            var exact = _lines.Select(l => l.ExactTax).ToList();
+            var total = Money.Round(exact.Sum());
+            var parts = total > 0 ? Money.Allocate(total, exact) : new decimal[exact.Count];
+            for (var i = 0; i < _lines.Count; i++)
+            {
+                _lines[i].SetTax(parts[i]);
+            }
         }
 
         Subtotal = _lines.Sum(l => l.GrossAmount);
@@ -262,7 +296,7 @@ public sealed class SaleLine : DocumentLine
     {
     }
 
-    internal SaleLine(Guid saleId, int lineNumber, Guid productVariantId, int quantity, decimal unitPrice, decimal cashierDiscount, decimal taxRatePercent, decimal unitCost,
+    internal SaleLine(Guid saleId, int lineNumber, Guid productVariantId, int quantity, decimal unitPrice, decimal cashierDiscount, LineTax tax, decimal unitCost,
         LineOutcome offers)
     {
         SaleId = saleId;
@@ -279,9 +313,13 @@ public sealed class SaleLine : DocumentLine
             throw new DomainException("A discount cannot be more than the price.");
         }
 
-        TaxRatePercent = Check.Percent(taxRatePercent, "Tax rate");
+        _tax = tax;
+        TaxRatePercent = Check.Percent(tax.Rate, "Tax rate");
+        TaxCategoryId = Check.OptionalId(tax.CategoryId);
+        TaxIncluded = tax.PriceIncludesTax;
+        TaxExempt = tax.IsExempt;
         UnitCost = Check.UnitCost(unitCost, "Unit cost");
-        ShareBillDiscount(0);
+        ShareBillDiscount(0, DiscountTaxTreatment.AfterDiscount);
     }
 
     public Guid SaleId { get; private set; }
@@ -303,23 +341,54 @@ public sealed class SaleLine : DocumentLine
     public decimal BillDiscountShare { get; private set; }
     public decimal TaxRatePercent { get; private set; }
     public decimal TaxAmount { get; private set; }
-    /// <summary>What the customer pays for the line: gross amount less its own discount and its part of the bill discount.</summary>
+
+    /// <summary>The item's tax group when sold (null: none).</summary>
+    public Guid? TaxCategoryId { get; private set; }
+
+    /// <summary>True when the price included the tax; false when the tax was added on top of the price.</summary>
+    public bool TaxIncluded { get; private set; } = true;
+
+    /// <summary>Sold as exempt from sales tax (reported apart).</summary>
+    public bool TaxExempt { get; private set; }
+
+    /// <summary>
+    /// What the customer pays for the line: gross amount less its own discount and its part of the bill discount, plus
+    /// the tax when it is added on top of the price (<see cref="TaxIncluded"/> false). It always includes <see cref="TaxAmount"/>.
+    /// </summary>
     public decimal NetAmount { get; private set; }
+
+    /// <summary>The line's value before the tax is added on top (equals <see cref="NetAmount"/> when the price includes the tax).</summary>
+    public decimal ValueBeforeAddedTax => TaxIncluded ? NetAmount : NetAmount - TaxAmount;
+
+    /// <summary>The unrounded tax, only while the bill is worked out.</summary>
+    internal decimal ExactTax { get; private set; }
+
+    private LineTax? _tax;
 
     /// <summary>Average cost per piece when sold, for profit reports.</summary>
     public decimal UnitCost { get; private set; }
 
-    internal void ShareBillDiscount(decimal share)
+    internal void ShareBillDiscount(decimal share, DiscountTaxTreatment discounts)
     {
         BillDiscountShare = Check.Amount(share, "Bill discount");
-        NetAmount = GrossAmount - DiscountAmount - BillDiscountShare;
-        if (NetAmount < 0)
+        var value = GrossAmount - DiscountAmount - BillDiscountShare;
+        if (value < 0)
         {
             throw new DomainException("A discount cannot be more than the price.");
         }
 
-        // Prices include tax: the tax part of the net amount.
-        TaxAmount = Money.Round(NetAmount * TaxRatePercent / (100 + TaxRatePercent));
+        var tax = _tax ?? new LineTax(TaxCategoryId, TaxRatePercent, TaxIncluded, TaxExempt);
+        ExactTax = tax.ExactTax(value, GrossAmount, discounts);
+        _value = value;
+        SetTax(Money.Round(ExactTax));
+    }
+
+    private decimal _value;
+
+    internal void SetTax(decimal tax)
+    {
+        TaxAmount = tax;
+        NetAmount = TaxIncluded ? _value : _value + tax;
     }
 }
 

@@ -37,6 +37,9 @@ public static class DependencyInjection
         services.AddTransient<ProductImportService>();
         services.AddTransient<Inventory.WarehouseService>();
         services.AddTransient<Labels.LabelService>();
+        services.AddTransient<Tax.TaxService>();
+        services.AddTransient<Tax.FbrService>();
+        services.TryAddSingleton<Tax.IFbrInvoiceClient, Tax.UnavailableFbrClient>();
         services.AddTransient<Inventory.StockAdjustmentService>();
         services.AddTransient<Inventory.StockTransferService>();
         services.AddTransient<Inventory.StockCountService>();

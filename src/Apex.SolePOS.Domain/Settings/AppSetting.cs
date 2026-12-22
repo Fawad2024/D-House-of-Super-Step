@@ -141,6 +141,27 @@ public static class AppSettingKeys
     /// <summary>The mail password, encrypted for this computer (never readable text).</summary>
     public const string EmailSecret = "email.secret";
 
+    /// <summary>Tax rules (<c>TaxSettings</c>): rounding and discounts. Rates belong to the tax groups.</summary>
+    public const string TaxRounding = "tax.rounding";
+    public const string TaxDiscounts = "tax.discounts";
+
+    /// <summary>Regional settings: language (English, or Urdu with right-to-left layout).</summary>
+    public const string Language = "regional.language";
+
+    /// <summary>
+    /// The optional FBR reporting module (<c>FbrSettings</c>). Off by default; it can only go live when every condition of
+    /// the checklist is met. The credentials are encrypted for this computer.
+    /// </summary>
+    public const string FbrMode = "fbr.mode";
+    public const string FbrRequiredByLaw = "fbr.required_by_law";
+    public const string FbrRegistrationConfirmed = "fbr.registration_confirmed";
+    public const string FbrRequirementsVerified = "fbr.requirements_verified";
+    public const string FbrApiDocument = "fbr.api_document";
+    public const string FbrPosId = "fbr.pos_id";
+    public const string FbrEndpoint = "fbr.endpoint";
+    public const string FbrSecret = "fbr.secret";
+    public const string FbrLastTest = "fbr.last_test";
+
     public const string ReceiptPrinter = "hardware.receipt_printer";
     public const string LabelPrinter = "hardware.label_printer";
     public const string BarcodeScanner = "hardware.barcode_scanner";

@@ -6,6 +6,7 @@
              xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
              xmlns:views="clr-namespace:Apex.SolePOS.Desktop.Views"
              xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             xmlns:svc="clr-namespace:Apex.SolePOS.Desktop.Services"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:PointOfSaleViewModel}"
              PreviewKeyDown="OnPreviewKeyDown">
     <UserControl.Resources>
@@ -90,6 +91,12 @@
                     <TextBlock Text="{Binding NoShiftText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                 </DockPanel>
             </Border>
+            <Border Style="{StaticResource WarningBanner}" Visibility="{Binding Till.FbrNotice, Converter={StaticResource TextToVisibility}, FallbackValue=Collapsed}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Warning}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Till.FbrNotice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
         </StackPanel>
 
         <Grid Grid.Row="1" Margin="0,4,0,0">
@@ -140,7 +147,7 @@
                                         <Grid>
                                             <TextBlock Style="{StaticResource IconText}" Text="{x:Static controls:Icons.Tag}" FontSize="28" HorizontalAlignment="Center"
                                                        VerticalAlignment="Center" Foreground="{DynamicResource App.TextMuted}" />
-                                            <Image Source="{Binding ArticleImage}" Stretch="Uniform" Margin="2" />
+                                            <Image FlowDirection="LeftToRight" Source="{Binding ArticleImage}" Stretch="Uniform" Margin="2" />
                                         </Grid>
                                     </Border>
                                     <StackPanel Grid.Column="1">
@@ -348,7 +355,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <TextBlock Style="{StaticResource TotalLabel}" Text="Subtotal" />
+                        <TextBlock Style="{StaticResource TotalLabel}" Text="{svc:Tr Subtotal}" />
                         <TextBlock Grid.Column="1" Style="{StaticResource TotalValue}" Text="{Binding SubtotalText}" />
                         <TextBlock Grid.Row="1" Style="{StaticResource TotalLabel}" Text="{Binding OfferNamesText}" ToolTip="{Binding OfferNamesText}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"
                                    Visibility="{Binding OfferTotalText, Converter={StaticResource TextToVisibility}}" />
@@ -362,11 +369,11 @@
                                    Visibility="{Binding MemberDiscountText, Converter={StaticResource TextToVisibility}}" />
                         <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource TotalValue}" Text="{Binding MemberDiscountText}"
                                    Visibility="{Binding MemberDiscountText, Converter={StaticResource TextToVisibility}}" />
-                        <TextBlock Grid.Row="4" Style="{StaticResource TotalLabel}" Text="Sales tax (included)"
+                        <TextBlock Grid.Row="4" Style="{StaticResource TotalLabel}" Text="{Binding TaxLabel}"
                                    Visibility="{Binding TaxText, Converter={StaticResource TextToVisibility}}" />
                         <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource TotalValue}" Text="{Binding TaxText}"
                                    Visibility="{Binding TaxText, Converter={StaticResource TextToVisibility}}" />
-                        <TextBlock Grid.Row="5" Text="Total" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="5" Text="{svc:Tr Total}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding TotalText}" FontSize="26" FontWeight="Bold" HorizontalAlignment="Right"
                                    Foreground="{DynamicResource Brand.Primary}" />
                     </Grid>
@@ -478,7 +485,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Border Width="44" Height="44" CornerRadius="4" Background="{DynamicResource App.SurfaceAlt}" Margin="0,0,10,0">
-                                            <Image Source="{Binding Image}" Stretch="Uniform" />
+                                            <Image FlowDirection="LeftToRight" Source="{Binding Image}" Stretch="Uniform" />
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock>

@@ -107,7 +107,7 @@ public sealed class ReportCenterService(
         var (table, filters) = await BuildAsync(definition, request with { From = from, To = to }, filter, cancellationToken);
         var now = Now;
         return new ReportResult(definition, table, PeriodText(definition, from, to), filters, string.IsNullOrWhiteSpace(user.DisplayName) ? user.Username : user.DisplayName,
-            now, displayTimeZone.Format(now, "dd MMM yyyy hh:mm tt"));
+            now, displayTimeZone.Format(now, "dd-MMM-yyyy hh:mm tt"));
     }
 
     /// <summary>
@@ -202,13 +202,13 @@ public sealed class ReportCenterService(
 
     private static string PeriodText(ReportDefinition definition, DateOnly from, DateOnly to) => definition.Period switch
     {
-        ReportPeriod.Now => "As at " + from.ToString("dd MMM yyyy", Invariant),
-        ReportPeriod.AsOf => "As at the end of " + to.ToString("dd MMM yyyy", Invariant),
+        ReportPeriod.Now => "As at " + from.ToString("dd-MMM-yyyy", Invariant),
+        ReportPeriod.AsOf => "As at the end of " + to.ToString("dd-MMM-yyyy", Invariant),
         ReportPeriod.Month => from.ToString("MMMM yyyy", Invariant),
         ReportPeriod.Year => from.Year.ToString(Invariant),
-        ReportPeriod.FinancialYear => "The financial year that includes " + from.ToString("dd MMM yyyy", Invariant),
-        _ when from == to => from.ToString("dd MMM yyyy", Invariant),
-        _ => $"{from.ToString("dd MMM yyyy", Invariant)} to {to.ToString("dd MMM yyyy", Invariant)}",
+        ReportPeriod.FinancialYear => "The financial year that includes " + from.ToString("dd-MMM-yyyy", Invariant),
+        _ when from == to => from.ToString("dd-MMM-yyyy", Invariant),
+        _ => $"{from.ToString("dd-MMM-yyyy", Invariant)} to {to.ToString("dd-MMM-yyyy", Invariant)}",
     };
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
@@ -385,14 +385,14 @@ public sealed class ReportCenterService(
             var end = new DateOnly(start.Year, start.Month, 1).AddMonths(1).AddDays(-1);
             end = end > to ? to : end;
             var wholeMonth = start.Day == 1 && end.AddDays(1).Day == 1;
-            rows.Add(Row(wholeMonth ? start.ToString("MMMM yyyy", Invariant) : $"{start.ToString("dd MMM yyyy", Invariant)} to {end.ToString("dd MMM yyyy", Invariant)}",
+            rows.Add(Row(wholeMonth ? start.ToString("MMMM yyyy", Invariant) : $"{start.ToString("dd-MMM-yyyy", Invariant)} to {end.ToString("dd-MMM-yyyy", Invariant)}",
                 await financialReports.GetProfitAsync(start, end, cancellationToken)));
             start = end.AddDays(1);
         }
 
         var whole = await financialReports.GetProfitAsync(from, to, cancellationToken);
         var totals = Row("Whole period", whole);
-        return new ReportTable(definition.Name, $"{from.ToString("dd MMM yyyy", Invariant)} to {to.ToString("dd MMM yyyy", Invariant)}",
+        return new ReportTable(definition.Name, $"{from.ToString("dd-MMM-yyyy", Invariant)} to {to.ToString("dd-MMM-yyyy", Invariant)}",
             [new("Month"), new("Net sales", ReportColumnKind.Money), new(net ? "Net profit" : "Gross profit", ReportColumnKind.Money), new("Margin", ReportColumnKind.Percent)],
             rows, totals, "Net sales are after discounts and returns, without sales tax. The margin is the profit divided by the net sales.");
 

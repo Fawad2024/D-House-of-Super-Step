@@ -273,7 +273,7 @@ public sealed partial class StockTransfersViewModel : PageViewModel
         Transfers.Clear();
         foreach (var item in items)
         {
-            Transfers.Add(new TransferRow(item, _timeZone.Format(item.CreatedAtUtc, "dd MMM yyyy hh:mm tt")));
+            Transfers.Add(new TransferRow(item, _timeZone.Format(item.CreatedAtUtc, "dd-MMM-yyyy hh:mm tt")));
         }
 
         Selected = Transfers.FirstOrDefault(t => t.Item.Id == selectedId);
@@ -308,17 +308,17 @@ public sealed partial class StockTransfersViewModel : PageViewModel
         var history = new List<string> { $"Prepared by {item.CreatedBy}" };
         if (details.ApprovedAtUtc is { } approved)
         {
-            history.Add($"approved by {details.ApprovedBy} on {_timeZone.Format(approved, "dd MMM hh:mm tt")}");
+            history.Add($"approved by {details.ApprovedBy} on {_timeZone.Format(approved, "dd-MMM hh:mm tt")}");
         }
 
         if (details.DispatchedAtUtc is { } dispatched)
         {
-            history.Add($"dispatched by {details.DispatchedBy} on {_timeZone.Format(dispatched, "dd MMM hh:mm tt")}");
+            history.Add($"dispatched by {details.DispatchedBy} on {_timeZone.Format(dispatched, "dd-MMM hh:mm tt")}");
         }
 
         if (details.ReceivedAtUtc is { } receivedAt)
         {
-            history.Add($"received by {details.ReceivedBy} on {_timeZone.Format(receivedAt, "dd MMM hh:mm tt")}");
+            history.Add($"received by {details.ReceivedBy} on {_timeZone.Format(receivedAt, "dd-MMM hh:mm tt")}");
         }
 
         SelectedHistory = string.Join(", ", history) + ".";

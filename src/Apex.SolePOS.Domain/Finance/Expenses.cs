@@ -346,7 +346,7 @@ public sealed class RecurringExpense : AuditableEntity
     {
         if (dueDate != NextDueDate)
         {
-            throw new DomainException($"\"{Description}\" due on {dueDate:d MMM yyyy} was already entered or skipped.");
+            throw new DomainException($"\"{Description}\" due on {dueDate:dd-MMM-yyyy} was already entered or skipped.");
         }
 
         Handled++;

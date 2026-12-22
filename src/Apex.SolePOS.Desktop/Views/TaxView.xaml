@@ -1,0 +1,328 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.TaxView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:tax="clr-namespace:Apex.SolePOS.Application.Tax;assembly=Apex.SolePOS.Application"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:TaxViewModel}">
+    <Grid Margin="28,16,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <controls:MessageBanners />
+        <Border Grid.Row="1" Style="{StaticResource WarningBanner}" Visibility="{Binding FbrWarning, Converter={StaticResource TextToVisibility}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Warning}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Top" />
+                <TextBlock TextWrapping="Wrap" Text="{Binding FbrWarning}" />
+            </DockPanel>
+        </Border>
+
+        <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTab}" Margin="0,4,0,0">
+            <!-- Tax groups -->
+            <TabItem Header="Tax groups">
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MinWidth="440" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="380" />
+                    </Grid.ColumnDefinitions>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Style="{StaticResource InfoBanner}" Margin="0,0,0,12">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Info}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Top" />
+                                <TextBlock TextWrapping="Wrap">
+                                    <Run Text="{Binding RegistrationText, Mode=OneWay}" />
+                                    <Run Text="There is no built-in tax rate: each group has the rate the accountant gives, from the day it applies." />
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
+                        <Grid Grid.Row="1">
+                            <DataGrid ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" AutomationProperties.Name="Tax groups">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Tax group" Binding="{Binding Item.Name}" Width="*" MinWidth="120" FontWeight="SemiBold" />
+                                    <DataGridTextColumn Header="Rate today" Binding="{Binding Item.RateText}" Width="90" />
+                                    <DataGridTextColumn Header="Price" Binding="{Binding Item.BasisText}" Width="1.3*" MinWidth="140" />
+                                    <DataGridTextColumn Header="Articles" Binding="{Binding Item.Articles}" Width="70" />
+                                    <DataGridTextColumn Header="Next change" Binding="{Binding Next}" Width="*" MinWidth="120" />
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90" />
+                                </DataGrid.Columns>
+                                <DataGrid.RowDetailsTemplate>
+                                    <DataTemplate DataType="{x:Type vm:TaxGroupRow}">
+                                        <TextBlock Text="{Binding History, StringFormat=Rates: {0}}" Style="{StaticResource SubtleText}" Margin="12,4,12,8" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </DataGrid.RowDetailsTemplate>
+                            </DataGrid>
+                            <controls:EmptyState Glyph="{x:Static controls:Icons.Checklist}" Heading="No tax groups yet"
+                                                 Message="Articles without a tax group carry no tax. Add a group with the rate your accountant gives, then put articles in it."
+                                                 Visibility="{Binding Groups.Count, Converter={StaticResource ZeroToVisibility}}" />
+                        </Grid>
+                    </Grid>
+
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <Button DockPanel.Dock="Right" Content="New group" Style="{StaticResource SubtleButton}" Command="{Binding NewGroupCommand}"
+                                                controls:Ui.Glyph="{x:Static controls:Icons.Add}" Visibility="{Binding HasSelectedGroup, Converter={StaticResource BoolToVisibility}}" />
+                                        <TextBlock Text="{Binding GroupFormHeading}" Style="{StaticResource SectionTitleText}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Name *">
+                                        <TextBox Text="{Binding GroupName, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" AutomationProperties.Name="Tax group name"
+                                                 controls:Ui.Placeholder="For example Footwear standard rate" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Rate (%) *" Visibility="{Binding IsNewGroup, Converter={StaticResource BoolToVisibility}}"
+                                                            controls:Ui.Hint="Later changes are made with a new rate from a day on, below.">
+                                        <TextBox Text="{Binding GroupRate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Tax rate in percent" IsEnabled="{Binding GroupExempt, Converter={StaticResource InverseBool}}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Shelf price">
+                                        <ComboBox ItemsSource="{Binding BasisChoices}" SelectedItem="{Binding Basis}" DisplayMemberPath="Text" AutomationProperties.Name="Shelf price"
+                                                  IsEnabled="{Binding GroupExempt, Converter={StaticResource InverseBool}}" />
+                                    </HeaderedContentControl>
+                                    <CheckBox Content="Exempt from tax" IsChecked="{Binding GroupExempt}" Margin="0,0,0,6" />
+                                    <CheckBox Content="In use" IsChecked="{Binding GroupActive}" Margin="0,0,0,10" Visibility="{Binding HasSelectedGroup, Converter={StaticResource BoolToVisibility}}"
+                                              ToolTip="A switched-off group charges no tax; its articles sell without tax until they are moved to another group." />
+                                    <Button Content="{Binding SaveGroupText}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                                            controls:Ui.Glyph="{x:Static controls:Icons.Save}" Command="{Binding SaveGroupCommand}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12" Visibility="{Binding HasSelectedGroup, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Text="Change the rate from a day on" Style="{StaticResource SectionTitleText}" Margin="0,0,0,4" />
+                                    <TextBlock Text="Sales of earlier days keep their rate; nothing already sold changes." Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <HeaderedContentControl Style="{StaticResource FormField}" Header="New rate (%)" Width="110" Margin="0,0,12,8">
+                                            <TextBox Text="{Binding NewRate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="New tax rate in percent" />
+                                        </HeaderedContentControl>
+                                        <HeaderedContentControl Style="{StaticResource FormField}" Header="From" Width="160" Margin="0,0,0,8">
+                                            <DatePicker SelectedDate="{Binding RateFrom}" AutomationProperties.Name="New rate starts on" />
+                                        </HeaderedContentControl>
+                                    </StackPanel>
+                                    <Button Content="Save new rate" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Command="{Binding AddRateCommand}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Padding="16">
+                                <StackPanel>
+                                    <TextBlock Text="Put a whole category in a group" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Product category">
+                                        <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding AssignCategory}" DisplayMemberPath="Name" AutomationProperties.Name="Product category" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource FormField}" Header="Tax group" controls:Ui.Hint="Leave empty for no tax group (no tax).">
+                                        <ComboBox ItemsSource="{Binding GroupChoices}" SelectedItem="{Binding AssignGroup}" DisplayMemberPath="Name" AutomationProperties.Name="Tax group for the category" />
+                                    </HeaderedContentControl>
+                                    <Button Content="Apply to the category" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Command="{Binding AssignCommand}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- Rules -->
+            <TabItem Header="Tax rules">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,12,0,0" MaxWidth="760" HorizontalAlignment="Left">
+                        <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="How tax is worked out" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Rounding" controls:Ui.Hint="Tax is always rounded to the paisa (2 decimals), half away from zero.">
+                                    <ComboBox ItemsSource="{Binding RoundingChoices}" SelectedItem="{Binding Rounding}" DisplayMemberPath="Text" AutomationProperties.Name="Tax rounding"
+                                              IsEnabled="{Binding CanManage}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Discounts">
+                                    <ComboBox ItemsSource="{Binding DiscountChoices}" SelectedItem="{Binding Discounts}" DisplayMemberPath="Text" AutomationProperties.Name="Discount tax treatment"
+                                              IsEnabled="{Binding CanManage}" />
+                                </HeaderedContentControl>
+                                <Button Content="Save tax rules" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                        Command="{Binding SaveRulesCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="What always applies" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                                <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" LineHeight="20">
+                                    • Sales tax is charged only when the business is registered for sales tax (Settings › Business details, with NTN and STRN).<LineBreak />
+                                    • Each article belongs to one tax group, or none (no tax). Exempt groups carry no tax.<LineBreak />
+                                    • A price that includes tax stays the price the customer pays; a price without tax gets the tax added at the till.<LineBreak />
+                                    • Every sale keeps its tax group, rate and price basis, so later changes never alter past bills.<LineBreak />
+                                    • A return gives back the tax of the original bill, in proportion to what is returned.<LineBreak />
+                                    • The tax report (Reports › Sales) shows the tax by group and rate, with returns and the net.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- FBR setup -->
+            <TabItem Header="FBR reporting">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MinWidth="420" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="400" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Status" Style="{StaticResource SectionTitleText}" Margin="0,0,0,6" />
+                                    <TextBlock Text="{Binding FbrStatusText}" TextWrapping="Wrap" Foreground="{DynamicResource App.Text}" />
+                                    <TextBlock Text="{Binding QueueText}" Style="{StaticResource SubtleText}" Margin="0,6,0,0" />
+                                    <TextBlock Text="{Binding LastTestText}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                               Visibility="{Binding LastTestText, Converter={StaticResource TextToVisibility}}" />
+                                    <WrapPanel Margin="0,12,0,0" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+                                        <Button Content="Test connection" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Command="{Binding TestConnectionCommand}" />
+                                        <Button Content="Turn on FBR reporting" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Command="{Binding GoLiveCommand}"
+                                                Visibility="{Binding CanGoLive, Converter={StaticResource BoolToVisibility}}" />
+                                        <Button Content="Turn off FBR reporting" Style="{StaticResource DangerButton}" Command="{Binding TurnOffCommand}"
+                                                Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Padding="16">
+                                <StackPanel>
+                                    <TextBlock Text="Before FBR reporting can be turned on" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                                    <ItemsControl ItemsSource="{Binding Checklist}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type tax:FbrCheck}">
+                                                <DockPanel Margin="0,0,0,10">
+                                                    <TextBlock x:Name="Mark" DockPanel.Dock="Left" Text="{x:Static controls:Icons.Close}" Style="{StaticResource IconText}"
+                                                               Foreground="{DynamicResource Status.ErrorText}" Margin="0,2,10,0" VerticalAlignment="Top" />
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Condition}" TextWrapping="Wrap" Foreground="{DynamicResource App.Text}" FontWeight="SemiBold" />
+                                                        <TextBlock x:Name="Hint" Text="{Binding Hint}" TextWrapping="Wrap" Style="{StaticResource SubtleText}" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Met}" Value="True">
+                                                        <Setter TargetName="Mark" Property="Text" Value="{x:Static controls:Icons.CheckMark}" />
+                                                        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource Status.SuccessText}" />
+                                                        <Setter TargetName="Hint" Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Text="Normal billing never depends on FBR: sales, receipts and reports work the same with reporting off. FBR invoice numbers and QR codes are printed only when FBR has returned them." />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="16" VerticalAlignment="Top" IsEnabled="{Binding CanManage}">
+                            <StackPanel>
+                                <TextBlock Text="Setup" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                                <CheckBox Content="The business must report every sale to FBR in real time" IsChecked="{Binding RequiredByLaw}" Margin="0,0,0,6"
+                                          ToolTip="Only as confirmed by the accountant. When ticked and reporting is off, the till warns that receipts are not FBR invoices." />
+                                <CheckBox Content="The tax registration for this is confirmed" IsChecked="{Binding RegistrationConfirmed}" Margin="0,0,0,6" />
+                                <CheckBox Content="The FBR rules for this business have been checked" IsChecked="{Binding RequirementsVerified}" Margin="0,0,0,10" />
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Official FBR API document (title and version)">
+                                    <TextBox Text="{Binding ApiDocument, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Official FBR API document" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="POS ID (from FBR)">
+                                    <TextBox Text="{Binding PosId, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="FBR POS ID" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="FBR address (https://…)">
+                                    <TextBox Text="{Binding Endpoint, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="FBR address" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource FormField}" Header="Credential (token or key)" controls:Ui.Hint="{Binding SecretHint}">
+                                    <PasswordBox controls:PasswordHelper.Attach="True" controls:PasswordHelper.Password="{Binding Secret, Mode=TwoWay}" AutomationProperties.Name="FBR credential" />
+                                </HeaderedContentControl>
+                                <Button Content="Save FBR setup" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" controls:Ui.Glyph="{x:Static controls:Icons.Save}"
+                                        Command="{Binding SaveFbrCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Queue and reconciliation -->
+            <TabItem Header="FBR queue and reconciliation">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="0,0,0,8">
+                        <ComboBox DockPanel.Dock="Left" Width="200" ItemsSource="{Binding QueueFilters}" SelectedItem="{Binding QueueFilter}" DisplayMemberPath="Text"
+                                  AutomationProperties.Name="Show documents" />
+                        <Button DockPanel.Dock="Right" Content="Send again" Style="{StaticResource SecondaryButton}" Command="{Binding SendAgainCommand}"
+                                ToolTip="Put a refused document back in the queue after the cause was fixed" />
+                        <TextBlock />
+                    </DockPanel>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" MinWidth="280" />
+                        </Grid.ColumnDefinitions>
+                        <Grid>
+                            <DataGrid ItemsSource="{Binding Queue}" SelectedItem="{Binding SelectedSubmission}" AutomationProperties.Name="FBR queue"
+                                      VirtualizingPanel.IsVirtualizing="True" EnableRowVirtualization="True">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Document" Binding="{Binding Item.DocumentNumber}" Width="*" MinWidth="110" FontWeight="SemiBold" />
+                                    <DataGridTextColumn Header="Kind" Binding="{Binding Item.KindText}" Width="70" />
+                                    <DataGridTextColumn Header="Queued" Binding="{Binding Queued}" Width="150" />
+                                    <DataGridTextColumn Header="Amount" Binding="{Binding Amount}" Width="100" />
+                                    <DataGridTextColumn Header="Tax" Binding="{Binding Tax}" Width="90" />
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Item.StatusText}" Width="*" MinWidth="130" />
+                                    <DataGridTextColumn Header="Next try" Binding="{Binding NextTry}" Width="110" />
+                                    <DataGridTextColumn Header="FBR invoice number" Binding="{Binding Item.FbrInvoiceNumber}" Width="*" MinWidth="130" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <controls:EmptyState Glyph="{x:Static controls:Icons.Checklist}" Heading="Nothing in the FBR queue"
+                                                 Message="Documents are queued only while FBR reporting is live."
+                                                 Visibility="{Binding Queue.Count, Converter={StaticResource ZeroToVisibility}}" />
+                        </Grid>
+                        <DockPanel Grid.Column="2">
+                            <TextBlock DockPanel.Dock="Top" Text="Error history of the chosen document" Style="{StaticResource SectionTitleText}" Margin="0,0,0,6" />
+                            <DataGrid ItemsSource="{Binding Attempts}" AutomationProperties.Name="Error history">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="#" Binding="{Binding Item.Number}" Width="34" />
+                                    <DataGridTextColumn Header="When" Binding="{Binding When}" Width="150" />
+                                    <DataGridTextColumn Header="Result" Binding="{Binding Item.OutcomeText}" Width="100" />
+                                    <DataGridTextColumn Header="Message" Binding="{Binding Item.Message}" Width="*" MinWidth="160" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Grid>
+
+                    <DockPanel Grid.Row="2" Margin="0,16,0,8">
+                        <TextBlock DockPanel.Dock="Left" Text="Reconciliation" Style="{StaticResource SectionTitleText}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <DatePicker DockPanel.Dock="Left" SelectedDate="{Binding ReportFrom}" Width="150" AutomationProperties.Name="Reconcile from" />
+                        <TextBlock DockPanel.Dock="Left" Text="to" Style="{StaticResource SubtleText}" VerticalAlignment="Center" Margin="8,0" />
+                        <DatePicker DockPanel.Dock="Left" SelectedDate="{Binding ReportTo}" Width="150" AutomationProperties.Name="Reconcile to" />
+                        <Button DockPanel.Dock="Left" Content="Show" Style="{StaticResource SecondaryButton}" Margin="8,0,16,0" Command="{Binding ReconcileCommand}" />
+                        <TextBlock Text="{Binding ReconciliationSummary}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DataGrid Grid.Row="3" ItemsSource="{Binding Reconciliation}" AutomationProperties.Name="FBR reconciliation"
+                              VirtualizingPanel.IsVirtualizing="True" EnableRowVirtualization="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Document" Binding="{Binding Item.DocumentNumber}" Width="*" MinWidth="110" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="70" />
+                            <DataGridTextColumn Header="Posted" Binding="{Binding Posted}" Width="150" />
+                            <DataGridTextColumn Header="Amount" Binding="{Binding Amount}" Width="100" />
+                            <DataGridTextColumn Header="Tax" Binding="{Binding Tax}" Width="90" />
+                            <DataGridTextColumn Header="FBR" Binding="{Binding Item.StatusText}" Width="1.4*" MinWidth="180" />
+                            <DataGridTextColumn Header="FBR invoice number" Binding="{Binding Item.FbrInvoiceNumber}" Width="*" MinWidth="120" />
+                            <DataGridTextColumn Header="Check" Binding="{Binding Difference}" Width="110" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

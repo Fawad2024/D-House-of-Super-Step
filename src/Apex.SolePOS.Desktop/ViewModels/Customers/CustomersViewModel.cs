@@ -36,13 +36,13 @@ public sealed record CustomerReturnRow(CustomerReturn Item, string When)
 
 public sealed record FavouriteRow(FavouriteArticle Item)
 {
-    public string LastText => Item.LastBought.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+    public string LastText => Item.LastBought.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
 }
 
 public sealed record PointsRow(PointsHistoryRow Item, string When)
 {
     public string PointsText => Item.Points.ToString("+#,##0;-#,##0;0", CultureInfo.InvariantCulture);
-    public string ExpiresText => Item.ExpiresOn?.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) ?? string.Empty;
+    public string ExpiresText => Item.ExpiresOn?.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture) ?? string.Empty;
     public string Details => string.Join(" · ", new[] { Item.Document, Item.Notes, Item.By }.Where(t => !string.IsNullOrWhiteSpace(t)));
 }
 
@@ -246,7 +246,7 @@ public sealed partial class CustomersViewModel : PageViewModel
     public string ReminderText => Profile switch
     {
         { Details.AllowsMessages: false } => "The customer has not agreed to receive messages.",
-        { LastReminderAtUtc: { } at } => $"Last reminder opened {_timeZone.Format(at, "dd MMM yyyy")}.",
+        { LastReminderAtUtc: { } at } => $"Last reminder opened {_timeZone.Format(at, "dd-MMM-yyyy")}.",
         _ => "Opens WhatsApp with a polite message. You press Send there.",
     };
 
@@ -268,10 +268,10 @@ public sealed partial class CustomersViewModel : PageViewModel
         var points = await _loyalty.GetHistoryAsync(id);
         var statement = await StatementAsync(id);
         Profile = profile;
-        Fill(Purchases, profile.Purchases.Select(p => new CustomerPurchaseRow(p, _timeZone.Format(p.AtUtc, "dd MMM yyyy"))));
-        Fill(Returns, profile.Returns.Select(r => new CustomerReturnRow(r, _timeZone.Format(r.AtUtc, "dd MMM yyyy"))));
+        Fill(Purchases, profile.Purchases.Select(p => new CustomerPurchaseRow(p, _timeZone.Format(p.AtUtc, "dd-MMM-yyyy"))));
+        Fill(Returns, profile.Returns.Select(r => new CustomerReturnRow(r, _timeZone.Format(r.AtUtc, "dd-MMM-yyyy"))));
         Fill(Favourites, profile.Favourites.Select(f => new FavouriteRow(f)));
-        Fill(Points, points.Select(p => new PointsRow(p, _timeZone.Format(p.AtUtc, "dd MMM yyyy"))));
+        Fill(Points, points.Select(p => new PointsRow(p, _timeZone.Format(p.AtUtc, "dd-MMM-yyyy"))));
         ShowStatement(statement);
     }
 

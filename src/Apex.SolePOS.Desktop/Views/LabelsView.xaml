@@ -138,7 +138,7 @@
                                     <TextBlock Text="Label" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
                                     <Border Background="White" BorderBrush="{DynamicResource App.Border}" BorderThickness="1" Padding="10" HorizontalAlignment="Center"
                                             Visibility="{Binding PreviewImage, Converter={StaticResource NullToCollapsed}}">
-                                        <Image Source="{Binding PreviewImage}" Width="320" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                        <Image FlowDirection="LeftToRight" Source="{Binding PreviewImage}" Width="320" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"
                                                AutomationProperties.Name="Label preview" />
                                     </Border>
                                     <TextBlock Text="Add an item to see its label here." Style="{StaticResource SubtleText}" TextWrapping="Wrap"

@@ -330,7 +330,7 @@
                                             <DataTemplate>
                                                 <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,2">
                                                     <Run Text="{Binding Number, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" · " />
-                                                    <Run Text="{Binding Date, Mode=OneWay, StringFormat={}{0:dd MMM yyyy}}" /><Run Text=" · " />
+                                                    <Run Text="{Binding Date, Mode=OneWay, StringFormat={}{0:dd-MMM-yyyy}}" /><Run Text=" · " />
                                                     <Run Text="{Binding Pieces, Mode=OneWay}" /><Run Text=" pieces into " /><Run Text="{Binding Warehouse, Mode=OneWay}" /><Run Text=" · bill: " />
                                                     <Run Text="{Binding BillNumber, Mode=OneWay, TargetNullValue='not entered yet'}" />
                                                 </TextBlock>

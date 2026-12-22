@@ -132,7 +132,7 @@ public sealed class DashboardAnalysisService(IAppDbContextFactory dbFactory, Tim
         public static List<(DateOnly Start, DateOnly End, string Label)> Days(DateOnly from, DateOnly to)
         {
             var count = Math.Clamp(to.DayNumber - from.DayNumber + 1, MinimumDays, MaximumDays);
-            return [.. Enumerable.Range(0, count).Select(i => to.AddDays(i - count + 1)).Select(d => (d, d, d.ToString("d MMM", Invariant)))];
+            return [.. Enumerable.Range(0, count).Select(i => to.AddDays(i - count + 1)).Select(d => (d, d, d.ToString("dd-MMM", Invariant)))];
         }
 
         /// <summary>Weeks from Monday; the last one ends with the period.</summary>
@@ -140,7 +140,7 @@ public sealed class DashboardAnalysisService(IAppDbContextFactory dbFactory, Tim
         {
             var last = Monday(to);
             var count = Math.Max((last.DayNumber - Monday(from).DayNumber) / 7 + 1, MinimumWeeks);
-            return [.. Enumerable.Range(0, count).Select(i => last.AddDays(7 * (i - count + 1))).Select(d => (d, Earlier(d.AddDays(6), to), d.ToString("d MMM", Invariant)))];
+            return [.. Enumerable.Range(0, count).Select(i => last.AddDays(7 * (i - count + 1))).Select(d => (d, Earlier(d.AddDays(6), to), d.ToString("dd-MMM", Invariant)))];
         }
 
         public static List<(DateOnly Start, DateOnly End, string Label)> Months(DateOnly from, DateOnly to)

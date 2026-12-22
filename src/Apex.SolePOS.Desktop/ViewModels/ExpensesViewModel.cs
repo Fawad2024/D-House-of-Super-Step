@@ -26,14 +26,14 @@ public enum ExpensePeriod
 /// <summary>One line of the expense list.</summary>
 public sealed record ExpenseRow(ExpenseItem Item)
 {
-    public string DateText => Item.Date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+    public string DateText => Item.Date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
     public string NumberText => Item.Number ?? "—";
     public string AmountText => (Item.State == ExpenseState.Reversal ? "− " : string.Empty) + TillMath.Rs(Item.Amount);
 
     public string StateText => Item.State switch
     {
         ExpenseState.Paid => Item.PaidBy,
-        ExpenseState.Unpaid when Item.DueDate is { } due => $"Not paid · pay by {due.ToString("dd MMM", CultureInfo.InvariantCulture)}",
+        ExpenseState.Unpaid when Item.DueDate is { } due => $"Not paid · pay by {due.ToString("dd-MMM", CultureInfo.InvariantCulture)}",
         _ => ExpenseText.Of(Item.State),
     };
 
@@ -44,7 +44,7 @@ public sealed record ExpenseRow(ExpenseItem Item)
 public sealed record DueExpenseRow(RecurringExpenseItem Item)
 {
     public string Text => $"{Item.Description} · {TillMath.Rs(Item.Amount)}";
-    public string WhenText => (Item.IsDue ? "Due " : "Due soon, ") + Item.NextDueDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
+    public string WhenText => (Item.IsDue ? "Due " : "Due soon, ") + Item.NextDueDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
 }
 
 public sealed record ExpenseHistoryRow(string When, string Text, string By);
