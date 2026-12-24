@@ -3834,8 +3834,9 @@ Entity `License`
 | Column | PostgreSQL | SQLite | Null | Notes |
 |---|---|---|---|---|
 | Id | uuid | TEXT |  | PK |
-| Edition | character varying(30) | TEXT |  |  |
+| Document | character varying(16000) | TEXT |  |  |
 | ExpiresOn | date | TEXT | yes |  |
+| GraceDays | integer | INTEGER |  |  |
 | IsActive | boolean | INTEGER |  |  |
 | IssuedOn | date | TEXT |  |  |
 | LastVerifiedAtUtc | timestamp with time zone | TEXT | yes |  |
@@ -3844,6 +3845,8 @@ Entity `License`
 | MaxBranches | integer | INTEGER |  |  |
 | MaxTerminals | integer | INTEGER |  |  |
 | OrganizationId | uuid | TEXT |  | FK → Organizations (Restrict) |
+| Scope | character varying(30) | TEXT |  |  |
+| Type | character varying(30) | TEXT |  |  |
 | CreatedAtUtc | timestamp with time zone | TEXT |  |  |
 | CreatedByUserId | uuid | TEXT | yes |  |
 | UpdatedAtUtc | timestamp with time zone | TEXT | yes |  |
@@ -3852,13 +3855,16 @@ Entity `License`
 
 Indexes:
 
+- `IX_Licenses_IsActive` (IsActive)
 - `IX_Licenses_LicenseKey` (LicenseKey) **unique**
 - `IX_Licenses_OrganizationId` (OrganizationId)
 
 Checks:
 
-- `CK_Licenses_Edition`: `"Edition" IN ('SingleBranch', 'MultiBranch')`
+- `CK_Licenses_GraceDays`: `"GraceDays" BETWEEN 0 AND 90`
 - `CK_Licenses_Limits`: `"MaxBranches" >= 1 AND "MaxTerminals" >= 1`
+- `CK_Licenses_Scope`: `"Scope" IN ('SinglePc', 'MultipleTerminals', 'MultiBranch')`
+- `CK_Licenses_Type`: `"Type" IN ('Trial', 'Annual', 'Perpetual')`
 
 ### Notifications
 

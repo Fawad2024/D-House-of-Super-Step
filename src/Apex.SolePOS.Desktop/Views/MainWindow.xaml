@@ -91,7 +91,7 @@
                     <!-- Official logo on its own cream background, scaled only. -->
                     <Border Width="84" Height="84" CornerRadius="42" Background="{DynamicResource Brand.LogoBackground}" HorizontalAlignment="Center">
                         <Image FlowDirection="LeftToRight" Source="{DynamicResource BusinessLogoImage}" Width="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                               AutomationProperties.Name="D House of Super Steps logo" />
+                               AutomationProperties.Name="{DynamicResource BrandLogoDescription}" />
                     </Border>
                     <TextBlock Text="{Binding BusinessName}" Style="{StaticResource BusinessNameText}" FontSize="15" Foreground="{DynamicResource Sidebar.Text}"
                                TextAlignment="Center" Margin="0,10,0,2" />
@@ -213,6 +213,15 @@
                 <!-- Pages are in English, so they keep the left-to-right layout inside the right-to-left Urdu shell
                      (English sentences in a right-to-left flow would show their full stops and brackets on the wrong side). -->
                 <DockPanel Grid.Row="1" FlowDirection="LeftToRight">
+                    <Border DockPanel.Dock="Top" Style="{StaticResource WarningBanner}" Margin="28,12,28,0"
+                            Visibility="{Binding LicenseBanner, Converter={StaticResource TextToVisibility}}" AutomationProperties.Name="Licence notice">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Key}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Top" />
+                            <Button DockPanel.Dock="Right" Content="Licence details" Style="{StaticResource LinkButton}" Margin="12,0,0,0" VerticalAlignment="Top"
+                                    Command="{Binding OpenHelpCommand}" />
+                            <TextBlock Text="{Binding LicenseBanner}" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
                     <controls:MessageBanners DockPanel.Dock="Top" Margin="28,12,28,0" />
                     <ContentControl x:Name="PageHost" Content="{Binding CurrentPage}" Focusable="False" />
                 </DockPanel>

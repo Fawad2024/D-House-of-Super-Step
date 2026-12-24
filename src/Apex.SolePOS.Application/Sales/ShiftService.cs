@@ -47,7 +47,8 @@ public sealed class ShiftService(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     IUserContext userContext,
-    ILogger<ShiftService> logger) : IShiftService
+    ILogger<ShiftService> logger,
+    Licensing.LicenseGate licenseGate) : IShiftService
 {
     /// <summary>An amount above this is taken for a typing mistake.</summary>
     public const decimal MaxAmount = SaleService.MaxAmount;
@@ -118,6 +119,11 @@ public sealed class ShiftService(
         }
 
         var terminal = await db.Terminals.SingleOrDefaultAsync(t => t.NormalizedMachineName == machine, cancellationToken);
+        if (terminal is not { IsActive: true })
+        {
+            await licenseGate.CheckComputerLimitAsync(db, terminal?.Id, cancellationToken);
+        }
+
         if (terminal is null)
         {
             terminal = new Terminal(branch.Id, BranchContext.MachineName, BranchContext.MachineName, counter.Id);

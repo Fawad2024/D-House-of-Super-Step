@@ -22,6 +22,18 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-22 (Prompt 26, licensing and branding)
+
+| Step | Result |
+|---|---|
+| `dotnet build ApexSolePOS.sln` | **Succeeded — 0 warnings, 0 errors** |
+| All tests | **921 passed**, 0 failed, **2 skipped** (`PostgreSql_server_enforces_the_same_rules` and `A_shop_moves_to_a_real_postgresql_server`: no `APEX_TEST_POSTGRES` server configured) — 923 in all. The first full run found one stale test (it expected the logo resource under the shop's file name; it now checks the brand pack link) |
+| New tests | `UnitTests/Application/LicensingTests` (19): signed licence reads back; changed payload, changed signature, unknown key, another key and the production key all refused; garbage refused without an exception; the generator refuses inconsistent licences; active → ends soon → grace → expired by date; perpetual never ends; another installation and a bad file are not valid; 14-day evaluation; not-required build; activation request contents; only public keys in the program and no private key anywhere in the repository; `.gitignore`; every brand pack complete and no customer named in `src`. `IntegrationTests/LicensingTests` (7): D House build never needs a licence (ten years later still writable); evaluation then install with audit; tampered and foreign files refused and audited; after expiry and grace nothing new saves while sign-in, look-ups, backup and export work, then a renewal makes it writable again; evaluation end; cashier refused; single-PC limit |
+| `dotnet list package --vulnerable --include-transitive` | No known vulnerable packages in any project (including the generator) |
+| Generator dry run (throwaway key in a temporary folder) | `new-key` refused inside the repository; `request`, `issue` (annual, 3 counters), `inspect` with the matching public key: valid; `inspect` against the built-in key: refused |
+| Off-screen screenshots (light and dark) | Help and Support for the D House build (*Authorised perpetual licence*); a licensed build: evaluation (with activation request), installed licence (details and history), grace-period banner |
+| Not run | The installer (Inno Setup is not installed on the development PC) |
+
 ## Results — 2026-12-22 (Prompt 25, optional multi-counter deployment)
 
 | Step | Result |

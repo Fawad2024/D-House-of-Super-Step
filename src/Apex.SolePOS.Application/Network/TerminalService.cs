@@ -45,7 +45,8 @@ public interface ITerminalService
 /// that key, so one till cannot act as another counter. Registering again issues a new key and the old one stops
 /// working.
 /// </summary>
-public sealed class TerminalService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext) : ITerminalService
+public sealed class TerminalService(IAppDbContextFactory dbFactory, TimeProvider timeProvider, IUserContext userContext, Licensing.LicenseGate licenseGate)
+    : ITerminalService
 {
     public const int KeyBytes = 32;
 
@@ -157,6 +158,11 @@ public sealed class TerminalService(IAppDbContextFactory dbFactory, TimeProvider
         }
 
         var terminal = await db.Terminals.SingleOrDefaultAsync(t => t.NormalizedMachineName == machine, cancellationToken);
+        if (terminal is not { IsActive: true })
+        {
+            await licenseGate.CheckComputerLimitAsync(db, terminal?.Id, cancellationToken);
+        }
+
         var before = terminal is null ? null : AuditValues.Of(("Counter", terminal.CounterId?.ToString()), ("Active", terminal.IsActive));
         if (terminal is null)
         {
@@ -222,6 +228,11 @@ public sealed class TerminalService(IAppDbContextFactory dbFactory, TimeProvider
         if (terminal.IsActive == active)
         {
             return;
+        }
+
+        if (active)
+        {
+            await licenseGate.CheckComputerLimitAsync(db, terminal.Id, cancellationToken);
         }
 
         terminal.SetActive(active);

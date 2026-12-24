@@ -1,27 +1,32 @@
-using Microsoft.Extensions.Configuration;
+using Apex.SolePOS.Application.Common;
 
 namespace Apex.SolePOS.Desktop.Services;
 
 /// <summary>
-/// Customer branding from appsettings.json. The business name and address entered during first-run setup
-/// (stored in the database) take precedence; these values are the defaults offered at setup.
+/// The customer branding of this build, from its brand pack (<see cref="BrandInfo"/>). The business name and address
+/// entered during first-run setup (stored in the database) take precedence; these values are the defaults offered at
+/// setup and shown before it.
 /// </summary>
 public sealed class BrandingOptions
 {
-    public const string LogoResourceUri = "pack://application:,,,/Assets/d-house-of-super-steps-logo.jpg";
+    public const string LogoResourceUri = "pack://application:,,,/Assets/brand-logo.jpg";
 
-    public string ApplicationName { get; init; } = "Apex SolePOS";
+    public string ApplicationName { get; init; } = ProductInfo.EngineName;
     public string DefaultBusinessName { get; init; } = string.Empty;
     public string DefaultBusinessAddress { get; init; } = string.Empty;
 
-    public static BrandingOptions From(IConfiguration configuration)
+    /// <summary>What screen readers say for the logo, from the brand pack.</summary>
+    public string LogoDescription { get; init; } = "Shop logo";
+
+    public static BrandingOptions From(BrandInfo brand)
     {
-        var section = configuration.GetSection("Branding");
+        ArgumentNullException.ThrowIfNull(brand);
         return new BrandingOptions
         {
-            ApplicationName = string.IsNullOrWhiteSpace(section["ApplicationName"]) ? "Apex SolePOS" : section["ApplicationName"]!,
-            DefaultBusinessName = section["DefaultBusinessName"] ?? string.Empty,
-            DefaultBusinessAddress = section["DefaultBusinessAddress"] ?? string.Empty,
+            ApplicationName = brand.ApplicationName,
+            DefaultBusinessName = brand.BusinessName,
+            DefaultBusinessAddress = brand.BusinessAddress,
+            LogoDescription = brand.LogoDescription,
         };
     }
 }

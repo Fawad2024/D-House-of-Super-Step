@@ -13,8 +13,8 @@ public enum AppLanguage
 }
 
 /// <summary>
-/// The regional settings. Currency, country, time zone and date format are fixed for Pakistan (D House of Super Steps,
-/// BA Mall, Airport Road, Quetta); the language can be English or Urdu.
+/// The regional settings. Currency, country, time zone and date format are fixed for Pakistan (the
+/// engine is built for Pakistani retailers); the language can be English or Urdu.
 /// </summary>
 public sealed record RegionalSettings(AppLanguage Language)
 {

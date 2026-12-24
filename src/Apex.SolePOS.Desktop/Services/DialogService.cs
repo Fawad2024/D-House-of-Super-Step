@@ -48,6 +48,21 @@ public sealed class DialogService(ThemeService themes)
         return picked == true ? dialog.FileName : null;
     }
 
+    /// <summary>Lets the user choose a licence file from Apex Integrated Services (.apexlic). Null when cancelled.</summary>
+    public string? PickLicenseFile()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Choose the licence file",
+            Filter = "Licence files (*.apexlic)|*.apexlic",
+            Multiselect = false,
+            CheckFileExists = true,
+        };
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FileName : null;
+    }
+
     /// <summary>Lets the user choose a backup file (.apexbak, or a .db copy from an earlier version). Null when cancelled.</summary>
     public string? PickBackupFile(string title, string? initialFolder)
     {

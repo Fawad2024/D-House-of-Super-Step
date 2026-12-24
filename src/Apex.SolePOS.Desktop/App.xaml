@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
         <ResourceDictionary>
@@ -23,8 +24,10 @@
               The official logo, decoded once at a modest size (keeps memory low). Only the width is set, so WPF keeps
               the original aspect ratio; every Image showing it uses Stretch="Uniform". Never crop, stretch or recolour it.
             -->
-            <BitmapImage x:Key="LogoImage" UriSource="pack://application:,,,/Assets/d-house-of-super-steps-logo.jpg"
+            <BitmapImage x:Key="LogoImage" UriSource="pack://application:,,,/Assets/brand-logo.jpg"
                          DecodePixelWidth="480" CacheOption="OnLoad" />
+            <!-- What screen readers say for the logo; App sets the brand's wording at start-up. -->
+            <sys:String x:Key="BrandLogoDescription">Shop logo</sys:String>
             <!-- "BusinessLogoImage" (the shop's logo on the sign-in screen, menu and dashboard) is added at start-up by
                  LogoResources: the official logo unless the owner chose their own. Bind to it with DynamicResource. -->
         </ResourceDictionary>

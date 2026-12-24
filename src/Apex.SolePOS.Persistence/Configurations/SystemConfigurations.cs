@@ -32,7 +32,10 @@ internal sealed class LicenseConfiguration : IEntityTypeConfiguration<License>
         builder.Property(l => l.LicensedTo).HasMaxLength(License.LicenseeMaxLength).IsRequired();
         builder.HasIndex(l => l.LicenseKey).IsUnique();
         builder.HasOne<Organization>().WithMany().HasForeignKey(l => l.OrganizationId);
+        builder.Property(l => l.Document).HasMaxLength(License.DocumentMaxLength).IsRequired();
+        builder.HasIndex(l => l.IsActive);
         builder.Check("CK_Licenses_Limits", "\"MaxBranches\" >= 1 AND \"MaxTerminals\" >= 1");
+        builder.Check("CK_Licenses_GraceDays", "\"GraceDays\" BETWEEN 0 AND 90");
     }
 }
 

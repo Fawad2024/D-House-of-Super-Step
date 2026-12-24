@@ -26,6 +26,12 @@ public sealed class AppResourcesTests
         var app = XDocument.Load(RepositoryFiles.Path("src", "Apex.SolePOS.Desktop", "App.xaml"));
         var logo = Assert.Single(app.Descendants(), e => (string?)e.Attribute(X + "Key") == "LogoImage");
         Assert.Equal("BitmapImage", logo.Name.LocalName);
-        Assert.EndsWith("d-house-of-super-steps-logo.jpg", (string)logo.Attribute("UriSource")!, StringComparison.Ordinal);
+        Assert.EndsWith("/Assets/brand-logo.jpg", (string)logo.Attribute("UriSource")!, StringComparison.Ordinal);
+
+        // That resource is the brand pack's logo, linked unchanged into the program.
+        var project = XDocument.Load(RepositoryFiles.Path("src", "Apex.SolePOS.Desktop", "Apex.SolePOS.Desktop.csproj"));
+        Assert.Contains(project.Descendants("Resource"), r => (string?)r.Attribute("Include") == "$(BrandLogo)" && (string?)r.Attribute("Link") == @"Assets\brand-logo.jpg");
+        var props = XDocument.Load(RepositoryFiles.Path("Brands", "d-house-of-super-steps", "Brand.props"));
+        Assert.EndsWith(@"Assets\Branding\d-house-of-super-steps-logo.jpg", props.Descendants("BrandLogo").Single().Value, StringComparison.Ordinal);
     }
 }

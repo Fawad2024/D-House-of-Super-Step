@@ -41,7 +41,10 @@ powershell -ExecutionPolicy Bypass -File build\publish.ps1
 
 1. `dotnet publish` → `artifacts\publish\desktop` (Release, win-x64, self-contained, ReadyToRun).
 2. If Inno Setup 6 is installed, compiles `installer\ApexSolePOS.iss` →
-   `artifacts\installer\DHouseSuperSteps-POS-Setup-1.0.0.exe`.
+   `artifacts\installer\DHouseSuperSteps-POS-Setup-1.0.0.exe` (the file name, application name, AppId, icon and
+   wizard images come from the brand pack).
+
+`-Brand <id>` builds for another retailer's brand pack (default `d-house-of-super-steps`, see *Brand packs*).
 
 Use `-SkipInstaller` to publish only. Code-sign the executable and installer before distribution
 (`signtool sign /fd SHA256 /tr <timestamp-url> /td SHA256 …`) to avoid SmartScreen warnings.
@@ -67,11 +70,6 @@ Use `-SkipInstaller` to publish only. Code-sign the executable and installer bef
 
 ```json
 {
-  "Branding": {
-    "ApplicationName": "D House of Super Steps POS",
-    "DefaultBusinessName": "D House of Super Steps",
-    "DefaultBusinessAddress": "BA Mall, Airport Road, Quetta"
-  },
   "Storage": { "DataRoot": "" },
   "Regional": { "TimeZone": "Asia/Karachi" },
   "Logging": { "MinimumLevel": "Information" }
@@ -79,9 +77,67 @@ Use `-SkipInstaller` to publish only. Code-sign the executable and installer bef
 ```
 
 - `Storage:DataRoot` empty = `%ProgramData%\ApexSolePOS`. Environment variables are expanded (e.g. `%PUBLIC%\POSData`).
-- Branding values are defaults for first-run setup; afterwards the business name/address are edited in the app.
+- The application name and the first-run business name and address come from the brand pack (below); afterwards the
+  business name and address are edited in the app.
 - Official logo: `Assets/Branding/d-house-of-super-steps-logo.jpg`, embedded in the executable (and in
-  `Apex.SolePOS.Reporting` for printed output).
+  `Apex.SolePOS.Reporting` for printed output) through the brand pack.
+
+## Brand packs (one engine, many retailers)
+
+The Apex SolePOS engine contains no customer names. Each retailer is a folder under `Brands/`:
+
+| File | Content |
+|---|---|
+| `Brands/<id>/Brand.props` | Build files: `BrandLogo`, `BrandIcon`, `BrandSplash` (paths), `BrandManifest` |
+| `Brands/<id>/brand.json` | Application name, business name and address, logo description, installer AppId / file name / images, licensing |
+
+The pack is chosen at build time: `dotnet build -p:ApexBrand=<id>` or `build\publish.ps1 -Brand <id>` (default
+`d-house-of-super-steps`, set in `Directory.Build.props`). `brand.json` is embedded in the program and read by
+`BrandInfo.Current`. For a new retailer: copy the folder, give it a new id, a **new installer AppId GUID**, its own logo,
+icon and splash, and set `licensing.required` (normally `true`). A test checks that every pack is complete and that no
+source file in `src` names a customer.
+
+```json
+"licensing": { "required": false, "reason": "Authorised perpetual deployment for …" }
+```
+
+`required: false` (with a reason, shown in Help and Support) is an authorised perpetual deployment: the program never
+asks for a licence. D House of Super Steps uses this. It is a build-time value, not a setting staff can change.
+
+## Licences (brand packs with licensing on)
+
+A new installation runs a 14-day evaluation from the day the shop was set up. The owner then opens **Help and
+Support → Licence**, clicks *Copy activation request* and sends it (WhatsApp or e-mail) to Apex Integrated Services,
+who return a `.apexlic` file to install with *Install licence file…*. Renewals and upgrades are new licence files
+installed the same way. When a licence and its grace period end, the records become read-only (viewing, printing,
+exporting and backups still work); installing a renewal makes them writable again at once. Nothing is ever deleted.
+
+Moving to a new PC: restore a backup there (the installation ID is in the database, so the licence moves with it). A
+fresh installation without the old data has a new installation ID and needs a replacement licence (`--replaces`).
+
+### Issuing licences (Apex Integrated Services only)
+
+The generator `tools/Apex.SolePOS.LicenseGenerator` is never shipped. Run it from a developer PC:
+
+```powershell
+dotnet run --project tools/Apex.SolePOS.LicenseGenerator -- request APEXREQ1-...
+dotnet run --project tools/Apex.SolePOS.LicenseGenerator -- issue --key E:\ApexKeys\apex-2026-1.private.pem --request APEXREQ1-... --type Annual --scope SinglePc --months 12 --grace 30 --out shop-2027.apexlic
+dotnet run --project tools/Apex.SolePOS.LicenseGenerator -- inspect shop-2027.apexlic
+```
+
+- Types: `Trial` (at most 90 days), `Annual`, `Perpetual`. Scopes: `SinglePc` (1 computer, 1 branch),
+  `MultipleTerminals` (`--terminals N`, 1 branch), `MultiBranch` (`--terminals N --branches N`).
+- Features: `network` (shop server counters, default for multi-counter licences), `multi-branch`, `fbr`.
+- `--replaces <licence ID>` for a renewal or a replacement PC; `--activates yyyy-MM-dd` for a licence that starts later.
+- Every issued licence is added to `issued-licences.csv` beside the key.
+- `new-key --key-id <id> --out <folder>` makes a new key pair (refused inside a Git repository). Put the public key in
+  `src/Apex.SolePOS.Application/Licensing/LicensePublicKeys.cs` under its key ID; keep old public keys while their
+  licences are in use.
+
+**Key custody.** The current key `apex-2026-1` was created in `E:\Projects\ApexSolePOS-signing-keys`, outside the
+repository. Move the folder (private key and register) to offline storage (USB drive or a password-protected archive),
+keep a second copy in a safe place, and never copy it to a shop PC. Without it no new licence can be issued; with it
+anyone can.
 
 ## Brand assets
 

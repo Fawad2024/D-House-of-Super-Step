@@ -13,7 +13,7 @@
                 <DockPanel>
                     <Border DockPanel.Dock="Left" Style="{StaticResource LogoPlate}" Width="76" Height="76" Padding="4">
                         <Image FlowDirection="LeftToRight" Source="{DynamicResource BusinessLogoImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                               AutomationProperties.Name="D House of Super Steps logo" />
+                               AutomationProperties.Name="{DynamicResource BrandLogoDescription}" />
                     </Border>
                     <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="New Sale" MinHeight="60" MinWidth="200" FontSize="19" VerticalAlignment="Center" Margin="16,0,0,0"
                             controls:Ui.Glyph="{x:Static controls:Icons.Cart}" Command="{Binding NewSaleCommand}" />

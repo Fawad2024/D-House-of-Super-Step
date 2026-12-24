@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Developer-only licence generator of Apex Integrated Services. It is never published with the POS program or
+    the shop server (build\publish.ps1 does not touch it), and the private signing key it uses is never stored in
+    this repository.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Apex.SolePOS.LicenseGenerator</RootNamespace>
+    <AssemblyName>apex-license</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Apex.SolePOS.Application\Apex.SolePOS.Application.csproj" />
+  </ItemGroup>
+</Project>

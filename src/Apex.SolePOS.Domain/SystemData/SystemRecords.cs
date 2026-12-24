@@ -66,50 +66,92 @@ public sealed class BackupHistory : Entity, IAppendOnly
     private static string Truncate(string value, int max) => value.Length > max ? value[..max] : value;
 }
 
-public enum LicenseEdition
+/// <summary>How long a licence runs.</summary>
+public enum LicenseType
 {
-    SingleBranch = 0,
-    MultiBranch = 1,
+    /// <summary>A time-limited evaluation (at most 90 days).</summary>
+    Trial = 0,
+
+    /// <summary>Runs for a year (or the period on the licence) and is renewed with a new licence file.</summary>
+    Annual = 1,
+
+    /// <summary>Never expires.</summary>
+    Perpetual = 2,
 }
 
-/// <summary>The licence of this installation, issued by Apex Integrated Services. Verification arrives in a later phase.</summary>
+/// <summary>Where a licence may be used.</summary>
+public enum LicenseScope
+{
+    /// <summary>One computer, standalone.</summary>
+    SinglePc = 0,
+
+    /// <summary>Several billing counters of one shop on a shop server.</summary>
+    MultipleTerminals = 1,
+
+    /// <summary>Several branches (prepared for later; branches are not added yet).</summary>
+    MultiBranch = 2,
+}
+
+/// <summary>
+/// A licence installed on this installation (history: the newest active one applies). <see cref="Document"/> is the
+/// signed licence file exactly as issued by Apex Integrated Services; it is verified with the public key every time
+/// it is read, so the other columns are a readable copy only and changing them in the database achieves nothing.
+/// </summary>
 public sealed class License : AuditableEntity
 {
     public const int KeyMaxLength = 200;
     public const int LicenseeMaxLength = 150;
+    public const int DocumentMaxLength = 16_000;
 
     private License()
     {
         LicenseKey = string.Empty;
         LicensedTo = string.Empty;
+        Document = string.Empty;
     }
 
-    public License(Guid organizationId, string licenseKey, string licensedTo, LicenseEdition edition, int maxBranches, int maxTerminals, DateOnly issuedOn, DateOnly? expiresOn)
+    public License(Guid organizationId, string licenseKey, string licensedTo, LicenseType type, LicenseScope scope, int maxBranches, int maxTerminals,
+        DateOnly issuedOn, DateOnly? expiresOn, int graceDays, string document)
         : this()
     {
         OrganizationId = Check.Id(organizationId, "organization");
-        LicenseKey = Check.Required(licenseKey, KeyMaxLength, "Licence key");
+        LicenseKey = Check.Required(licenseKey, KeyMaxLength, "Licence ID");
         LicensedTo = Check.Required(licensedTo, LicenseeMaxLength, "Licensed to");
-        Edition = Check.Defined(edition, "edition");
+        Type = Check.Defined(type, "licence type");
+        Scope = Check.Defined(scope, "licence scope");
         MaxBranches = maxBranches >= 1 ? maxBranches : throw new DomainException("A licence allows at least one branch.");
         MaxTerminals = maxTerminals >= 1 ? maxTerminals : throw new DomainException("A licence allows at least one computer.");
         IssuedOn = issuedOn;
         ExpiresOn = Check.EndNotBeforeStart(issuedOn, expiresOn, "A licence");
+        GraceDays = graceDays is >= 0 and <= 90 ? graceDays : throw new DomainException("The grace period is 0 to 90 days.");
+        Document = Check.Required(document, DocumentMaxLength, "Licence file");
     }
 
     public Guid OrganizationId { get; private set; }
+
+    /// <summary>The licence ID printed on the licence (e.g. APX-2026-0001).</summary>
     public string LicenseKey { get; private set; }
+
+    /// <summary>The registered customer.</summary>
     public string LicensedTo { get; private set; }
-    public LicenseEdition Edition { get; private set; }
+
+    public LicenseType Type { get; private set; }
+    public LicenseScope Scope { get; private set; }
     public int MaxBranches { get; private set; }
     public int MaxTerminals { get; private set; }
     public DateOnly IssuedOn { get; private set; }
     public DateOnly? ExpiresOn { get; private set; }
+    public int GraceDays { get; private set; }
+
+    /// <summary>The signed licence file as issued.</summary>
+    public string Document { get; private set; }
+
     public DateTime? LastVerifiedAtUtc { get; private set; }
     public bool IsActive { get; private set; } = true;
 
     public void MarkVerified(DateTime nowUtc) => LastVerifiedAtUtc = nowUtc;
 
+    /// <summary>Replaced by a newer licence (renewal or replacement); kept as history.</summary>
     public void Deactivate() => IsActive = false;
 }
 

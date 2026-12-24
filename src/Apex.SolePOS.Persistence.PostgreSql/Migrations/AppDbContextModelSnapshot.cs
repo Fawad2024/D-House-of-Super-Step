@@ -8037,13 +8037,16 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Edition")
+                    b.Property<string>("Document")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
+                        .HasMaxLength(16000)
+                        .HasColumnType("character varying(16000)");
 
                     b.Property<DateOnly?>("ExpiresOn")
                         .HasColumnType("date");
+
+                    b.Property<int>("GraceDays")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -8073,6 +8076,16 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -8085,6 +8098,8 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("IsActive");
+
                     b.HasIndex("LicenseKey")
                         .IsUnique();
 
@@ -8092,9 +8107,13 @@ namespace Apex.SolePOS.Persistence.PostgreSql.Migrations
 
                     b.ToTable("Licenses", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Licenses_Edition", "\"Edition\" IN ('SingleBranch', 'MultiBranch')");
+                            t.HasCheckConstraint("CK_Licenses_GraceDays", "\"GraceDays\" BETWEEN 0 AND 90");
 
                             t.HasCheckConstraint("CK_Licenses_Limits", "\"MaxBranches\" >= 1 AND \"MaxTerminals\" >= 1");
+
+                            t.HasCheckConstraint("CK_Licenses_Scope", "\"Scope\" IN ('SinglePc', 'MultipleTerminals', 'MultiBranch')");
+
+                            t.HasCheckConstraint("CK_Licenses_Type", "\"Type\" IN ('Trial', 'Annual', 'Perpetual')");
                         });
                 });
 

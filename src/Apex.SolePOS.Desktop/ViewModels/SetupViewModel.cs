@@ -60,8 +60,8 @@ public sealed partial class SetupViewModel : ViewModelBase
         _dialogs = dialogs;
         _paths = paths;
         ApplicationName = branding.ApplicationName;
-        _businessName = string.IsNullOrWhiteSpace(branding.DefaultBusinessName) ? "D House of Super Steps" : branding.DefaultBusinessName;
-        _address = string.IsNullOrWhiteSpace(branding.DefaultBusinessAddress) ? "BA Mall, Airport Road, Quetta" : branding.DefaultBusinessAddress;
+        _businessName = branding.DefaultBusinessName;
+        _address = branding.DefaultBusinessAddress;
         TimeZoneText = $"{displayTimeZone.TimeZone.Id} — {displayTimeZone.TimeZone.StandardName}";
         _backupFolder = paths.BackupsDirectory;
         _selectedTaxStatus = TaxStatuses[0];
@@ -209,7 +209,7 @@ public sealed partial class SetupViewModel : ViewModelBase
     [ObservableProperty] private ImageSource? _customLogoPreview;
 
     public bool HasCustomLogo => LogoData is not null;
-    public string LogoText => HasCustomLogo ? "Your own logo" : "The official D House of Super Steps logo";
+    public string LogoText => HasCustomLogo ? "Your own logo" : "The official logo";
 
     partial void OnSelectedTaxStatusChanged(Choice<TaxRegistrationStatus> value)
     {

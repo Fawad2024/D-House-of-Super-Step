@@ -7,7 +7,7 @@
     <ProjectReference Include="..\Apex.SolePOS.Application\Apex.SolePOS.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The official logo, embedded byte-for-byte for receipts, invoices, reports and the customer display. -->
-    <EmbeddedResource Include="..\..\Assets\Branding\d-house-of-super-steps-logo.jpg" LogicalName="Apex.SolePOS.Reporting.Branding.Logo.jpg" />
+    <!-- The brand's official logo (brand pack), embedded byte-for-byte for receipts, invoices, reports and the customer display. -->
+    <EmbeddedResource Include="$(BrandLogo)" LogicalName="Apex.SolePOS.Reporting.Branding.Logo.jpg" />
   </ItemGroup>
 </Project>

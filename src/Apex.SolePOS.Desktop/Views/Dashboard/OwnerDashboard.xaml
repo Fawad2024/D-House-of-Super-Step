@@ -16,7 +16,7 @@
                 <DockPanel>
                     <Border DockPanel.Dock="Left" Style="{StaticResource LogoPlate}" Width="64" Height="64" Padding="4">
                         <Image FlowDirection="LeftToRight" Source="{DynamicResource BusinessLogoImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                               AutomationProperties.Name="D House of Super Steps logo" />
+                               AutomationProperties.Name="{DynamicResource BrandLogoDescription}" />
                     </Border>
                     <HeaderedContentControl DockPanel.Dock="Right" Style="{StaticResource FormField}" Header="Branch" Width="220" Margin="16,0,0,0" VerticalAlignment="Center">
                         <ComboBox ItemsSource="{Binding Branches}" SelectedItem="{Binding Branch}" AutomationProperties.Name="Branch" />

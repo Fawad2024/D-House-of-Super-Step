@@ -4,7 +4,7 @@ using Apex.SolePOS.Domain.Settings;
 namespace Apex.SolePOS.Domain.Organizations;
 
 /// <summary>
-/// The business (D House of Super Steps). It owns the master data (products, customers, suppliers, accounts) and its
+/// The business (the shop that uses this installation). It owns the master data (products, customers, suppliers, accounts) and its
 /// branches. One database normally holds one organization; the schema keys master data by organization so that
 /// article numbers and codes are unique within it.
 /// </summary>

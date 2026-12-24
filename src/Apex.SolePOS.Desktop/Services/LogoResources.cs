@@ -6,7 +6,7 @@ namespace Apex.SolePOS.Desktop.Services;
 
 /// <summary>
 /// The logo shown on the sign-in screen, the menu and the dashboard: the owner's own logo when one was chosen in setup
-/// or Settings, otherwise the official D House of Super Steps logo ("LogoImage"). Pages bind to it with
+/// or Settings, otherwise the brand's official logo ("LogoImage", from the brand pack). Pages bind to it with
 /// <c>{DynamicResource BusinessLogoImage}</c> so a change appears at once. Images are only scaled (Stretch="Uniform").
 /// </summary>
 public static class LogoResources

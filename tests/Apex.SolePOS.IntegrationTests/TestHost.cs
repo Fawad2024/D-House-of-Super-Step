@@ -50,7 +50,7 @@ public sealed class TestHost : IAsyncDisposable
 
     private readonly ServiceProvider _provider;
 
-    private TestHost(string directory)
+    private TestHost(string directory, Action<IServiceCollection>? configure = null)
     {
         Directory = directory;
         DatabaseFile = Path.Combine(directory, "test.db");
@@ -62,6 +62,7 @@ public sealed class TestHost : IAsyncDisposable
         services.AddSingleton<TimeProvider>(Clock);
         services.AddSingleton(Session);
         services.AddSingleton<IUserContext>(Session);
+        configure?.Invoke(services);
         services.AddApplication();
         // A low work factor keeps the tests fast; production uses Pbkdf2PasswordHasher.DefaultIterations.
         services.AddSingleton<IPasswordHasher>(new Pbkdf2PasswordHasher(iterations: 10_000));
@@ -83,9 +84,10 @@ public sealed class TestHost : IAsyncDisposable
     public FakeMail Mail { get; } = new();
 
     /// <param name="initialize">False leaves the database file empty (for migration upgrade tests).</param>
-    public static async Task<TestHost> CreateAsync(bool initialize = true)
+    /// <param name="configure">Services registered before the application's own (e.g. a licensing policy).</param>
+    public static async Task<TestHost> CreateAsync(bool initialize = true, Action<IServiceCollection>? configure = null)
     {
-        var host = new TestHost(NewDirectory());
+        var host = new TestHost(NewDirectory(), configure);
         if (initialize)
         {
             // Migrating the full schema takes about a second, so each test starts from a copy of a database migrated

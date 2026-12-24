@@ -10,6 +10,10 @@
     <ProjectReference Include="..\Apex.SolePOS.Domain\Apex.SolePOS.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The customer brand of this build (Directory.Build.props: ApexBrand). -->
+    <EmbeddedResource Include="$(BrandManifest)" LogicalName="Apex.SolePOS.Brand.json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Apex.SolePOS.UnitTests" />
     <InternalsVisibleTo Include="Apex.SolePOS.IntegrationTests" />
   </ItemGroup>

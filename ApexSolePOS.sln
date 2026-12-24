@@ -29,6 +29,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Apex.SolePOS.UnitTests", "t
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Apex.SolePOS.Persistence.PostgreSql", "src\Apex.SolePOS.Persistence.PostgreSql\Apex.SolePOS.Persistence.PostgreSql.csproj", "{E444C063-AC4E-4F08-B825-B04ECC3D0838}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E-EAC7-C090-1BA3-A61EC2A24D84}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Apex.SolePOS.LicenseGenerator", "tools\Apex.SolePOS.LicenseGenerator\Apex.SolePOS.LicenseGenerator.csproj", "{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -171,6 +175,18 @@ Global
 		{E444C063-AC4E-4F08-B825-B04ECC3D0838}.Release|x64.Build.0 = Release|Any CPU
 		{E444C063-AC4E-4F08-B825-B04ECC3D0838}.Release|x86.ActiveCfg = Release|Any CPU
 		{E444C063-AC4E-4F08-B825-B04ECC3D0838}.Release|x86.Build.0 = Release|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Debug|x64.Build.0 = Debug|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Debug|x86.Build.0 = Debug|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Release|x64.ActiveCfg = Release|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Release|x64.Build.0 = Release|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Release|x86.ActiveCfg = Release|Any CPU
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -187,5 +203,6 @@ Global
 		{8642E7DA-1A39-45D6-A5DA-D06080B3CBA3} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{66D15021-A833-48CF-8DB0-BE35D20CE688} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{E444C063-AC4E-4F08-B825-B04ECC3D0838} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{9F940BF4-EB0C-49C8-A2C4-963013FD1AAF} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 EndGlobal

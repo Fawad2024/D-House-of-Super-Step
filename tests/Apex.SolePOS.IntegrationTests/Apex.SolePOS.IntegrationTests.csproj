@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Apex.SolePOS.Api\Apex.SolePOS.Api.csproj" />
     <ProjectReference Include="..\..\src\Apex.SolePOS.Application\Apex.SolePOS.Application.csproj" />
+    <ProjectReference Include="..\..\tools\Apex.SolePOS.LicenseGenerator\Apex.SolePOS.LicenseGenerator.csproj" />
     <ProjectReference Include="..\..\src\Apex.SolePOS.Infrastructure\Apex.SolePOS.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Apex.SolePOS.Persistence\Apex.SolePOS.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Apex.SolePOS.Persistence.PostgreSql\Apex.SolePOS.Persistence.PostgreSql.csproj" />

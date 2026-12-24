@@ -21,4 +21,14 @@
     <Product>Apex SolePOS</Product>
     <Copyright>Copyright © 2026 Apex Integrated Services (Pvt.) Ltd.</Copyright>
   </PropertyGroup>
+
+  <!--
+    Customer branding is a brand pack, kept apart from the engine (Brands\<name>\Brand.props and brand.json):
+    the logo, icon, splash, names, installer details and whether licensing applies. Build for another retailer
+    with -p:ApexBrand=<name>.
+  -->
+  <PropertyGroup>
+    <ApexBrand Condition="'$(ApexBrand)' == ''">d-house-of-super-steps</ApexBrand>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)Brands\$(ApexBrand)\Brand.props" />
 </Project>

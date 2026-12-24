@@ -74,6 +74,7 @@ public partial class App
             return;
         }
 
+        Resources["BrandLogoDescription"] = BrandingOptions.From(BrandInfo.Current).LogoDescription;
         LogoResources.Apply(null); // the official logo until the shop's own logo (if any) is read from the database
 
         // The splash (the official logo) appears at once while the database is opened and checked.
@@ -89,6 +90,7 @@ public partial class App
             if (!_host.Services.GetRequiredService<DesktopDeployment>().IsNetwork)
             {
                 await _host.Services.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+                await RefreshLicenseAsync(_host.Services);
                 if (await _host.Services.GetRequiredService<Application.Backups.IRestoreService>().ReviewInterruptedRestoreAsync() is { } restoreNote)
                 {
                     CloseSplash();
@@ -216,11 +218,19 @@ public partial class App
             .CreateLogger();
     }
 
+    /// <summary>Reads the licence state once at start-up, so an ended licence keeps records read-only from the first click.</summary>
+    private static async Task RefreshLicenseAsync(IServiceProvider services)
+    {
+        await using var db = services.GetRequiredService<IAppDbContextFactory>().CreateDbContext();
+        var status = await services.GetRequiredService<Application.Licensing.LicenseGate>().RefreshAsync(db, CancellationToken.None);
+        Log.Information("Licence: {State}", status.State);
+    }
+
     private static void ConfigureServices(IServiceCollection services, IConfiguration configuration, AppPaths paths)
     {
         services.AddSerilog(dispose: false);
 
-        var branding = BrandingOptions.From(configuration);
+        var branding = BrandingOptions.From(BrandInfo.Current);
         services.AddSingleton(branding);
 
         services.AddSingleton<CurrentSession>();

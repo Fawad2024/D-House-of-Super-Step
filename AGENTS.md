@@ -54,6 +54,11 @@ If drive C: has no free space, run `. .\build\dev-env.ps1` first (moves NuGet ca
     theme works; the only exception is text on the logo's own cream panel in the sign-in and setup windows). A new brush key goes into both `Colors.Light.xaml` and `Colors.Dark.xaml`; `ThemeColorTests` checks
     contrast. Use the shared styles in `Themes/Controls.xaml` and show messages in plain, non-technical language.
 
+14. The engine names no customer: shop names, addresses, logo, icon, installer identity and the licensing policy live in
+    the brand pack `Brands/<id>/` (`brand.json`, `Brand.props`; chosen with `-p:ApexBrand`) and are read through
+    `BrandInfo.Current` / `BrandingOptions`. Licence signing keys never enter the repository; only public keys go into
+    `LicensePublicKeys`. An ended licence may make records read-only, never delete or lock them.
+
 ## Conventions
 
 - C# latest, nullable enabled, file-scoped namespaces, `sealed` by default.

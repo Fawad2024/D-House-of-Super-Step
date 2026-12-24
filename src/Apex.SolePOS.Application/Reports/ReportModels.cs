@@ -34,8 +34,10 @@ public sealed record ReportChoices(IReadOnlyList<ReportOption> Branches, IReadOn
 /// <summary>The shop and developer lines printed on every report.</summary>
 public sealed record ReportBranding(string ShopName, string ShopAddress, IReadOnlyList<string> Footer)
 {
-    public const string DefaultShopName = "D House of Super Steps";
-    public const string DefaultShopAddress = "BA Mall, Airport Road, Quetta";
+    /// <summary>The brand's shop name, used until the shop's own details are saved in setup.</summary>
+    public static string DefaultShopName => Common.BrandInfo.Current.BusinessName;
+
+    public static string DefaultShopAddress => Common.BrandInfo.Current.BusinessAddress;
 
     public static IReadOnlyList<string> DeveloperLines { get; } =
     [

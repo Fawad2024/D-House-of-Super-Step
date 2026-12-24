@@ -23,6 +23,11 @@ public static class DependencyInjection
 
         services.AddTransient<SetupService>();
         services.AddTransient<Network.TerminalService>();
+        services.TryAddSingleton(Licensing.LicensingPolicy.FromBrand(Common.BrandInfo.Current));
+        services.TryAddSingleton(Licensing.LicenseVerifier.Production);
+        services.TryAddSingleton<Licensing.LicenseRestriction>();
+        services.TryAddSingleton<Licensing.LicenseGate>();
+        services.AddTransient<Licensing.LicenseService>();
         services.AddTransient<AuthenticationService>();
         services.AddTransient<UserManagementService>();
         services.AddTransient<RoleManagementService>();

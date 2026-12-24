@@ -87,6 +87,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
     private DateTimeOffset _lastSessionCheck;
     private bool _checkingSession;
     private readonly UiLanguage _language;
+    private readonly Application.Licensing.ILicenseService _licenses;
     private string? _currentKey;
     private bool _syncingSelection;
     private bool _disposed;
@@ -94,9 +95,11 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
     public MainViewModel(IServiceProvider services, CurrentSession session, IAuthenticationService authenticationService,
         IUserPreferencesService preferencesService, IBusinessProfileService businessProfileService, ThemeService themes,
         DialogService dialogs, ShellNavigator navigator, StatusBarViewModel statusBar, BrandingOptions branding,
-        ISystemSettingsService settingsService, TimeProvider clock, UiLanguage language)
+        ISystemSettingsService settingsService, TimeProvider clock, UiLanguage language, Application.Licensing.ILicenseService licenses)
     {
         _language = language;
+        _licenses = licenses;
+        HelpViewModel.LicenseInstalled += OnLicenseInstalled;
         _services = services;
         _settingsService = settingsService;
         _clock = clock;
@@ -253,6 +256,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
         await LoadBusinessAsync();
         await ApplyLanguageAsync();
         await LoadSecurityPolicyAsync();
+        await LoadLicenseAsync();
         _securityTimer.Start();
 
         if (user.MustChangePassword)
@@ -492,6 +496,29 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
     [RelayCommand]
     private Task OpenHelpAsync() => OpenAsync(ModuleKeys.Help);
 
+    /// <summary>A licence reminder or the read-only notice (null: nothing to show, e.g. an authorised perpetual deployment).</summary>
+    [ObservableProperty] private string? _licenseBanner;
+
+    [ObservableProperty] private bool _licenseIsReadOnly;
+
+    private void OnLicenseInstalled(object? sender, EventArgs e) => _ = LoadLicenseAsync();
+
+    private async Task LoadLicenseAsync()
+    {
+        try
+        {
+            var status = await _licenses.GetStatusAsync();
+            LicenseIsReadOnly = status.IsReadOnly;
+            LicenseBanner = status.NeedsAttention ? $"{status.Title}: {status.Message}" : null;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The banner is a reminder; the rule itself is applied when saving. Never stop the shop over it.
+            Serilog.Log.Warning(ex, "Could not read the licence state");
+            LicenseBanner = null;
+        }
+    }
+
     /// <summary>F3: find an article from any page (opens Products with the search box ready).</summary>
     [RelayCommand]
     private async Task FindArticleAsync()
@@ -711,6 +738,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
         _securityTimer.Tick -= OnSecurityTimerTick;
         StatusBar.Stop();
         _navigator.NavigationRequested -= OnNavigationRequested;
+        HelpViewModel.LicenseInstalled -= OnLicenseInstalled;
         WeakReferenceMessenger.Default.UnregisterAll(this);
         foreach (var page in _pages.Values.OfType<IDisposable>())
         {

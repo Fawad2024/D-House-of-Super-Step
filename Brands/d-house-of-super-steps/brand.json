@@ -1,0 +1,16 @@
+{
+  "id": "d-house-of-super-steps",
+  "applicationName": "D House of Super Steps POS",
+  "businessName": "D House of Super Steps",
+  "businessAddress": "BA Mall, Airport Road, Quetta",
+  "logoDescription": "D House of Super Steps logo",
+  "installer": {
+    "appId": "{D8DAB31B-AAD9-4095-BEFF-AAD58A834DFA}",
+    "fileName": "DHouseSuperSteps-POS-Setup",
+    "images": "../../installer/images"
+  },
+  "licensing": {
+    "required": false,
+    "reason": "Authorised perpetual deployment for D House of Super Steps, issued by Apex Integrated Services (Pvt.) Ltd."
+  }
+}

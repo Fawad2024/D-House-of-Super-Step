@@ -38,6 +38,7 @@ Hardware        Reporting      Infrastructure   Persistence          adapters
 | Hardware | `WindowsPrinterCatalog`, `RawPrinter` (RAW bytes to a Windows printer: the optional ESC/POS commands of `Application.Hardware.EscPos`, such as the cash drawer kick), `Screens` (connected monitors, for the customer display on a second screen). The scanner is a keyboard: `Application.Hardware.ScanDetector` tells a scan from typing. Receipts are drawn once by `ReceiptPages` in the desktop project (58/80 mm rolls, A4, A5) and the same pages go to the preview, the printer (`ReceiptOutput`) and PDF (`PdfFiles`, with a clickable support link) | — |
 | Reporting | `BrandLogo` (embedded official logo, aspect-preserving sizing). Later: Excel (ClosedXML), barcodes (ZXing.Net) | Application |
 | Desktop | WPF views, view models, window flow, DI/logging composition | all of the above |
+| tools/LicenseGenerator | Developer-only `apex-license` console (key pairs, signing licences). Never published with the POS | Application |
 | Api | Network deployment host. Currently `/health` and `/api/version` only, bound to localhost; `Database:Provider` selects SQLite or PostgreSQL | Application, Infrastructure, Persistence, Persistence.PostgreSql |
 
 ## Key decisions
@@ -63,6 +64,8 @@ Hardware        Reporting      Infrastructure   Persistence          adapters
 | **Single-instance mutex** | Two copies on one PC could post the same transaction twice. |
 | **Self-contained, ReadyToRun publish** | No .NET install needed on the shop PC; faster cold start on slow disks. |
 | **Warnings as errors + recommended analyzers** | Keeps the codebase clean from day one. |
+| **Brand packs chosen at build time** (`Brands/<id>`, `-p:ApexBrand`) | One engine for many footwear retailers; the customer's names, logo, icon, installer identity and licensing policy are data, not code (`BrandInfo.Current`). |
+| **Offline signed licences (ECDSA P-256), enforced in `SaveChanges`** | No licence server and no hardware fingerprint; the program holds only public keys. An ended licence makes business records read-only through `LicenseRestriction` (one check covers every screen and every counter), never deletes or locks data. |
 
 ## User interface (desktop)
 

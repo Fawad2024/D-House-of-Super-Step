@@ -115,6 +115,7 @@ public static class Permissions
     public const string BackupRestore = "backup.restore";
     public const string SettingsView = "settings.view";
     public const string SettingsManage = "settings.manage";
+    public const string LicenseManage = "license.manage";
     public const string NavigationAdvanced = "navigation.advanced";
 
     /// <summary>Every permission in display order (grouped by <see cref="PermissionCategories"/>).</summary>
@@ -218,6 +219,7 @@ public static class Permissions
         new(BackupRestore, PermissionCategories.Administration, "Restore database", "Replace the data with a backup copy."),
         new(SettingsView, PermissionCategories.Administration, "View settings", "See business details and device settings."),
         new(SettingsManage, PermissionCategories.Administration, "Manage settings", "Change business details, devices and security settings."),
+        new(LicenseManage, PermissionCategories.Administration, "Manage the licence", "Prepare the activation request and install licence files."),
         new(NavigationAdvanced, PermissionCategories.Administration, "Use the full menu", "Switch to the advanced menu with every module."),
     ];
 

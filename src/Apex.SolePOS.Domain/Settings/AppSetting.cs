@@ -51,6 +51,12 @@ public static class AppSettingKeys
 
     public const string InstallationMode = "installation.mode";
 
+    /// <summary>
+    /// The random ID of this installation that licences are issued for (not a hardware fingerprint). It is in the
+    /// database, so a backup restored on a replacement computer keeps it and the licence stays valid.
+    /// </summary>
+    public const string InstallationId = "license.installation_id";
+
     /// <summary>"true" once the default product categories were added (so removed ones are not added again).</summary>
     public const string DefaultCategoriesApplied = "catalog.default_categories_applied";
 

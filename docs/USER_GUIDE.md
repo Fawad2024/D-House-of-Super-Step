@@ -836,6 +836,24 @@ SECURITY.md).
 it. No shop or customer information is sent: you write the message yourself. Support may ask for the log files
 (**Open log folder**); they contain no passwords.
 
+### Licence
+
+The **Licence** card on the same page shows the state of the licence. On D House of Super Steps computers it says
+**Authorised perpetual licence**: nothing ever needs to be done.
+
+Copies of the program for other shops may need a licence from Apex Integrated Services:
+
+- A new installation can be used for **14 days** without a licence (*Evaluation*).
+- The Owner or an Administrator presses **Copy activation request** and pastes it into a WhatsApp message or e-mail to
+  Apex Integrated Services. The page shows everything the request contains; the program itself sends nothing.
+- When the licence file (`.apexlic`) arrives, press **Install licence file…** and choose it. A file that was changed
+  or is meant for another installation is refused.
+- A reminder appears at the top of every page 30 days before the licence ends, and during the grace period after it.
+- If the licence and its grace period end, **nothing is deleted or locked**: everything can still be looked up,
+  printed, exported and backed up, but nothing new (sales, stock, payments) can be saved until a renewal is installed.
+- On a new computer, restore a backup and the licence comes with it. Installing on a new computer without the old data
+  needs a replacement licence: send the new computer's activation request.
+
 ## 11. If something goes wrong
 
 Messages say what happened and what to do, for example:

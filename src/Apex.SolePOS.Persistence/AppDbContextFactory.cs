@@ -10,7 +10,7 @@ namespace Apex.SolePOS.Persistence;
 /// (<see cref="MaintenanceMode"/>), only the restore itself may open the database.
 /// </summary>
 public sealed class AppDbContextFactory(DbContextOptions<AppDbContext> options, TimeProvider timeProvider, IUserContext userContext,
-    MaintenanceMode? maintenance = null)
+    MaintenanceMode? maintenance = null, Application.Licensing.LicenseRestriction? license = null)
     : IAppDbContextFactory
 {
     public IAppDbContext CreateDbContext() => CreateContext();
@@ -22,6 +22,6 @@ public sealed class AppDbContextFactory(DbContextOptions<AppDbContext> options, 
             throw new AppValidationException("The data is being restored from a backup. Wait until the program restarts.");
         }
 
-        return new(options, timeProvider, userContext);
+        return new(options, timeProvider, userContext) { LicenseRestriction = license };
     }
 }

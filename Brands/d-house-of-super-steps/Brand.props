@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    Brand pack: D House of Super Steps (BA Mall, Airport Road, Quetta).
+    The files a build of the Apex SolePOS engine takes for this customer. Select another pack with
+    dotnet build -p:ApexBrand=<folder name under Brands>. Paths are relative to this file.
+  -->
+  <PropertyGroup>
+    <BrandFolder>$(MSBuildThisFileDirectory)</BrandFolder>
+    <!-- The official logo, used byte-for-byte (AGENTS.md rule 12). -->
+    <BrandLogo>$(MSBuildThisFileDirectory)..\..\Assets\Branding\d-house-of-super-steps-logo.jpg</BrandLogo>
+    <!-- Derived from the logo by build\New-BrandAssets.ps1. -->
+    <BrandIcon>$(MSBuildThisFileDirectory)..\..\Assets\Icons\app.ico</BrandIcon>
+    <BrandSplash>$(MSBuildThisFileDirectory)..\..\Assets\Branding\splash.png</BrandSplash>
+    <BrandManifest>$(MSBuildThisFileDirectory)brand.json</BrandManifest>
+  </PropertyGroup>
+</Project>

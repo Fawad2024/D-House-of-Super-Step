@@ -203,7 +203,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [NotifyPropertyChangedFor(nameof(LogoText))]
     private bool _hasCustomLogo;
 
-    public string LogoText => HasCustomLogo ? "Your own logo is used." : "The official D House of Super Steps logo is used.";
+    public string LogoText => HasCustomLogo ? "Your own logo is used." : "The official logo is used.";
 
     public ImageSource? LogoPreview => System.Windows.Application.Current?.Resources[LogoResources.BusinessLogoKey] as ImageSource;
 

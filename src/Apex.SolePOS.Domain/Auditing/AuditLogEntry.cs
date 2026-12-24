@@ -118,6 +118,8 @@ public static class AuditActions
     public const string ComputerChanged = "network.computer_changed";
     public const string CounterChanged = "network.counter_changed";
     public const string DataMigrated = "network.data_migrated";
+    public const string LicenseActivated = "license.activated";
+    public const string LicenseRejected = "license.rejected";
     public const string UserUpdated = "users.updated";
     public const string UserBranchesChanged = "users.branches_changed";
     public const string UserPasswordChangeRequired = "users.password_change_required";
@@ -305,6 +307,8 @@ public static class AuditActions
         [ComputerChanged] = "Computer moved or switched on or off",
         [CounterChanged] = "Counter added or changed",
         [DataMigrated] = "Data moved to the network server",
+        [LicenseActivated] = "Licence installed",
+        [LicenseRejected] = "Licence file refused",
         [UserUpdated] = "User details changed",
         [UserBranchesChanged] = "User branches changed",
         [UserPasswordChangeRequired] = "User must change password",

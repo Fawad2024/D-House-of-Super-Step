@@ -40,7 +40,7 @@
         <Border Background="{DynamicResource Brand.LogoBackground}" BorderBrush="{DynamicResource App.Border}" BorderThickness="0,0,1,0">
             <DockPanel Margin="24,22,20,20">
                 <Image FlowDirection="LeftToRight" DockPanel.Dock="Top" Source="{StaticResource LogoImage}" Width="130" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                       AutomationProperties.Name="D House of Super Steps logo" />
+                       AutomationProperties.Name="{DynamicResource BrandLogoDescription}" />
                 <TextBlock DockPanel.Dock="Bottom" Text="Setup is needed only once. You can change these details later in Settings."
                            Foreground="#5B635F" FontSize="12" TextWrapping="Wrap" />
                 <ItemsControl ItemsSource="{Binding Steps}" Margin="0,22,0,0" Focusable="False" AutomationProperties.Name="Setup steps">
@@ -100,7 +100,7 @@
                             <DockPanel>
                                 <Border DockPanel.Dock="Left" Style="{StaticResource LogoPlate}" Margin="0,0,18,0" Padding="10" VerticalAlignment="Top">
                                     <Image FlowDirection="LeftToRight" Source="{StaticResource LogoImage}" Width="96" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                                           AutomationProperties.Name="D House of Super Steps logo" />
+                                           AutomationProperties.Name="{DynamicResource BrandLogoDescription}" />
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding ApplicationName}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" />

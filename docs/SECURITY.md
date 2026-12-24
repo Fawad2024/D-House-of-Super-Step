@@ -260,7 +260,7 @@ shows them as "(hidden: purchase cost)" to anyone without "View purchase costs".
 | Financial journal posting | `accounts.voucher_posted` (and the journal number in every posting entry) | number, journal, date, amount, description |
 | Backup creation, database restoration | `backup.created`, `backup.restored`, `backup.failed` | file, destination |
 | System configuration changes | `settings.changed`, `tax.settings_changed`, `fbr.settings_changed`, `labels.settings_changed` | every changed setting before/after; secrets only as "(changed)" |
-| Licence activation | — | there is no licence activation in this version (phase 13 is not built), so there is nothing to record yet; it gets its own action when it exists |
+| Licence activation | `license.activated`, `license.rejected` | licence ID, customer, type, scope, computers, expiry, the licence it replaces; for a refused file the reason (changed, another installation, already ended) |
 
 - Sign-in success/failure/lockout, sign-out, setup, opening balances, password changes and resets, PIN set and
   removed, recovery keys created, account recovery (success and failure), user creation/activation/role changes,
@@ -377,6 +377,28 @@ packages** in any project, including transitive ones. Package versions are pinne
 - The server refuses to start with plain HTTP on a network address, an unencrypted PostgreSQL connection to another
   computer, or a SQLite database on a network address.
 
+## Licensing
+
+- Licences are signed with ECDSA P-256 / SHA-256. The program holds only public keys (`LicensePublicKeys`), which can
+  check a signature but never make one. The private key exists only with Apex Integrated Services, outside every
+  repository (the generator refuses to write a key inside one; `.gitignore` blocks `*.private.pem`, `*.apexlic` and
+  `issued-licences.csv`; a test fails if a private key appears in the repository).
+- A changed payload, a changed signature, an unknown key ID or a file for another installation is refused with a
+  plain message and recorded as `license.rejected`. The stored licence is verified again on every read, so editing the
+  `Licenses` table does not help either.
+- **No hardware fingerprinting.** A licence is bound to a random installation ID created by the program and kept in
+  the database. No serial numbers, MAC addresses or disk IDs are read.
+- **Nothing is transmitted.** Licensing never uses the network. The activation request shows its full contents
+  (installation ID, shop name, computer name, program version, date) and the user copies and sends it.
+- **The data stays the customer's.** An ended licence never deletes, encrypts or locks anything. The rule is applied in
+  `AppDbContext.SaveChanges` (so every screen and every counter of a shop server is covered): new business records are
+  refused, while signing in, settings, the audit log, backups, print history, notifications, counters and installing a
+  licence still save. Records can be viewed, printed, exported and backed up.
+- The D House of Super Steps build is an authorised perpetual deployment: its brand pack sets
+  `licensing.required = false`, a build-time value that staff cannot change.
+- Installing a licence and seeing the activation request need `license.manage` (Owner, Administrator); everyone signed
+  in can see the licence state.
+
 ## Remaining risks
 
 | Risk | Why it remains | What reduces it |
@@ -389,7 +411,8 @@ packages** in any project, including transitive ones. Package versions are pinne
 | Server administrator can read `appsettings.Production.json` | The service must read its database password | Only Administrators, SYSTEM and the service account; `apex_api` has no rights beyond the shop's database |
 | Audit "before" values limited to 2 000 characters | Keeps the log light | Long values are cut, never silently dropped |
 | New package vulnerabilities after release | Advisories appear later | Re-run the dependency check before each release |
-| Licence activation not audited | No licence feature exists yet | Add `license.activated` with the licence phase |
+| Licence dates follow the PC clock | Licensing is offline by design (no time server) | Turning the clock back is visible in the audit log times; a renewal is still needed for a new expiry |
+| Loss or theft of the licence signing key | Anyone with it can issue licences | Kept offline (USB drive, password-protected archive); replace by adding a new public key under a new key ID and issuing new licences |
 
 
 
@@ -402,8 +425,8 @@ packages** in any project, including transitive ones. Package versions are pinne
   sent to an https address. Only people with "Manage tax and FBR" can change it.
 - No production credentials in source control or configuration files. The shop server's PostgreSQL password is typed
   during installation into `appsettings.Production.json` (access limited to Administrators, SYSTEM and the service);
-  a counter's terminal key is DPAPI-protected. Future secrets (licence signing keys) follow the same rule, never in
-  `appsettings.json` committed to Git.
+  a counter's terminal key is DPAPI-protected. The licence signing key is never in the program, in configuration or in
+  Git: it is kept offline by Apex Integrated Services.
 
 ## Reporting a vulnerability
 

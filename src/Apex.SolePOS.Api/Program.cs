@@ -83,6 +83,11 @@ else
 
 var app = builder.Build();
 await app.Services.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+// The licence is checked here, on the server, for every counter (an ended licence keeps the data read-only).
+await using (var licenseDb = app.Services.GetRequiredService<IAppDbContextFactory>().CreateDbContext())
+{
+    await app.Services.GetRequiredService<Apex.SolePOS.Application.Licensing.LicenseGate>().RefreshAsync(licenseDb, CancellationToken.None);
+}
 
 if (!app.Environment.IsDevelopment())
 {

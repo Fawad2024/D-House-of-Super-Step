@@ -752,6 +752,45 @@ computer and needs the shop server described in DEPLOYMENT.md.
   shared by every counter: give the printers the same Windows name on each counter (per-counter device settings are a
   possible follow-up).
 
+## Prompt 26 — Commercial licensing and branding (phase 14) ✅
+
+The engine (Apex SolePOS) and the customer (brand pack) are now separate. Licensing is optional per brand pack: the
+D House of Super Steps build is an **authorised perpetual deployment** (`licensing.required = false`) and never asks for
+a licence; a build for another retailer can switch licensing on.
+
+| Requirement | Status | Where |
+|---|---|---|
+| Licence types: trial, annual, perpetual; single PC, multiple terminals, multi-branch | ✅ | `LicenseType`, `LicenseScope` (Domain), consistency rules in `LicenseDocument.Problems()` |
+| Offline activation | ✅ | Help and Support → Licence: *Copy activation request* (`APEXREQ1-…`, shows exactly what it holds), *Install licence file…*; nothing is sent by the program |
+| Signed licence file, asymmetric signatures | ✅ | `.apexlic` = JSON with payload + ECDSA P-256/SHA-256 signature (`LicenseFile`, `LicenseVerifier`) |
+| Licence ID, registered customer, activation and expiry dates, maximum terminals, enabled features | ✅ | `LicenseDocument`; stored in `Licenses` (migration `Licensing`, both providers) with the signed file, re-verified on every read |
+| Renewal, replacement, history | ✅ | Installing a newer licence deactivates the old row (kept as history); `Replaces` field; licence history on the Help page |
+| Grace period | ✅ | 0–90 days per licence; everything works with a banner until it ends |
+| Licence status | ✅ | `LicenseEvaluator`: not required, evaluation (14 days), active, ends soon (30 days), grace, expired, evaluation ended, not valid; main-window banner, Help page |
+| Authorised hardware replacement | ✅ | No hardware fingerprint: the licence is bound to a random installation ID kept in the database (`license.installation_id`), so a backup restored on a replacement PC keeps it; a fresh installation gets a replacement licence (`--replaces`) |
+| Private keys outside the program; only public keys in the client | ✅ | `LicensePublicKeys` (public PEM only); the private key was created in `E:\Projects\ApexSolePOS-signing-keys` (outside Git) for offline storage; `.gitignore` blocks `*.private.pem`; test: no private key in the repository |
+| Separate developer-only generator | ✅ | `tools/Apex.SolePOS.LicenseGenerator` (`apex-license new-key / issue / inspect / request`), not published with the POS; refuses a key folder inside a repository; keeps `issued-licences.csv` beside the key |
+| Customer branding independent of the engine; engine reusable for other retailers | ✅ | `Brands/<id>/brand.json` + `Brand.props` (logo, icon, splash), chosen with `-p:ApexBrand=<id>` / `publish.ps1 -Brand <id>`; `BrandInfo.Current`; test: engine source names no customer |
+| Never delete customer data; never corrupt or lock database files; read-only history | ✅ | An ended licence only refuses new business records (`LicenseRestriction` in `AppDbContext.SaveChanges`); signing in, settings, audit, backups, printing and the licence itself still save; nothing is deleted, the files are untouched |
+| Authorised backup and data export | ✅ | Backup, reports, exports and printing are reads (plus their own history rows); tested while expired |
+| No secret transmission | ✅ | No network call anywhere in licensing; the activation request is copied by the user |
+| Developer information visible in About, Help and Support, installer, receipt footer | ✅ | Help page *About* card (engine, developer, licence), *Software support* card, installer welcome page, `ReceiptBranding.FooterLines` |
+| Licensing can be disabled for an authorised perpetual deployment | ✅ | `brand.json` `licensing.required: false` with a reason (build-time; not a setting staff can change) |
+| Licence limits | ✅ | Active computers ≤ `MaxTerminals` (`LicenseGate.CheckComputerLimitAsync` in counter registration, switching a computer on, *Use this computer as a counter*); a single-PC licence refuses shop-server counters |
+| Permission | ✅ | `license.manage` "Manage the licence" (Owner, Administrator); test: a cashier is refused |
+| Audit | ✅ | `license.activated` "Licence installed", `license.rejected` "Licence file refused" (with the reason) |
+| Tests: valid, expired, tampered | ✅ | `UnitTests/Application/LicensingTests` (signatures, tampering, dates, evaluation, brand packs, keys) and `IntegrationTests/LicensingTests` (install, refuse, read-only after expiry, renewal, limits, permission) |
+
+### Known limitations / follow-ups from Prompt 26
+
+- `MaxBranches` is stored and shown but there is no branch creation screen yet, so it limits nothing today.
+- Licences are checked against the PC's own clock; turning the clock back can postpone the read-only state (a
+  deliberate trade-off for offline use: no time server is contacted).
+- The installer was not compiled on the development PC (Inno Setup is not installed); `publish.ps1` passes the brand
+  values to it.
+- Only one brand pack exists (`d-house-of-super-steps`); adding another is copying the folder and changing its files
+  (DEPLOYMENT.md).
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -771,6 +810,6 @@ computer and needs the shop server described in DEPLOYMENT.md.
 | 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; dashboards; PDF and Excel (ClosedXML) export | ✅ Dashboard in Prompt 17, reports centre in Prompt 18 |
 | 12. Backup, security and data protection | Backups (daily, weekly, monthly, on closing, extra copies, encryption, history), in-app restore with checks, recovery guide; audit history with before/after values, log redaction, network HTTPS guard | ✅ Prompts 23 and 24 (data import from Excel: product import/export in Prompt 06) |
 | 13. Network and future expansion | Optional multi-counter deployment: shop server (API + PostgreSQL), counters through the API, terminal registration, central backup and health, SQLite → PostgreSQL move; multi-branch prepared | ✅ Prompt 25 |
-| 13a. Licensing (optional) | Offline signed licence file, machine binding | ⬜ |
+| 13a. Licensing (optional) | Brand packs; offline signed licence files (ECDSA), evaluation, grace, read-only after expiry, developer-only generator; off for the D House build | ✅ Prompt 26 |
 | 14. Release hardening | Installer build in CI, code signing, start-up performance, accessibility review | ⬜ |
 | 16. Multi-branch | Controlled offline synchronisation (design in ARCHITECTURE.md; not implemented) | ⬜ |

@@ -183,6 +183,9 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     /// </summary>
     internal bool CopyMode { get; set; }
 
+    /// <summary>The read-only rule of an expired licence (null: none, e.g. tools and tests that open the file directly).</summary>
+    internal Application.Licensing.LicenseRestriction? LicenseRestriction { get; init; }
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         if (CopyMode)
@@ -191,6 +194,7 @@ public sealed class AppDbContext : DbContext, IAppDbContext
             return base.SaveChanges(acceptAllChangesOnSuccess);
         }
 
+        RefuseWhenLicenseIsReadOnly();
         ApplyRules();
         StampAuditEntriesAsync(sync: true, CancellationToken.None).GetAwaiter().GetResult();
         return base.SaveChanges(acceptAllChangesOnSuccess);
@@ -204,6 +208,7 @@ public sealed class AppDbContext : DbContext, IAppDbContext
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
 
+        RefuseWhenLicenseIsReadOnly();
         ApplyRules();
         await StampAuditEntriesAsync(sync: false, cancellationToken);
         return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
@@ -356,6 +361,22 @@ public sealed class AppDbContext : DbContext, IAppDbContext
                     entry.Property(nameof(AuditableEntity.CreatedByUserId)).IsModified = false;
                     break;
             }
+        }
+    }
+
+    /// <summary>After the licence ends (and its grace period), business records are kept exactly as they are.</summary>
+    private void RefuseWhenLicenseIsReadOnly()
+    {
+        if (LicenseRestriction is not { } restriction || !restriction.IsReadOnly(_timeProvider.GetUtcNow().UtcDateTime))
+        {
+            return;
+        }
+
+        if (ChangeTracker.Entries().Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
+                                             && !Application.Licensing.LicenseRestriction.IsAllowed(e.Metadata.GetRootType().ClrType)
+                                             && !e.Metadata.IsOwned()))
+        {
+            throw new Application.Common.AppValidationException(restriction.Message);
         }
     }
 
