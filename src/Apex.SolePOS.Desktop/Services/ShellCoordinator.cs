@@ -38,7 +38,14 @@ public sealed class ShellCoordinator(IServiceProvider services, ISetupService se
         {
             if (await setupService.IsSetupRequiredAsync())
             {
-                ShowSetup();
+                if (deployment.NeedsServerConnection)
+                {
+                    ShowConnection(null, ReturnToSetup, connectFirst: true);
+                }
+                else
+                {
+                    ShowSetup();
+                }
             }
             else
             {
@@ -65,13 +72,18 @@ public sealed class ShellCoordinator(IServiceProvider services, ISetupService se
     /// start-up when the server cannot be reached (<paramref name="problem"/>; "Try again" continues when it answers).
     /// Saving a new connection restarts the program with it.
     /// </summary>
-    private void ShowConnection(string? problem, Func<Task>? back)
+    private void ShowConnection(string? problem, Func<Task>? back, bool connectFirst = false)
     {
         themes.Apply(UiTheme.Light);
         var vm = services.GetRequiredService<ConnectionViewModel>();
         if (problem is not null)
         {
             vm.ShowProblem(problem);
+        }
+
+        if (connectFirst)
+        {
+            vm.UseServer = true; // the installer was told that this computer works with the shop server
         }
 
         var window = new ConnectionWindow { DataContext = vm };
@@ -98,6 +110,12 @@ public sealed class ShellCoordinator(IServiceProvider services, ISetupService se
         Show(window);
     }
 
+    private Task ReturnToSetup()
+    {
+        ShowSetup();
+        return Task.CompletedTask;
+    }
+
     private void ShowSetup()
     {
         var vm = services.GetRequiredService<SetupViewModel>();
@@ -108,11 +126,7 @@ public sealed class ShellCoordinator(IServiceProvider services, ISetupService se
             _registerAfterSignIn = deployment.IsNetwork;
             await ShowLoginAsync();
         };
-        vm.ConnectionRequested += (_, _) => ShowConnection(null, () =>
-        {
-            ShowSetup();
-            return Task.CompletedTask;
-        });
+        vm.ConnectionRequested += (_, _) => ShowConnection(null, ReturnToSetup);
         window.Closing += (_, e) =>
         {
             if (_switching || !vm.HasUnsavedChanges)

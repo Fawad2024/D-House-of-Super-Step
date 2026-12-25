@@ -16,7 +16,7 @@ step; nothing is saved until the last step.
    connected to the server, and setup then saves everything on the server.
 3. **Business**: name and address are filled in (D House of Super Steps, BA Mall, Airport Road, Quetta); currency
    PKR and time zone Asia/Karachi are fixed. Optionally enter the **shop's own** telephone, WhatsApp and e-mail.
-   These are printed for customers. The developer's support number is shown separately and never printed. Choose
+   These are printed for customers. The developer's support number is a separate line. Choose
    the **tax registration status**: the **NTN** is needed when registered, and the **STRN** only when registered
    for sales tax. Optionally write an **exchange policy** and a **receipt footer**, and choose the shop's own
    **logo** (PNG or JPEG, up to 2 MB). Without one, the official logo is used.
@@ -512,7 +512,7 @@ never come.
   Closing the **year** is final: it moves the profit to retained earnings. Make a backup first. Only the owner can close,
   unless they give the permission to someone else.
 
-Show your accountant the list of assumptions in `docs/ACCOUNTING_RULES.md`, section 9, before the first month is closed.
+Ask support for the list of accounting assumptions and show it to your accountant before the first month is closed.
 
 ## 5k. Customers
 
@@ -808,7 +808,7 @@ Restoring replaces **all** current data with the backup. Close the program on ev
    anything is wrong the old data is put back. The program restarts; sign in as usual.
 
 What to do after Windows was reinstalled, a drive failed, on a new computer, with damaged data or after a mistake:
-see *If something goes wrong* on the same page, or `docs/RECOVERY.md`.
+see *If something goes wrong* on the same page, or the Backup and Recovery Guide.
 
 ## 9. Audit Logs (Administrator, Manager)
 
@@ -825,7 +825,7 @@ Passwords, PINs and other secrets are never written into the log.
 
 Entries cannot be changed or deleted by anyone in the program. Note: someone who is an administrator of the Windows
 computer can still copy or replace the data files themselves; keep staff on standard Windows accounts (see
-SECURITY.md).
+the Administrator Manual).
 
 ## 10. Help and Support
 
@@ -907,7 +907,7 @@ If the message continues, contact support with the exact words of the message.
 ## 12. Several counters with a shop server (optional)
 
 Most shops need none of this: one computer works on its own. A shop with several billing counters can have one
-**shop server** (set up by the support team, see the deployment guide) that keeps the stock, customers and accounts
+**shop server** (set up by the support team, see the Administrator Manual) that keeps the stock, customers and accounts
 for all counters. Each counter then works through the server; nothing is kept in a separate database on the
 counter.
 

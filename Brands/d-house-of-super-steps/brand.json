@@ -6,7 +6,8 @@
   "logoDescription": "D House of Super Steps logo",
   "installer": {
     "appId": "{D8DAB31B-AAD9-4095-BEFF-AAD58A834DFA}",
-    "fileName": "DHouseSuperSteps-POS-Setup",
+    "fileName": "D-House-of-Super-Steps-POS-Setup",
+    "logoBackground": "#000000",
     "images": "../../installer/images"
   },
   "licensing": {

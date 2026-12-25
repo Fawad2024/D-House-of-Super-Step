@@ -22,6 +22,21 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-25 (Prompt 28, Windows installer)
+
+| Check | Result |
+|---|---|
+| Build | 0 warnings, 0 errors |
+| All tests | **990 passed**, 0 failed, **2 skipped** (need a PostgreSQL server) |
+| New tests | `InstallerTests` (installer and program agree; nothing deletes data; backup first), `AppPathsTests`, `InstallationCheckTests` |
+| `build/Test-Installer.ps1` | All 32 checks passed: new installation, upgrade with data, refusals (older version, open program, newer data), uninstall, installing again, server files, earlier data folder; nothing left in Windows |
+| Data after upgrading a shop from Prompt 11 (20 → 37 steps) | All 799 rows of 103 tables kept; only three account names and the list of default permissions were changed by the program; integrity and foreign keys fine |
+| Manuals, wizard pages | Looked at as pictures (100 % scaling) |
+
+**Not verified:** a clean Windows 10 or 11; the real setup file with administrator rights (`Program Files`, folder permissions
+for a standard user, Windows permission question, SmartScreen, 150 % scaling); the shop server scripts and service; a signed
+build. This PC has no Windows Sandbox and no code-signing certificate. The checklist is in DEPLOYMENT.md (*Testing the installer*).
+
 ## Results — 2026-12-25 (new shop logo)
 
 Full build and all tests after the change (same totals as below). Off-screen pictures checked: dashboard and menu, sign-in,

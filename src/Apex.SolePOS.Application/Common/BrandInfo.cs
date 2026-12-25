@@ -6,8 +6,8 @@ namespace Apex.SolePOS.Application.Common;
 /// <summary>Whether this build checks licences, and why not when it does not.</summary>
 public sealed record BrandLicensing(bool Required, string? Reason);
 
-/// <summary>The installer of this brand: its fixed AppId (upgrades) and file name.</summary>
-public sealed record BrandInstaller(string AppId, string FileName, string? Images);
+/// <summary>The installer of this brand: its fixed AppId (upgrades), file name, pictures and the background colour of its logo.</summary>
+public sealed record BrandInstaller(string AppId, string FileName, string? Images, string? LogoBackground = null);
 
 /// <summary>Where this brand's signed update manifest is published (https). Without it, updates are installed from a file.</summary>
 public sealed record BrandUpdates(string ManifestUrl);

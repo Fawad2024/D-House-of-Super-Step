@@ -12,7 +12,7 @@ public sealed class LoginPreferencesStore(string filePath, ILogger<LoginPreferen
     private const int MaxUsernameLength = 64;
 
     public static string DefaultFilePath { get; } = Path.Combine(
-        System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), AppPaths.DefaultFolderName, "sign-in.json");
+        System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "ApexSolePOS", "sign-in.json");
 
     public string FilePath { get; } = filePath;
 

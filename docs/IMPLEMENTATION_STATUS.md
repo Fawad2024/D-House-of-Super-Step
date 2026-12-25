@@ -23,7 +23,7 @@ Legend: ✅ done and tested · 🟡 partly done · ⬜ not started
 | Installed Windows printer detection | ✅ | Printing itself comes with receipts |
 | API host foundation (`/health`, `/api/version`, localhost only) | 🟡 | No auth/business endpoints yet — by design |
 | Reporting project | 🟡 | Phase 2 added `BrandLogo` (embedded official logo, aspect-preserving sizing); renderers come later |
-| Inno Setup script + publish script | 🟡 | Publish verified (self-contained, 153 MB); installer not compiled here because Inno Setup is not installed on the build PC |
+| Inno Setup script + publish script | ✅ | Compiled and tested with a test copy (Prompt 28); real setup file not yet tried on a clean Windows |
 | Documentation set | ✅ | `README.md`, `AGENTS.md`, `docs/*` |
 | Automated tests | ✅ | 92 tests at the end of Phase 1 (123 after Phase 2, see `TESTING.md`) |
 
@@ -815,11 +815,34 @@ a licence; a build for another retailer can switch licensing on.
 - **No update address for D House yet**: updates are installed from a file. To allow checking over the internet, add
   `updates.manifestUrl` to the brand pack (DEPLOYMENT.md, *Signed program updates*).
 - Copies installed before the update key was added (2026-12-25) must be updated once by hand.
-- A real installation from start to finish was not tried: Inno Setup is not on the development PC. The tests use a setup file
+- (Prompt 27) A real installation was not tried then; see Prompt 28. The tests use a setup file
   that is never run.
 - The setup file has no Windows code signature yet (roadmap 14).
 - Counters of a shop server are updated by hand, after the server.
 - The support log starts with this version; earlier errors are only in the full log.
+
+## Prompt 28 — Windows installation package 🟡
+
+Built and tested as far as this PC allows. Still open: the real setup file on a clean Windows 10 and 11, and a code-signing
+certificate.
+
+| Requirement | Status | Where |
+|---|---|---|
+| `D-House-of-Super-Steps-POS-Setup.exe` 1.0.0, name, publisher, logo and colours | ✅ | `installer/ApexSolePOS.iss`, brand pack |
+| Welcome, licence agreement, location, shortcuts, icon, uninstaller | ✅ | Agreement text `installer/LicenseAgreement.txt`: a draft, **to be approved by the company (lawyer)** |
+| Standalone PC, counter, shop server | ✅ standalone, 🟡 others | *Type of installation* page, `/ROLE=`; server service script rewritten but **never run** |
+| Windows version, memory, PostgreSQL and program checks | ✅ | `MinVersion`, `SetupCode.pas`, `ApexSolePOS.exe --check-installation` (`InstallationCheck`) |
+| Self-contained x64; `Program Files\Apex\SolePOS`, `ProgramData\Apex\SolePOS` | ✅ | `publish.ps1`, `AppPaths`; data in the earlier folder is used where it is |
+| File permissions; no administrator rights for daily work | 🟡 | *Users: modify* on the data folder; not tried with a standard Windows user |
+| First launch: database, owner, shop, devices, backup | ✅ | First-time setup (Prompt 03); a counter opens the server connection first |
+| Upgrade safety | ✅ | Copy with SHA-256 comparison, check with Windows' SQLite, older version and newer data refused before any file is replaced; the program puts the data back if a step fails (Prompt 27) |
+| Uninstall keeps the data | ✅ | Never deleted; the message names the folder |
+| `release/` with manuals and checksums | ✅ | `publish.ps1`, `New-Manuals.ps1` |
+| Signing | ⬜ | No certificate; **files are unsigned** and `ReleaseNotes.txt` says so. Ready with `-CertificateThumbprint` |
+
+Faults found on the way in `Install-ApexServer.ps1` (Prompt 25) and corrected: it used .NET functions that Windows PowerShell
+does not have, gave permissions to the service account before it existed, and would have made a new certificate at every
+upgrade.
 
 ## New shop logo (2026-12-25) ✅
 
@@ -853,5 +876,6 @@ black with light text (`Brand.LogoBackground`, `Brand.LogoText`, `Brand.LogoText
 | 13. Network and future expansion | Optional multi-counter deployment: shop server (API + PostgreSQL), counters through the API, terminal registration, central backup and health, SQLite → PostgreSQL move; multi-branch prepared | ✅ Prompt 25 |
 | 13a. Licensing (optional) | Brand packs; offline signed licence files (ECDSA), evaluation, grace, read-only after expiry, developer-only generator; off for the D House build | ✅ Prompt 26 |
 | 13b. Help, support and updates | Offline searchable help, WhatsApp support, redacted diagnostics, signed updates with backup and recovery | ✅ Prompt 27 (online update address optional, not set) |
-| 14. Release hardening | Installer build in CI, code signing, start-up performance, accessibility review | ⬜ |
+| 13c. Windows installer | Setup wizard, safe upgrade, uninstall that keeps data, manuals, release folder | 🟡 Prompt 28 (clean-Windows test and code signing open) |
+| 14. Release hardening | Installer build in CI, code signing certificate, start-up performance, accessibility review | ⬜ |
 | 16. Multi-branch | Controlled offline synchronisation (design in ARCHITECTURE.md; not implemented) | ⬜ |

@@ -11,7 +11,7 @@ namespace Apex.SolePOS.Desktop.Services;
 /// How this computer runs: on its own (standalone, its own SQLite database) or as a counter of the shop's server
 /// (network mode: every service goes through the server's API, nothing is stored in a local database).
 /// </summary>
-public sealed class DesktopDeployment(NetworkSettingsStore store, NetworkSettings settings, ApiConnection? connection)
+public sealed class DesktopDeployment(NetworkSettingsStore store, NetworkSettings settings, ApiConnection? connection, bool installedAsCounter = false)
 {
     public NetworkSettingsStore Store { get; } = store;
     public NetworkSettings Settings { get; } = settings;
@@ -20,6 +20,12 @@ public sealed class DesktopDeployment(NetworkSettingsStore store, NetworkSetting
     public ApiConnection? Connection { get; } = connection;
 
     public bool IsNetwork => Connection is not null;
+
+    /// <summary>
+    /// The installer was told that this computer works with the shop server, and it is not connected yet: the first
+    /// start then opens the server connection window instead of setting up a shop on this computer.
+    /// </summary>
+    public bool NeedsServerConnection => installedAsCounter && !IsNetwork;
 
     /// <summary>Where the data is, for the status bar and the help page.</summary>
     public string DataLocationText => Connection is { } c ? $"Shop server {c.Server.Authority}" : "This computer";

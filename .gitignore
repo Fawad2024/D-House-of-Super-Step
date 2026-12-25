@@ -489,6 +489,7 @@ $RECYCLE.BIN/
 
 # Build outputs
 artifacts/
+/release/
 
 # Licence signing keys and issued licences never belong in the repository (keep them offline).
 *.private.pem

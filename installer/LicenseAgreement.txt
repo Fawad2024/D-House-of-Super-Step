@@ -1,0 +1,37 @@
+SOFTWARE LICENCE AGREEMENT
+Apex SolePOS software engine and the shop edition built on it
+
+Between Apex Integrated Services (Pvt.) Ltd. ("Apex") and the business that installs this software ("the Shop").
+
+By choosing "I accept the agreement" you confirm that you may accept it for the Shop. If you do not agree, do not install the software.
+
+1. LICENCE
+Apex gives the Shop the right to install and use this software for its own business, on the computers and for the time covered by its order or licence. The page "Help and Support - About and licence" in the program shows the licence of this copy. An authorised perpetual licence has no end date.
+
+2. OWNERSHIP
+The software is licensed, not sold. Apex keeps all rights in the Apex SolePOS engine. The Shop keeps all rights in its own name, logo and data.
+
+3. WHAT IS NOT ALLOWED
+The Shop may not sell, rent or pass on the software to others, or remove the notices of Apex, unless Apex agrees in writing or the law allows it. Copies for backup are allowed.
+
+4. THE SHOP'S DATA
+All business data belongs to the Shop. It is kept on the Shop's own computer or shop server. The software does not send business data to Apex. A support file is made only when a person asks for it, and only that person can send it.
+Removing the software does not delete the data. If a licence ends, the records can still be read, printed, exported and backed up.
+
+5. BACKUPS
+The Shop is responsible for making regular backups and for keeping copies away from the computer. Data that was not backed up may not be recoverable.
+
+6. ACCOUNTS AND TAX
+The software calculates from what the Shop enters. The Shop is responsible for its entries, prices, tax settings and returns, and for checking them with its own accountant or tax adviser.
+
+7. UPDATES AND SUPPORT
+Updates are installed only when an authorised person of the Shop starts them. Software support: WhatsApp 0371 2218055 (+92 371 2218055).
+
+8. WARRANTY AND LIABILITY
+The software is supplied with reasonable care, but without a promise that it is free of every error or fits every purpose. As far as the law allows, Apex is not liable for lost profit, lost data that was not backed up, or other indirect loss.
+
+9. THIRD-PARTY COMPONENTS
+The software contains components of other makers, such as Microsoft .NET, SQLite and PostgreSQL client software, which stay under their own licences.
+
+10. LAW
+This agreement follows the laws of Pakistan. A written contract between Apex and the Shop comes before this text where they differ.

@@ -1,0 +1,30 @@
+{application} {version}
+Built on the Apex SolePOS engine
+Publisher: Apex Integrated Services (Pvt.) Ltd.
+Support: WhatsApp 0371 2218055 (+92 371 2218055)
+
+FIRST RELEASE
+- Sales, returns and exchanges, stock by article, colour and size, purchases, suppliers and customers
+- Cash and shifts, expenses, accounts, employees, promotions, reports, barcode labels
+- Users with permissions and a permanent audit log
+- Backup, checked restore and optional automatic backups
+- Works on one computer without internet; optional shop server for several counters
+
+INSTALLING
+Run {setup} as a Windows administrator and follow QuickStartGuide.pdf.
+Needs 64-bit Windows 10 (version 1809 or later) or Windows 11. Microsoft .NET is included.
+Program:   C:\Program Files\Apex\SolePOS\
+Shop data: C:\ProgramData\Apex\SolePOS\
+
+UPGRADING
+Close the program and run the setup file. The shop's data, logo and settings are kept.
+A copy of the data is made and checked before any program file is replaced.
+
+UNINSTALLING
+The shop's data and backups are not deleted.
+
+DIGITAL SIGNATURE
+{signing}
+
+CHECKSUMS
+SHA256SUMS.txt has the SHA-256 of every file in this folder.

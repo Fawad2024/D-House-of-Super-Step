@@ -55,11 +55,20 @@ public partial class App
 
     private const string RestartAfterArgument = "--restart-after";
 
+    /// <summary>Used by the installer after copying the files (see <see cref="InstallationCheck"/>); shows no window.</summary>
+    private const string InstallationCheckArgument = "--check-installation";
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         UiLanguage.ApplyCulture(); // English (Pakistan) with dd-MMM-yyyy dates
         WaitForPreviousCopy(e.Args);
+        if (e.Args.Contains(InstallationCheckArgument, StringComparer.OrdinalIgnoreCase))
+        {
+            await RunInstallationCheckAsync(e.Args);
+            return;
+        }
+
         var headless = e.Args.Contains(WindowsBackupTask.Argument, StringComparer.OrdinalIgnoreCase);
 
         // One copy per Windows session: two copies could post the same transaction twice.
@@ -136,6 +145,7 @@ public partial class App
             Args = args,
         });
         builder.Configuration.AddJsonFile("appsettings.json", optional: true, reloadOnChange: false);
+        builder.Configuration.AddJsonFile("installation.json", optional: true, reloadOnChange: false); // written by the installer
 
         var paths = new AppPaths(builder.Configuration["Storage:DataRoot"]);
         paths.EnsureCreated();
@@ -172,6 +182,46 @@ public partial class App
             Log.Error(ex, "Windows backup task failed");
             Shutdown(1);
         }
+    }
+
+    /// <summary>
+    /// Checks the installation for the installer and ends with a code it understands: the database engine, the data folder,
+    /// the shop's data, and that all parts of the program fit together. It changes no data; the result is also written to <c>Logs\installation-check.txt</c> for support.
+    /// </summary>
+    private async Task RunInstallationCheckAsync(string[] args)
+    {
+        var result = InstallationCheckResult.ProgramDamaged;
+        try
+        {
+            var settings = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory).AddJsonFile("appsettings.json", optional: true).Build();
+            var paths = new AppPaths(settings["Storage:DataRoot"]);
+            (result, var detail) = await InstallationCheck.RunAsync(paths.DataDirectory, paths.DatabaseFile);
+            if (result != InstallationCheckResult.DataFolderNotWritable)
+            {
+                paths.EnsureCreated();
+                try
+                {
+                    // The same start as every day, up to opening the database.
+                    _host = BuildHost(args);
+                    _ = _host.Services.GetRequiredService<IDatabaseInitializer>();
+                    _ = _host.Services.GetRequiredService<ShellCoordinator>();
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex, "Installation check: the program cannot start");
+                    (result, detail) = (InstallationCheckResult.ProgramDamaged, ex.GetBaseException().Message);
+                }
+
+                await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(paths.LogsDirectory, "installation-check.txt"),
+                    $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC  {ProductInfo.EngineName} {ProductInfo.Version}: {result}. {detail}{Environment.NewLine}");
+            }
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.IO.InvalidDataException or InvalidOperationException)
+        {
+            result = result == InstallationCheckResult.Ready ? InstallationCheckResult.DataFolderNotWritable : result;
+        }
+
+        Shutdown((int)result);
     }
 
     /// <summary>After a restart (<see cref="Restart"/>), waits up to 30 seconds for the previous copy to close.</summary>
@@ -272,19 +322,20 @@ public partial class App
         // API; there is no database here, so a till can never post to a second, separate database.
         var networkStore = new NetworkSettingsStore(paths.DataRoot, new Infrastructure.Security.WindowsSecretProtector());
         var network = networkStore.Load();
+        var installedAsCounter = NetworkSettings.IsCounterRole(configuration["Installation:Role"]);
         if (network.IsNetwork)
         {
             var connection = new ApiConnection(network.ServerAddress!, Environment.MachineName, networkStore.LoadTerminalKey(),
                 ApiConnection.CreateHandler(network.CertificateThumbprint));
             services.AddNetworkClient(connection, networkStore.SaveTerminalKey);
-            services.AddSingleton(new DesktopDeployment(networkStore, network, connection));
+            services.AddSingleton(new DesktopDeployment(networkStore, network, connection, installedAsCounter));
             Log.Information("Network mode: working with the shop server at {Server}", network.ServerAddress);
         }
         else
         {
             services.AddSqlitePersistence(paths.DatabaseFile);
             services.AddTransient<UpdateManager>(); // a counter of a shop server is updated by the server's administrator
-            services.AddSingleton(new DesktopDeployment(networkStore, network, null));
+            services.AddSingleton(new DesktopDeployment(networkStore, network, null, installedAsCounter));
         }
 
         services.AddSingleton<TillDraftStore>();

@@ -24,6 +24,13 @@ public sealed record NetworkSettings(DeploymentMode Mode, Uri? ServerAddress, st
 
     public bool IsNetwork => Mode == DeploymentMode.Network && ServerAddress is not null;
 
+    /// <summary>
+    /// <c>Installation:Role</c> in <c>installation.json</c>, written by the installer (Standalone, Client or Server):
+    /// true when this computer is meant to work with the shop server.
+    /// </summary>
+    public static bool IsCounterRole(string? role) =>
+        "Client".Equals(role, StringComparison.OrdinalIgnoreCase) || "Server".Equals(role, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The server address typed by a person, checked: https (plain http only for this computer itself).</summary>
     public static Uri ParseAddress(string? text)
     {

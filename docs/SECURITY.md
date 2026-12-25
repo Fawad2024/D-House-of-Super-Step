@@ -292,7 +292,7 @@ shows them as "(hidden: purchase cost)" to anyone without "View purchase costs".
 - The SQLite database is **not encrypted** at rest. Recommended: enable Windows BitLocker on the PC, use separate
   Windows accounts, and keep backups on an encrypted USB drive. (Database encryption, e.g. SQLCipher, can be
   evaluated in a later phase; it adds a native dependency and a key-management problem.)
-- `%ProgramData%\ApexSolePOS` is writable by local users (installer sets *Users: modify*) so that every Windows
+- `%ProgramData%\Apex\SolePOS` is writable by local users (installer sets *Users: modify*) so that every Windows
   account on the PC can use the app; protect the PC itself with a Windows password.
 - Logs contain usernames and actions but never passwords, PINs, recovery keys or their hashes. As a safety net,
   `SensitiveLogRedactor` (desktop and API loggers) replaces the value of any log property named like a password, PIN,
@@ -342,7 +342,7 @@ shows them as "(hidden: purchase cost)" to anyone without "View purchase costs".
 ## Windows file permissions and local administrators
 
 - The program files (`Program Files`) are writable only by administrators. Data, logs and backups live in
-  `%ProgramData%\ApexSolePOS`, which the installer opens to *Users: modify* so every Windows account of the shop can
+  `%ProgramData%\Apex\SolePOS`, which the installer opens to *Users: modify* so every Windows account of the shop can
   run the program.
 - **Anyone who is an administrator of the PC — or who can sign in to Windows on it — can copy, replace or delete the
   database, logs and unencrypted backups with Windows tools.** The append-only triggers stop ordinary changes, even
@@ -436,7 +436,7 @@ packages** in any project, including transitive ones. Package versions are pinne
 |---|---|---|
 | Local administrator can alter or replace data files and logs | Owner-controlled PC; no server-side witness | Standard Windows accounts for staff, BitLocker, off-PC backups, comparing backups |
 | SQLite database not encrypted at rest | SQLCipher would add a native dependency and a key-management problem | BitLocker; encrypted backups |
-| `%ProgramData%\ApexSolePOS` writable by all local Windows users | Needed so every staff Windows account can run the program | Separate, password-protected Windows accounts; one shared shop account if possible |
+| `%ProgramData%\Apex\SolePOS` writable by all local Windows users | Needed so every staff Windows account can run the program | Separate, password-protected Windows accounts; one shared shop account if possible |
 | Stolen sign-in passwords or PINs | People share or write down passwords | Lockout, per-computer pause, screen lock, PIN only on the till, password resets end sessions |
 | Network API exposed with weak TLS setup | Certificates are managed by the shop's IT | The API refuses plain HTTP to the network; counters pin the certificate; use a trusted certificate and `VerifyFull` for PostgreSQL |
 | Server administrator can read `appsettings.Production.json` | The service must read its database password | Only Administrators, SYSTEM and the service account; `apex_api` has no rights beyond the shop's database |

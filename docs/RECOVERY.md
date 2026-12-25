@@ -69,7 +69,8 @@ A restore can be undone by restoring the file in `Before restore`.
 
 ## The data is damaged
 
-1. Do not delete anything. Copy `C:\ProgramData\ApexSolePOS` to a USB drive for support.
+1. Do not delete anything. Copy the data folder (`C:\ProgramData\Apex\SolePOS`, or the one shown in Settings) to a USB drive
+   for support.
 2. Restore the newest backup; if it reports damage too, try the one before it, or a copy from another place.
 3. If the program does not start at all, reinstall it into the same place (the data folder is kept) and restore.
 4. A restore that was cut off (power cut) is noticed at the next start: the program checks the data and names the
@@ -84,7 +85,8 @@ then is lost, so contact support when unsure.
 ## A program update went wrong
 
 A backup is made before every update started from the program: folder **Before update** next to the database. The program
-also copies the database just before it changes its structure: folder **UpgradeBackups**.
+also copies the database just before it changes its structure: folder **UpgradeBackups**. The setup program itself makes and
+checks a copy there (`before-setup-…`) before it replaces any file.
 
 - **Setup was cancelled or failed.** Start the program. It says that the update was not completed and goes on with the old
   version and the same data. Setup's log is `Updates\setup.log` in the data folder.
@@ -106,6 +108,6 @@ On the shop server: stop the service first (`Stop-Service ApexSolePOSServer`), r
 owns the database), start the service again and check `https://<server>:5443/health`. Counters show "Shop server not
 reachable" meanwhile and post nothing; a bill being completed stays on the counter's screen. Counters cannot restore
 a server backup (the Restore button is not offered in network mode). Automatic backups run on the server itself, in
-`<DataRoot>\Backups` (`C:\ProgramData\ApexSolePOS Server\Backups` by default).
+`<DataRoot>\Backups` (`C:\ProgramData\Apex\SolePOS Server\Backups` by default).
 
 Support: WhatsApp 0371 2218055 (Apex Integrated Services (Pvt.) Ltd.).

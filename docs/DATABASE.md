@@ -52,7 +52,7 @@ counter, which keeps the bill and its idempotency key so the user can try again 
 | `busy_timeout` | 30 000 ms (every connection) | a second window or the backup waits instead of failing |
 | Pooling | on | |
 
-Default file: `%ProgramData%\ApexSolePOS\Data\apexsolepos.db` (configurable with `Storage:DataRoot`).
+Default file: `%ProgramData%\Apex\SolePOS\Data\apexsolepos.db` (configurable with `Storage:DataRoot`).
 
 ## Conventions (applied to every table by `StoreConventions`)
 

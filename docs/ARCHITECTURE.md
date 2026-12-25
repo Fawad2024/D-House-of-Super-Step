@@ -103,7 +103,7 @@ Permission changes take effect at the user's next sign-in (the session holds a s
   `NotFoundException` → message shown in the page's error banner.
 - Anything else → logged with stack trace; the user sees a generic message. Global handlers catch dispatcher,
   AppDomain and unobserved task exceptions.
-- Logs: `%ProgramData%\ApexSolePOS\Logs\desktop-YYYYMMDD.log`, daily files, 30 days, 10 MB cap per file.
+- Logs: `%ProgramData%\Apex\SolePOS\Logs\desktop-YYYYMMDD.log`, daily files, 30 days, 10 MB cap per file.
   Passwords and hashes are never logged.
 
 ## Help, support diagnostics and updates

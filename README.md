@@ -87,7 +87,7 @@ dotnet test --solution ApexSolePOS.sln
 dotnet run --project src/Apex.SolePOS.Desktop
 ```
 
-On first start the app creates its database in `%ProgramData%\ApexSolePOS\Data` and opens the setup window.
+On first start the app creates its database in `%ProgramData%\Apex\SolePOS\Data` and opens the setup window.
 To use another folder, set `Storage:DataRoot` in `src/Apex.SolePOS.Desktop/appsettings.json`.
 
 > If drive C: is full, dot-source `build/dev-env.ps1` (PowerShell) or source `build/dev-env.sh` (Git Bash) first;
@@ -112,7 +112,7 @@ tests/
   Apex.SolePOS.UnitTests
   Apex.SolePOS.IntegrationTests
 Assets/      Branding (official logo), Icons, Templates
-installer/   Inno Setup script
+installer/   Inno Setup script, licence agreement, release notes
 build/       Publish, brand-asset (icon, splash, installer images) and environment scripts
 docs/        Project documentation
 ```

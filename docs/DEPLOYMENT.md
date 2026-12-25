@@ -39,31 +39,71 @@ with every page opened.
 powershell -ExecutionPolicy Bypass -File build\publish.ps1
 ```
 
-1. `dotnet publish` → `artifacts\publish\desktop` (Release, win-x64, self-contained, ReadyToRun).
-2. If Inno Setup 6 is installed, compiles `installer\ApexSolePOS.iss` →
-   `artifacts\installer\DHouseSuperSteps-POS-Setup-1.0.0.exe` (the file name, application name, AppId, icon and
-   wizard images come from the brand pack).
+Needs the .NET SDK, PowerShell 7 and Microsoft Edge (for the PDF manuals), and Inno Setup 6.7 or later. A portable Inno Setup
+is given with `-InnoSetup <folder>`. The script
 
-`-Brand <id>` builds for another retailer's brand pack (default `d-house-of-super-steps`, see *Brand packs*).
+1. publishes the program and the shop server (Release, win-x64, self-contained, ReadyToRun) to `artifacts\publish`;
+2. makes the PDF manuals from `docs\USER_GUIDE.md`, `docs\RECOVERY.md` and `docs\manuals\` (`build\New-Manuals.ps1`);
+3. compiles `installer\ApexSolePOS.iss` with the names, AppId, icon and pictures of the brand pack;
+4. fills `release\` (not in Git):
 
-Use `-SkipInstaller` to publish only. Code-sign the executable and installer before distribution
-(`signtool sign /fd SHA256 /tr <timestamp-url> /td SHA256 …`) to avoid SmartScreen warnings.
+```
+release\
+  D-House-of-Super-Steps-POS-Setup.exe
+  SHA256SUMS.txt
+  ReleaseNotes.txt            (from installer\ReleaseNotes.txt)
+  QuickStartGuide.pdf  UserManual.pdf  AdministratorManual.pdf  BackupRecoveryGuide.pdf
+```
+
+`-Brand <id>` builds for another retailer's brand pack (see *Brand packs*). `-SkipInstaller` only publishes.
+
+### Code signing
+
+There is no code-signing certificate yet, so releases are **not signed** and Windows shows *Unknown publisher*. With a
+certificate in the Windows certificate store, `-CertificateThumbprint <SHA-1>` signs the program files, the setup and the
+uninstaller. `ReleaseNotes.txt` states what Windows reports for the finished files; it is never written by hand.
+
+### Testing the installer
+
+```powershell
+pwsh -File build\Test-Installer.ps1 -InnoSetup <folder> -EarlierDatabase <a copy of an older apexsolepos.db>
+```
+
+It builds a test copy with its own identity, without administrator rights and with program and data in
+`artifacts\installer-test`, and installs, upgrades, refuses, reinstalls and uninstalls it. A real shop installation on the same
+PC is not touched. Before a release goes to a shop, also go through this on a **clean Windows 10 and Windows 11** with the real
+setup file (it cannot be tested by the script):
+
+- [ ] the Windows permission question, SmartScreen, every wizard page at 100 % and 150 % display scaling;
+- [ ] install to `C:\Program Files\Apex\SolePOS`; first start, first-time setup, one sale, close;
+- [ ] sign in to Windows as a **standard** user and make a sale with the same data;
+- [ ] upgrade with the program open (it must ask), then closed; check the shop's logo, settings and sales;
+- [ ] uninstall: the data folder is still there; install again: the shop is back;
+- [ ] shop server: *Set up the shop server*, connect a counter, run it again as an upgrade, uninstall.
 
 ## What the installer does
 
-- Installs to `C:\Program Files\Apex SolePOS`.
-- Creates `C:\ProgramData\ApexSolePOS\{Data,Logs,Backups}` with *Users: modify* permission.
-- Adds Start-menu and optional desktop shortcuts.
-- Keeps an existing `appsettings.json` on upgrade.
-- Uninstall removes the program but **never deletes data, logs or backups**.
+- Checks for 64-bit Windows 10 1809 or later, warns below 4 GB of memory, and for a shop server looks for PostgreSQL.
+- Asks how the computer is used: **Standalone PC**, **Counter of a shop server** or **Shop server** (`/ROLE=` when unattended).
+  The answer is in `installation.json` beside the program; a counter opens the server connection window at its first start.
+- Installs to `C:\Program Files\Apex\SolePOS`; data goes to `C:\ProgramData\Apex\SolePOS` with *Users: modify* permission.
+- Before an upgrade: refuses an older version, waits for the program to close, copies the database to `Data\UpgradeBackups`
+  (`before-setup-<version>-<time>.db`), compares the copy (SHA-256), and reads the copy with Windows' own SQLite: data with
+  steps of a newer version is refused **before any file is replaced**; damage is reported.
+- Keeps an existing `appsettings.json`.
+- Afterwards runs `ApexSolePOS.exe --check-installation` as the normal user: the program runs, the data folder can be written,
+  the data fits (exit codes in `InstallationCheck.cs`; result also in `Logs\installation-check.txt`).
+- Uninstall removes the program, its shortcuts, the Windows backup task and the server service, but **never data, logs or
+  backups**.
 
 ## Data locations
 
 | Item | Default path |
 |---|---|
-| Database | `C:\ProgramData\ApexSolePOS\Data\apexsolepos.db` (+ `-wal`, `-shm` while running) |
-| Logs | `C:\ProgramData\ApexSolePOS\Logs\desktop-YYYYMMDD.log` (30 days kept) |
-| Backups | `C:\ProgramData\ApexSolePOS\Backups` (or the folder chosen in setup or on the Backup and Restore page) |
+| Database | `C:\ProgramData\Apex\SolePOS\Data\apexsolepos.db` (+ `-wal`, `-shm` while running) |
+| Logs | `C:\ProgramData\Apex\SolePOS\Logs\desktop-YYYYMMDD.log` (30 days kept) |
+| Backups | `C:\ProgramData\Apex\SolePOS\Backups` (or the folder chosen in setup or on the Backup and Restore page) |
+| Data of copies made before the installer | stays in `C:\ProgramData\ApexSolePOS` and is used there as long as the new folder has none; nothing is moved |
 | Remembered username | `%LOCALAPPDATA%\ApexSolePOS\sign-in.json` per Windows user (username only; delete it to forget) |
 
 ## Configuration (`appsettings.json` next to `ApexSolePOS.exe`)
@@ -76,7 +116,7 @@ Use `-SkipInstaller` to publish only. Code-sign the executable and installer bef
 }
 ```
 
-- `Storage:DataRoot` empty = `%ProgramData%\ApexSolePOS`. Environment variables are expanded (e.g. `%PUBLIC%\POSData`).
+- `Storage:DataRoot` empty = `%ProgramData%\Apex\SolePOS`. Environment variables are expanded (e.g. `%PUBLIC%\POSData`).
 - The application name and the first-run business name and address come from the brand pack (below); afterwards the
   business name and address are edited in the app.
 - Official logo: `Assets/Branding/d-house-of-super-steps-logo.jpg`, embedded in the executable (and in
@@ -239,16 +279,19 @@ refuses to start if it would serve other computers from a SQLite database.
    ```
    `apex_api` is not a superuser, cannot create databases or roles, owns only the shop's database and may make at
    most 40 connections.
-3. Build the server: `powershell -ExecutionPolicy Bypass -File build\publish.ps1 -Server` (→ `artifacts\publish\server`).
-4. Install it, in PowerShell opened with *Run as administrator*:
+3. Run the setup file on the server and choose **Shop server** (it puts the files and `create-database.sql` in
+   `C:\Program Files\Apex\SolePOS\Server`).
+4. Choose **Set up the shop server** in the Start menu, or with your own settings:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File build\server\Install-ApexServer.ps1 -ServerName shop-server
+   powershell -ExecutionPolicy Bypass -File "C:\Program Files\Apex\SolePOS\Server\Install-ApexServer.ps1" -ServerName shop-server
    ```
    The script copies the program, creates an https certificate for the name (or uses `-CertificateThumbprint` of one
    you have), asks for the `apex_api` password and writes it only to `appsettings.Production.json` (readable by
    Administrators, SYSTEM and the service), finds `pg_dump`, creates the service *Apex SolePOS Server* (virtual
    account `NT SERVICE\ApexSolePOSServer`, automatic start, restarts after a failure), opens TCP 5443 on private and
    domain networks only, and **prints the certificate's SHA-256 fingerprint**: write it down.
+   Run again after an upgrade of the files, it makes a `pg_dump` backup, keeps the previous program and settings, and starts
+   the new version. **The script has not been run on a real server yet.**
 5. Check: `https://shop-server:5443/health` shows `"status":"Healthy"` and the database.
 
 ### 2. Moving an existing standalone shop to the server (optional)
@@ -256,10 +299,10 @@ refuses to start if it would serve other computers from a SQLite database.
 On the server, with the service stopped (`Stop-Service ApexSolePOSServer`) and the shop PC's program closed:
 
 ```powershell
-& "C:\Program Files\Apex SolePOS Server\Apex.SolePOS.Api.exe" migrate-sqlite --source "D:\apexsolepos.db"
+& "C:\Program Files\Apex\SolePOS Server\Apex.SolePOS.Api.exe" migrate-sqlite --source "D:\apexsolepos.db"
 ```
 
-- The original file (copied from `C:\ProgramData\ApexSolePOS\Data` of the shop PC) is only read: it is copied once
+- The original file (copied from `C:\ProgramData\Apex\SolePOS\Data` of the shop PC) is only read: it is copied once
   through SQLite's backup API and its SHA-256 is compared before and after. A database that was not closed properly
   (an unfinished `-wal` file) is refused: open and close the program on that PC once.
 - The server's database must be empty (a fresh install). Every row is copied unchanged: numbers, times, users, audit
@@ -273,7 +316,7 @@ On the server, with the service stopped (`Stop-Service ApexSolePOSServer`) and t
 
 ### 3. Each counter
 
-1. Install the desktop program as usual (`DHouseSuperSteps-POS-Setup-1.0.0.exe`).
+1. Install the desktop program as usual (`D-House-of-Super-Steps-POS-Setup.exe`, *Counter of a shop server*).
 2. On the first screen (or the sign-in window → *Server connection*), choose **Counter of the shop server** (*Connect to the shop server…*), enter
    `shop-server:5443` and press *Test connection*. With the self-signed certificate, compare the fingerprint shown
    with the one the install script printed, tick *The fingerprint is the same as on the server*, and press *Save and
@@ -282,7 +325,7 @@ On the server, with the service stopped (`Stop-Service ApexSolePOSServer`) and t
    registers it as Counter 1. Other computers are registered on **Counters and Computers** (Advanced menu):
    *Use this computer for the counter*. There you also add and rename counters, move a computer to another counter,
    and switch a computer off (its key stops working at once and its sessions end).
-4. The connection settings are in `network.json` in the data folder (`C:\ProgramData\ApexSolePOS`); the counter's key is kept encrypted
+4. The connection settings are in `network.json` in the data folder (`C:\ProgramData\Apex\SolePOS`); the counter's key is kept encrypted
    for the computer (DPAPI). Choosing *Standalone PC* again uses the PC's own SQLite database.
 
 ### Central backup, restore and health
