@@ -28,6 +28,8 @@ public static class DependencyInjection
         services.TryAddSingleton<Licensing.LicenseRestriction>();
         services.TryAddSingleton<Licensing.LicenseGate>();
         services.AddTransient<Licensing.LicenseService>();
+        services.AddTransient<Support.DiagnosticsService>();
+        services.TryAddSingleton(Updates.UpdateVerifier.Production);
         services.AddTransient<AuthenticationService>();
         services.AddTransient<UserManagementService>();
         services.AddTransient<RoleManagementService>();

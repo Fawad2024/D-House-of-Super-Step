@@ -63,6 +63,39 @@ public sealed class DialogService(ThemeService themes)
         return picked == true ? dialog.FileName : null;
     }
 
+    /// <summary>Lets the user choose a signed update file (.apexupdate). Null when cancelled.</summary>
+    public string? PickUpdateFile()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Choose the update file",
+            Filter = "Program updates (*.apexupdate)|*.apexupdate",
+            Multiselect = false,
+            CheckFileExists = true,
+        };
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FileName : null;
+    }
+
+    /// <summary>Asks where to save a support package. Returns the file path, or null when cancelled.</summary>
+    public string? PickSupportPackageToSave(string suggestedName)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save the support file",
+            Filter = "Zip file (*.zip)|*.zip",
+            FileName = suggestedName,
+            DefaultExt = ".zip",
+            AddExtension = true,
+            OverwritePrompt = true,
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+        };
+        var owner = ActiveWindow();
+        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        return picked == true ? dialog.FileName : null;
+    }
+
     /// <summary>Lets the user choose a backup file (.apexbak, or a .db copy from an earlier version). Null when cancelled.</summary>
     public string? PickBackupFile(string title, string? initialFolder)
     {

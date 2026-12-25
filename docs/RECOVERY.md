@@ -81,6 +81,19 @@ Posted sales, payments, stock movements and journal entries can never be deleted
 return or a reversing entry. Restoring a backup returns **all** data to the time of that backup and work done since
 then is lost, so contact support when unsure.
 
+## A program update went wrong
+
+A backup is made before every update started from the program: folder **Before update** next to the database. The program
+also copies the database just before it changes its structure: folder **UpgradeBackups**.
+
+- **Setup was cancelled or failed.** Start the program. It says that the update was not completed and goes on with the old
+  version and the same data. Setup's log is `Updates\setup.log` in the data folder.
+- **"The shop's data could not be updated for this version. It was put back exactly as it was before."** Nothing is lost.
+  Contact support. To go on working meanwhile, install the previous version again with its setup file.
+- **Going back to the older version after working with the new one.** The older version refuses the newer data ("already used
+  with a newer version"). Ask support: the backup from **Before update** must be put back, and everything entered since the
+  update must be entered again.
+
 ## PostgreSQL (network mode)
 
 Backups of a PostgreSQL server are made with PostgreSQL's own `pg_dump` (custom format, compressed; the password is

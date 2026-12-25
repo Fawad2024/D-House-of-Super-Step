@@ -5,184 +5,232 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
              xmlns:services="clr-namespace:Apex.SolePOS.Desktop.Services"
+             xmlns:help="clr-namespace:Apex.SolePOS.Application.Help;assembly=Apex.SolePOS.Application"
+             xmlns:views="clr-namespace:Apex.SolePOS.Desktop.Views"
              xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:HelpViewModel}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <Grid Margin="28,16,28,28" MaxWidth="1150" HorizontalAlignment="Left">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <controls:MessageBanners Grid.ColumnSpan="3" />
-
-            <!-- About: the official logo, unmodified -->
-            <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,16">
-                <StackPanel>
-                    <TextBlock Text="About" Style="{StaticResource SectionTitleText}" />
-                    <Border Style="{StaticResource LogoPlate}" Width="200" Height="204" Padding="8" HorizontalAlignment="Left">
-                        <Image FlowDirection="LeftToRight" Source="{StaticResource LogoImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                               AutomationProperties.Name="{DynamicResource BrandLogoDescription}" />
-                    </Border>
-                    <TextBlock Text="{Binding ApplicationName}" Style="{StaticResource SectionTitleText}" Margin="0,14,0,0" />
-                    <TextBlock Text="{Binding VersionText}" Style="{StaticResource SubtleText}" />
-                    <TextBlock Text="{Binding BusinessName}" Style="{StaticResource BusinessNameText}" FontSize="15" Margin="0,10,0,0" />
-                    <TextBlock Text="{Binding BusinessAddress}" Style="{StaticResource SubtleText}" />
-                    <TextBlock Text="{Binding EngineText, StringFormat='Software engine: {0}'}" Style="{StaticResource CaptionText}" Margin="0,10,0,0" />
-                    <TextBlock Text="{Binding DeveloperName, StringFormat='Developed by {0}'}" Style="{StaticResource CaptionText}" />
-                    <TextBlock Style="{StaticResource CaptionText}">
-                        <Run Text="Licence:" /> <Run Text="{Binding LicenseTitle, Mode=OneWay}" />
-                    </TextBlock>
-                </StackPanel>
-            </Border>
-
-            <!-- Developer and support -->
-            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" Margin="0,0,0,16">
-                <StackPanel>
-                    <TextBlock Text="Software support" Style="{StaticResource SectionTitleText}" />
-                    <TextBlock Text="Developed and supported by" Style="{StaticResource SubtleText}" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding DeveloperName}" FontWeight="SemiBold" FontSize="15" />
-                    <TextBlock Margin="0,10,0,0">
-                        <Run Text="Software Support WhatsApp:" /> <Run Text="{Binding WhatsAppLocal, Mode=OneWay}" FontWeight="SemiBold" />
-                    </TextBlock>
-                    <TextBlock Text="{Binding WhatsAppInternational, StringFormat='From outside Pakistan: {0}'}" Style="{StaticResource CaptionText}" />
-                    <Button Content="Chat with support on WhatsApp" Style="{StaticResource PrimaryButton}" Margin="0,16,0,0" HorizontalAlignment="Left"
-                            controls:Ui.Glyph="{x:Static controls:Icons.Chat}" Command="{Binding OpenWhatsAppCommand}"
-                            ToolTip="Opens https://wa.me/923712218055 in your web browser. Nothing is sent automatically."
-                            AutomationProperties.Name="Chat with software support on WhatsApp" />
-                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0"
-                               Text="Opens WhatsApp in your browser. No shop or customer information is sent: you write the message yourself." />
-                    <Separator />
-                    <TextBlock Text="When you contact support, it helps to say:" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="• What you were doing and the exact message shown" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding VersionText, StringFormat='• The version: {0}'}" TextWrapping="Wrap" />
-                    <TextBlock Text="• Support may ask for the log files (below). They contain no passwords." TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
-
-            <!-- Licence: state for everyone; activation and installing a file need "Manage the licence" -->
-            <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource Card}" Margin="0,0,0,16" AutomationProperties.Name="Licence">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="{x:Static controls:Icons.Key}" Style="{StaticResource IconText}" Margin="0,0,10,0" />
-                        <TextBlock Text="Licence" Style="{StaticResource SectionTitleText}" Margin="0" />
-                    </StackPanel>
-                    <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
-                            Visibility="{Binding LicenseNeedsAttention, Converter={StaticResource BoolToVisibility}}">
+    <UserControl.Resources>
+        <CollectionViewSource x:Key="GroupedTopics" Source="{Binding Topics}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Category" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+    </UserControl.Resources>
+    <Grid Margin="28,8,28,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <controls:MessageBanners />
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}">
+            <!-- ============================== Help topics (offline) ============================== -->
+            <TabItem Header="How to">
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="320" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,16,0">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Warning}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Top" />
-                            <StackPanel>
-                                <TextBlock Text="{Binding LicenseTitle}" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding LicenseMessage}" TextWrapping="Wrap" />
+                            <TextBox DockPanel.Dock="Top" Margin="12,12,12,6" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=150}" MaxLength="80"
+                                     controls:Ui.Placeholder="Search the help" controls:Ui.Glyph="{x:Static controls:Icons.Search}" controls:Ui.IsPrimarySearch="True"
+                                     AutomationProperties.Name="Search the help">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource CaptionText}" Margin="14,6,14,12" TextWrapping="Wrap" Text="This help works without internet." />
+                            <StackPanel DockPanel.Dock="Top" Margin="14,8" Visibility="{Binding HasTopics, Converter={StaticResource InverseBoolToVisibility}}">
+                                <TextBlock Text="Nothing found. Try another word, such as sale, stock or backup." Style="{StaticResource SubtleText}" TextWrapping="Wrap" />
+                                <Button Content="Show all topics" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ClearSearchCommand}" />
                             </StackPanel>
+                            <ListBox ItemsSource="{Binding Source={StaticResource GroupedTopics}}" SelectedItem="{Binding Topic}" SelectionChanged="OnTopicChosen" BorderThickness="0" Background="Transparent"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Help topics">
+                                <ListBox.GroupStyle>
+                                    <GroupStyle>
+                                        <GroupStyle.HeaderTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource CaptionText}" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource Brand.PrimaryText}" Margin="14,10,10,2" />
+                                            </DataTemplate>
+                                        </GroupStyle.HeaderTemplate>
+                                    </GroupStyle>
+                                </ListBox.GroupStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type help:HelpArticle}">
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" Margin="4,2" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
                         </DockPanel>
                     </Border>
-                    <StackPanel Visibility="{Binding LicenseNeedsAttention, Converter={StaticResource InverseBoolToVisibility}}" Margin="0,0,0,8">
-                        <TextBlock Text="{Binding LicenseTitle}" FontWeight="SemiBold" FontSize="15" />
-                        <TextBlock Text="{Binding LicenseMessage}" TextWrapping="Wrap" Style="{StaticResource SubtleText}" />
-                    </StackPanel>
-                    <ItemsControl ItemsSource="{Binding LicenseFacts}" Focusable="False" AutomationProperties.Name="Licence details">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type vm:LicenseFact}">
-                                <StackPanel Width="250" Margin="0,4,12,4">
-                                    <TextBlock Text="{Binding Name}" Style="{StaticResource CaptionText}" />
-                                    <TextBlock Text="{Binding Value}" TextWrapping="Wrap" FontWeight="SemiBold" />
+
+                    <Border Grid.Column="1" Style="{StaticResource Card}" MaxWidth="800" HorizontalAlignment="Left" VerticalAlignment="Top"
+                            Visibility="{Binding HasTopics, Converter={StaticResource BoolToVisibility}}">
+                        <ScrollViewer x:Name="TopicText" VerticalScrollBarVisibility="Auto" Focusable="True" AutomationProperties.Name="Help topic">
+                            <StackPanel Margin="4,0,12,4">
+                                <TextBlock Text="{Binding Topic.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock Text="{Binding Topic.Summary}" Style="{StaticResource SubtleText}" FontSize="15" TextWrapping="Wrap" Margin="0,4,0,14" />
+                                <ItemsControl ItemsSource="{Binding Steps}" Focusable="False" AutomationProperties.Name="Steps">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:HelpStep}">
+                                            <DockPanel Margin="0,0,0,10">
+                                                <Border DockPanel.Dock="Left" Width="28" Height="28" CornerRadius="14" Background="{DynamicResource App.SurfaceAlt}"
+                                                        BorderBrush="{DynamicResource App.Border}" BorderThickness="1" VerticalAlignment="Top" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding Number}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <TextBlock controls:MarkedText.Text="{Binding Text}" FontSize="15" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Visibility="{Binding IsShortcuts, Converter={StaticResource BoolToVisibility}}">
+                                    <ItemsControl ItemsSource="{Binding Shortcuts}" Focusable="False" AutomationProperties.Name="Keyboard shortcuts">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type services:KeyboardShortcut}">
+                                                <Grid Margin="0,3">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="150" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Background="{DynamicResource App.SurfaceAlt}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
+                                                            CornerRadius="4" Padding="6,1" HorizontalAlignment="Left">
+                                                        <TextBlock Text="{Binding Keys}" FontFamily="Consolas" FontSize="12.5" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Action}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                <Button Content="{Binding OpenPageText}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                        controls:Ui.Glyph="{x:Static controls:Icons.Forward}" Command="{Binding OpenTopicPageCommand}"
+                                        Visibility="{Binding OpenPageText, Converter={StaticResource TextToVisibility}}" />
+                                <StackPanel Margin="0,18,0,0" Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Good to know" Style="{StaticResource SectionTitleText}" />
+                                    <ItemsControl ItemsSource="{Binding Topic.Notes}" Focusable="False" AutomationProperties.Name="Good to know">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,3">
+                                                    <TextBlock Text="•" Margin="0,0,8,0" />
+                                                    <TextBlock controls:MarkedText.Text="{Binding}" TextWrapping="Wrap" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </TabItem>
 
-                    <StackPanel Visibility="{Binding ShowLicenseActions, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,0">
-                        <Separator />
-                        <TextBlock Text="Activation request" Style="{StaticResource FieldLabel}" />
-                        <TextBlock TextWrapping="Wrap" Style="{StaticResource SubtleText}"
-                                   Text="To get or renew a licence, copy this request and send it yourself to Apex Integrated Services on WhatsApp or by e-mail. It holds only what is listed below; nothing is sent by the program." />
-                        <TextBlock Text="{Binding ActivationSummary}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                        <TextBox Text="{Binding ActivationCode, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12"
-                                 MaxHeight="70" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0" AutomationProperties.Name="Activation request" />
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Copy activation request" Style="{StaticResource SecondaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Forward}"
-                                    Command="{Binding CopyActivationRequestCommand}" />
-                            <Button Content="Install licence file…" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" controls:Ui.Glyph="{x:Static controls:Icons.Key}"
-                                    Command="{Binding InstallLicenseCommand}"
-                                    ToolTip="Choose the .apexlic file Apex Integrated Services sent you. Its signature is checked before it is installed." />
-                        </StackPanel>
-                        <StackPanel Visibility="{Binding HasLicenseHistory, Converter={StaticResource BoolToVisibility}}" Margin="0,14,0,0">
-                            <TextBlock Text="Licences installed on this shop" Style="{StaticResource FieldLabel}" />
-                            <ItemsControl ItemsSource="{Binding LicenseHistory}" Focusable="False" AutomationProperties.Name="Licence history">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:LicenseHistoryRow}">
-                                        <TextBlock TextWrapping="Wrap" Margin="0,2">
-                                            <Run Text="{Binding LicenseId, Mode=OneWay}" FontWeight="SemiBold" /> <Run Text="{Binding Type, Mode=OneWay}" />
-                                            <Run Text="· until" /> <Run Text="{Binding Expires, Mode=OneWay}" /> <Run Text="· installed" />
-                                            <Run Text="{Binding Installed, Mode=OneWay}" /> <Run Text="·" /> <Run Text="{Binding State, Mode=OneWay}" Foreground="{DynamicResource App.TextMuted}" />
-                                        </TextBlock>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </StackPanel>
-                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,10,0,0" TextWrapping="Wrap"
-                               Visibility="{Binding LicensingRequired, Converter={StaticResource BoolToVisibility}}"
-                               Text="The licence never deletes or locks your records. If it ends, everything can still be viewed, printed, exported and backed up." />
-                </StackPanel>
-            </Border>
+            <TabItem Header="Contact support">
+                <views:SupportPanel DataContext="{Binding Support}" />
+            </TabItem>
 
-            <!-- Keyboard shortcuts -->
-            <Border Grid.Row="3" Style="{StaticResource Card}" VerticalAlignment="Top">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <TextBlock Text="{x:Static controls:Icons.Keyboard}" Style="{StaticResource IconText}" Margin="0,0,10,0" />
-                        <TextBlock Text="Keyboard shortcuts" Style="{StaticResource SectionTitleText}" Margin="0" />
-                    </StackPanel>
-                    <ItemsControl ItemsSource="{Binding Shortcuts}" Focusable="False" AutomationProperties.Name="Keyboard shortcuts">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type services:KeyboardShortcut}">
-                                <Grid Margin="0,3">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="150" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Background="{DynamicResource App.SurfaceAlt}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
-                                            CornerRadius="4" Padding="6,1" HorizontalAlignment="Left">
-                                        <TextBlock Text="{Binding Keys}" FontFamily="Consolas" FontSize="12.5" />
-                                    </Border>
-                                    <TextBlock Grid.Column="1" Text="{Binding Action}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
+            <TabItem Header="Updates" Visibility="{Binding HasUpdates, Converter={StaticResource BoolToVisibility}}">
+                <views:UpdatesPanel DataContext="{Binding Updates}" />
+            </TabItem>
 
-            <!-- Troubleshooting -->
-            <Border Grid.Row="3" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
-                <StackPanel>
-                    <TextBlock Text="Troubleshooting" Style="{StaticResource SectionTitleText}" />
-                    <TextBlock Text="Shop data folder" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding DataFolder}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="13" />
-                    <TextBlock Text="Log files (for support)" Style="{StaticResource FieldLabel}" Margin="0,10,0,6" />
-                    <TextBlock Text="{Binding LogsFolder}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="13" />
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <Button Content="Open log folder" Style="{StaticResource SecondaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Folder}"
-                                Command="{Binding OpenLogsFolderCommand}" />
-                        <Button Content="Open data folder" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" controls:Ui.Glyph="{x:Static controls:Icons.Folder}"
-                                Command="{Binding OpenDataFolderCommand}" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding RuntimeText}" Style="{StaticResource CaptionText}" Margin="0,14,0,0" TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
-        </Grid>
-    </ScrollViewer>
+            <TabItem Header="About and licence">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <DockPanel Margin="0,12,12,20" MaxWidth="1150" HorizontalAlignment="Left">
+                        <!-- About: the official logo, unmodified -->
+                        <Border DockPanel.Dock="Left" Width="300" Style="{StaticResource Card}" Margin="0,0,16,16" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Text="About" Style="{StaticResource SectionTitleText}" />
+                                <Border Style="{StaticResource LogoPlate}" Width="200" Height="204" Padding="8" HorizontalAlignment="Left">
+                                    <Image FlowDirection="LeftToRight" Source="{StaticResource LogoImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                                           AutomationProperties.Name="{DynamicResource BrandLogoDescription}" />
+                                </Border>
+                                <TextBlock Text="{Binding ApplicationName}" Style="{StaticResource SectionTitleText}" Margin="0,14,0,0" />
+                                <TextBlock Text="{Binding VersionText}" Style="{StaticResource SubtleText}" />
+                                <TextBlock Text="{Binding BusinessName}" Style="{StaticResource BusinessNameText}" FontSize="15" Margin="0,10,0,0" />
+                                <TextBlock Text="{Binding BusinessAddress}" Style="{StaticResource SubtleText}" />
+                                <TextBlock Text="{Binding EngineText, StringFormat='Software engine: {0}'}" Style="{StaticResource CaptionText}" Margin="0,10,0,0" />
+                                <TextBlock Text="{Binding DeveloperName, StringFormat='Developed by {0}'}" Style="{StaticResource CaptionText}" />
+                                <TextBlock Style="{StaticResource CaptionText}">
+                                    <Run Text="Licence:" /> <Run Text="{Binding LicenseTitle, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Licence: state for everyone; activation and installing a file need "Manage the licence" -->
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,16" VerticalAlignment="Top" AutomationProperties.Name="Licence">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="{x:Static controls:Icons.Key}" Style="{StaticResource IconText}" Margin="0,0,10,0" />
+                                    <TextBlock Text="Licence" Style="{StaticResource SectionTitleText}" Margin="0" />
+                                </StackPanel>
+                                <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
+                                        Visibility="{Binding LicenseNeedsAttention, Converter={StaticResource BoolToVisibility}}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Warning}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Top" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding LicenseTitle}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding LicenseMessage}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <StackPanel Visibility="{Binding LicenseNeedsAttention, Converter={StaticResource InverseBoolToVisibility}}" Margin="0,0,0,8">
+                                    <TextBlock Text="{Binding LicenseTitle}" FontWeight="SemiBold" FontSize="15" />
+                                    <TextBlock Text="{Binding LicenseMessage}" TextWrapping="Wrap" Style="{StaticResource SubtleText}" />
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding LicenseFacts}" Focusable="False" AutomationProperties.Name="Licence details">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:LicenseFact}">
+                                            <StackPanel Width="250" Margin="0,4,12,4">
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource CaptionText}" />
+                                                <TextBlock Text="{Binding Value}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <StackPanel Visibility="{Binding ShowLicenseActions, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,0">
+                                    <Separator />
+                                    <TextBlock Text="Activation request" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock TextWrapping="Wrap" Style="{StaticResource SubtleText}"
+                                               Text="To get or renew a licence, copy this request and send it yourself to Apex Integrated Services on WhatsApp or by e-mail. It holds only what is listed below; nothing is sent by the program." />
+                                    <TextBlock Text="{Binding ActivationSummary}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                    <TextBox Text="{Binding ActivationCode, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12"
+                                             MaxHeight="70" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0" AutomationProperties.Name="Activation request" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button Content="Copy activation request" Style="{StaticResource SecondaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Forward}"
+                                                Command="{Binding CopyActivationRequestCommand}" />
+                                        <Button Content="Install licence file…" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" controls:Ui.Glyph="{x:Static controls:Icons.Key}"
+                                                Command="{Binding InstallLicenseCommand}"
+                                                ToolTip="Choose the .apexlic file Apex Integrated Services sent you. Its signature is checked before it is installed." />
+                                    </StackPanel>
+                                    <StackPanel Visibility="{Binding HasLicenseHistory, Converter={StaticResource BoolToVisibility}}" Margin="0,14,0,0">
+                                        <TextBlock Text="Licences installed on this shop" Style="{StaticResource FieldLabel}" />
+                                        <ItemsControl ItemsSource="{Binding LicenseHistory}" Focusable="False" AutomationProperties.Name="Licence history">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:LicenseHistoryRow}">
+                                                    <TextBlock TextWrapping="Wrap" Margin="0,2">
+                                                        <Run Text="{Binding LicenseId, Mode=OneWay}" FontWeight="SemiBold" /> <Run Text="{Binding Type, Mode=OneWay}" />
+                                                        <Run Text="· until" /> <Run Text="{Binding Expires, Mode=OneWay}" /> <Run Text="· installed" />
+                                                        <Run Text="{Binding Installed, Mode=OneWay}" /> <Run Text="·" /> <Run Text="{Binding State, Mode=OneWay}" Foreground="{DynamicResource App.TextMuted}" />
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                           Visibility="{Binding LicensingRequired, Converter={StaticResource BoolToVisibility}}"
+                                           Text="The licence never deletes or locks your records. If it ends, everything can still be viewed, printed, exported and backed up." />
+                            </StackPanel>
+                        </Border>
+                    </DockPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
 </UserControl>

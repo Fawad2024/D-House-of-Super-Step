@@ -101,6 +101,9 @@ public sealed class BackupService(
     /// <summary>The folder (next to the database) that keeps the copy made just before a restore.</summary>
     public const string PreRestoreFolderName = "Before restore";
 
+    /// <summary>The folder (next to the database) that keeps the copies made just before program updates.</summary>
+    public const string PreUpdateFolderName = "Before update";
+
     private static readonly string[] StatusKeys =
     [
         AppSettingKeys.LastBackupUtc, AppSettingKeys.LastBackupPath, AppSettingKeys.LastAutomaticBackupUtc, AppSettingKeys.BackupPassword,
@@ -190,6 +193,27 @@ public sealed class BackupService(
     {
         var folder = Path.Combine(Path.GetDirectoryName(databaseBackup.DatabaseLocation) ?? ".", PreRestoreFolderName);
         return await RunAsync(BackupKind.BeforeRestore, folder, settings: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// The copy made just before a program update, into <see cref="PreUpdateFolderName"/> next to the database (like the
+    /// copy before a restore: never encrypted or copied elsewhere). An update is not started when this fails.
+    /// </summary>
+    internal async Task<BackupRunResult> CreatePreUpdateBackupAsync(Guid? userId, CancellationToken cancellationToken)
+    {
+        var started = Now;
+        var folder = Path.Combine(Path.GetDirectoryName(databaseBackup.DatabaseLocation) ?? ".", PreUpdateFolderName);
+        try
+        {
+            var run = await RunAsync(BackupKind.BeforeUpgrade, folder, settings: null, cancellationToken);
+            await RecordAsync(BackupKind.BeforeUpgrade, started, run, userId, audit: null, cancellationToken);
+            return run;
+        }
+        catch (Exception ex) when (IsBackupFailure(ex))
+        {
+            logger.LogError(ex, "The backup before a program update failed");
+            throw new AppValidationException("The update was not started: the backup before it could not be made. Check the free space on the disk, then try again.", ex);
+        }
     }
 
     /// <summary>The saved backup password (DPAPI, this Windows installation), to open the shop's own encrypted backups.</summary>

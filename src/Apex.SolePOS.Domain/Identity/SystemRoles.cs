@@ -89,6 +89,7 @@ public static class SystemRoles
             Permissions.AuditLogView,
             Permissions.BackupCreate,
             Permissions.SettingsView,
+            Permissions.SupportDiagnostics,
             Permissions.TaxView,
             Permissions.NavigationAdvanced,
         ],

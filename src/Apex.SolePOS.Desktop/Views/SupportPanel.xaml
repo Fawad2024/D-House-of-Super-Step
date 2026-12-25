@@ -1,0 +1,104 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.SupportPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             xmlns:support="clr-namespace:Apex.SolePOS.Application.Support;assembly=Apex.SolePOS.Application"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:SupportViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <Grid Margin="0,12,12,20" MaxWidth="1150" HorizontalAlignment="Left">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <controls:MessageBanners Grid.ColumnSpan="3" />
+
+            <!-- Contact -->
+            <Border Grid.Row="1" Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Text="{Binding ApplicationName}" Style="{StaticResource SectionTitleText}" FontSize="20" Margin="0" />
+                    <TextBlock Text="{Binding PoweredBy}" Style="{StaticResource SubtleText}" />
+                    <TextBlock Text="Developed by:" Style="{StaticResource CaptionText}" Margin="0,16,0,0" />
+                    <TextBlock Text="{Binding DeveloperName}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+                    <TextBlock Text="Software Support WhatsApp:" Style="{StaticResource CaptionText}" Margin="0,14,0,0" />
+                    <TextBlock Text="{Binding WhatsAppLocal}" FontWeight="SemiBold" FontSize="24" />
+                    <TextBlock Text="{Binding WhatsAppInternational, StringFormat='From outside Pakistan: {0}'}" Style="{StaticResource CaptionText}" />
+                    <Button Content="Contact Support" Style="{StaticResource PrimaryButton}" FontSize="17" MinHeight="50" Padding="26,0" Margin="0,18,0,0" HorizontalAlignment="Left"
+                            controls:Ui.Glyph="{x:Static controls:Icons.Chat}" Command="{Binding ContactSupportCommand}"
+                            ToolTip="{Binding WhatsAppLink, StringFormat='Opens {0} in your web browser'}" ToolTipService.ShowDuration="20000"
+                            AutomationProperties.Name="Contact support on WhatsApp" />
+                    <TextBlock Text="{Binding WhatsAppLink}" Style="{StaticResource CaptionText}" Margin="0,8,0,0" />
+                    <CheckBox Content="Start with a prepared message" IsChecked="{Binding UsePreparedMessage}" Margin="0,14,0,4" />
+                    <Border Background="{DynamicResource App.SurfaceAlt}" CornerRadius="6" Padding="12,8"
+                            Visibility="{Binding UsePreparedMessage, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding PreparedMessage}" TextWrapping="Wrap" />
+                    </Border>
+                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,10,0,0" TextWrapping="Wrap"
+                               Text="Nothing is sent by the program. WhatsApp opens, you write or change the message and press Send yourself. No shop or customer information is added." />
+                    <Separator />
+                    <TextBlock Text="It helps to say:" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="• What you were doing" TextWrapping="Wrap" />
+                    <TextBlock Text="• The exact message on the screen (a photo is fine)" TextWrapping="Wrap" />
+                    <TextBlock Text="• The program version shown on this page" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!-- Diagnostics -->
+            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Check again" Style="{StaticResource SubtleButton}" controls:Ui.Glyph="{x:Static controls:Icons.Refresh}"
+                                Command="{Binding RefreshCommand}" />
+                        <TextBlock Text="State of the program" Style="{StaticResource SectionTitleText}" VerticalAlignment="Center" Margin="0" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding States}" Focusable="False" Margin="0,8,0,0" AutomationProperties.Name="State of the program">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type support:DeviceState}">
+                                <Grid Margin="0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="140" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource App.TextMuted}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="1" Text="{x:Static controls:Icons.Warning}" Style="{StaticResource IconText}" FontSize="13"
+                                               Foreground="{DynamicResource Status.WarningText}" Margin="0,2,6,0" VerticalAlignment="Top" ToolTip="Needs attention"
+                                               Visibility="{Binding NeedsAttention, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding State}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Visibility="{Binding CanSavePackage, Converter={StaticResource BoolToVisibility}}">
+                        <Separator />
+                        <TextBlock Text="File for support" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap"
+                                   Text="If support asks for it, save this file and send it to them yourself. It holds the state above and the program's error list. Passwords, customers, suppliers, staff names, sales and amounts are left out." />
+                        <Button Content="Save support file…" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                controls:Ui.Glyph="{x:Static controls:Icons.Save}" Command="{Binding SavePackageCommand}" />
+                        <Expander Header="See what it says" Margin="0,12,0,0">
+                            <TextBox Text="{Binding Report, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" MaxHeight="260" Margin="0,8,0,0"
+                                     VerticalScrollBarVisibility="Auto" AcceptsReturn="True" AutomationProperties.Name="Contents of the support file" />
+                        </Expander>
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button Content="Open log folder" Style="{StaticResource SubtleButton}" controls:Ui.Glyph="{x:Static controls:Icons.Folder}"
+                                    Command="{Binding OpenLogsFolderCommand}" ToolTip="{Binding LogsFolder}" />
+                            <Button Content="Open data folder" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" controls:Ui.Glyph="{x:Static controls:Icons.Folder}"
+                                    Command="{Binding OpenDataFolderCommand}" ToolTip="{Binding DataFolder}" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="The full log files in the log folder can contain names from your shop. Send only the support file." />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

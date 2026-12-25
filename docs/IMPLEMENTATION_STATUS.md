@@ -791,6 +791,36 @@ a licence; a build for another retailer can switch licensing on.
 - Only one brand pack exists (`d-house-of-super-steps`); adding another is copying the folder and changing its files
   (DEPLOYMENT.md).
 
+## Prompt 27 — Help, WhatsApp support and updates ✅
+
+| Requirement | Status | Where |
+|---|---|---|
+| Application, engine, developer, WhatsApp number and link shown | ✅ | Help and Support → *Contact support* (`SupportPanel`), from the brand pack and `ProductInfo` |
+| Prominent *Contact Support* button, official link, optional prepared message | ✅ | `ProductInfo.SupportLink` / `SupportMessage`; opens the browser only when pressed; the message names the program only |
+| Help topics (13 how-to topics and keyboard shortcuts) | ✅ | `HelpCatalog`; test: every button named exists on a screen |
+| Searchable, offline | ✅ | `HelpSearch` (word starts, common Roman Urdu words); part of the program |
+| Diagnostics: version, database status and size, hardware, last backup, licence | ✅ | *State of the program* (`DiagnosticsService`, `ComputerInspector`) |
+| Export support diagnostics, redacted | ✅ | *Save support file…*: report and value-free support log only; permission `support.diagnostics`; audited; never sent |
+| Manual and optional automatic update checks | ✅ code, ⬜ address | *Updates* tab (`updates.manage`); the daily check is off by default and only shows a notice; needs `updates.manifestUrl` in the brand pack |
+| Signed manifest, release notes, integrity verification | ✅ | `.apexupdate`, ECDSA P-256, separate update keys; size and SHA-256 of the setup file. Update key `apex-updates-2026-1` (public half in `UpdatePublicKeys`, private half offline) |
+| Administrator-controlled installation | ✅ | Permission, confirmation, Windows permission question, visible setup |
+| Pre-update backup | ✅ | `BackupService.CreatePreUpdateBackupAsync` (folder *Before update*); no backup, no update |
+| Migration compatibility | ✅ | The manifest lists its database steps and oldest version; an older program refuses newer data |
+| Failure recovery | ✅ | Marker reviewed at the next start; failed migration puts the data back; advice at a failed start; RECOVERY.md |
+| No unverified packages, no hidden remote control | ✅ | Checked file is locked until started; tests on the source and the remote contracts |
+| Signing tool and publish step | ✅ | `apex-license sign-update` / `inspect-update`; `publish.ps1 -UpdateKey … -ReleaseNotes …`; the installer version comes from the build |
+
+### Known limitations / follow-ups from Prompt 27
+
+- **No update address for D House yet**: updates are installed from a file. To allow checking over the internet, add
+  `updates.manifestUrl` to the brand pack (DEPLOYMENT.md, *Signed program updates*).
+- Copies installed before the update key was added (2026-12-25) must be updated once by hand.
+- A real installation from start to finish was not tried: Inno Setup is not on the development PC. The tests use a setup file
+  that is never run.
+- The setup file has no Windows code signature yet (roadmap 14).
+- Counters of a shop server are updated by hand, after the server.
+- The support log starts with this version; earlier errors are only in the full log.
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -811,5 +841,6 @@ a licence; a build for another retailer can switch licensing on.
 | 12. Backup, security and data protection | Backups (daily, weekly, monthly, on closing, extra copies, encryption, history), in-app restore with checks, recovery guide; audit history with before/after values, log redaction, network HTTPS guard | ✅ Prompts 23 and 24 (data import from Excel: product import/export in Prompt 06) |
 | 13. Network and future expansion | Optional multi-counter deployment: shop server (API + PostgreSQL), counters through the API, terminal registration, central backup and health, SQLite → PostgreSQL move; multi-branch prepared | ✅ Prompt 25 |
 | 13a. Licensing (optional) | Brand packs; offline signed licence files (ECDSA), evaluation, grace, read-only after expiry, developer-only generator; off for the D House build | ✅ Prompt 26 |
+| 13b. Help, support and updates | Offline searchable help, WhatsApp support, redacted diagnostics, signed updates with backup and recovery | ✅ Prompt 27 (online update address optional, not set) |
 | 14. Release hardening | Installer build in CI, code signing, start-up performance, accessibility review | ⬜ |
 | 16. Multi-branch | Controlled offline synchronisation (design in ARCHITECTURE.md; not implemented) | ⬜ |

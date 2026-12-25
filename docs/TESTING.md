@@ -22,6 +22,19 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-24 (Prompt 27, help, support and updates)
+
+| Check | Result |
+|---|---|
+| Build | 0 warnings, 0 errors |
+| All tests | **972 passed**, 0 failed, **2 skipped** (`PostgreSql_server_enforces_the_same_rules` and `A_shop_moves_to_a_real_postgresql_server`: no `APEX_TEST_POSTGRES` server configured) — 974 in all (601 unit, 373 integration). The integration classes were run in parallel processes |
+| New unit tests | `HelpTests`: every promised topic, search (also Roman Urdu), every button named in the help exists, official WhatsApp link and message. `SupportPackageTests`: private details removed, package holds only the report and the value-free log. `UpdateTests`: changed, foreign and badly formed updates refused, separate keys, https only, size limit, setup started in one place only, no remote contract |
+| New integration tests | `UpdateTests` (11): whole update with backup, confirmation at the next start; changed setup file never started; checked file cannot be replaced; wrong shop, older version, skipped version and unknown data refused; from a USB drive; no backup, no update; setup refused or unfinished; daily check off by default and never downloads; permissions; diagnostics; failed data upgrade put back; older program refuses newer data. The setup file is never run |
+| Signing tool | Dry run with a throwaway key: `new-key`, `sign-update`, `inspect-update`; the program refuses the file. The real update key pair was checked to match; nothing was signed with it |
+| Off-screen screenshots (light and dark) | Topic, search, nothing found, shortcuts, contact support, updates (not set up, from a file only, offered, blocked, refused, notice), about and licence |
+| Vulnerable packages | None reported |
+| Not tried | A real installation with Inno Setup; opening WhatsApp from the button (the link itself is tested) |
+
 ## Results — 2026-12-22 (Prompt 26, licensing and branding)
 
 | Step | Result |

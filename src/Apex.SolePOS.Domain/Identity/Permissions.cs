@@ -116,6 +116,8 @@ public static class Permissions
     public const string SettingsView = "settings.view";
     public const string SettingsManage = "settings.manage";
     public const string LicenseManage = "license.manage";
+    public const string UpdatesManage = "updates.manage";
+    public const string SupportDiagnostics = "support.diagnostics";
     public const string NavigationAdvanced = "navigation.advanced";
 
     /// <summary>Every permission in display order (grouped by <see cref="PermissionCategories"/>).</summary>
@@ -220,6 +222,8 @@ public static class Permissions
         new(SettingsView, PermissionCategories.Administration, "View settings", "See business details and device settings."),
         new(SettingsManage, PermissionCategories.Administration, "Manage settings", "Change business details, devices and security settings."),
         new(LicenseManage, PermissionCategories.Administration, "Manage the licence", "Prepare the activation request and install licence files."),
+        new(UpdatesManage, PermissionCategories.Administration, "Install program updates", "Check for updates, switch the automatic check on or off, and install a verified update."),
+        new(SupportDiagnostics, PermissionCategories.Administration, "Save support diagnostics", "Save a file for software support with the program's state and errors, without business data."),
         new(NavigationAdvanced, PermissionCategories.Administration, "Use the full menu", "Switch to the advanced menu with every module."),
     ];
 

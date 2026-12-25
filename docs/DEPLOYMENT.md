@@ -173,6 +173,34 @@ Upgrading from version 1.0.0 builds before the complete database architecture (P
 profile into the new organization and main-branch tables, keeps every user's role and converts the opening balances
 to exact paisa; no data is entered again.
 
+## Signed program updates
+
+The update key `apex-updates-2026-1` was made on 2026-12-25 and its **public** half is in `UpdatePublicKeys`
+(`src\Apex.SolePOS.Application\Updates\UpdateManifest.cs`). The private half is kept by Apex Integrated Services outside any
+repository, beside but separate from the licence key.
+
+- **Back it up offline** (USB drive, password-protected archive). Without it no update can be signed for installed copies.
+- Sign only real, tested releases with it: every installed copy believes what it signs. For trials make a throwaway key.
+- To replace it: `apex-license new-key --key-id apex-updates-<year>-<n> --out <offline folder>`, add the new public key, and
+  ship that version signed with the old key. Remove the old public key in a later version (at once if the key was stolen).
+- Optional, for checking over the internet: publish at a fixed https address and add it to the brand pack's `brand.json`:
+   `"updates": { "manifestUrl": "https://…/latest.apexupdate" }`. Without it, updates are installed from a file.
+
+For each release:
+
+1. Raise `<Version>` (and `AssemblyVersion`, `FileVersion`, `InformationalVersion`) in `Directory.Build.props`. The installer
+   takes its version from there.
+2. Write the release notes, one change per line, in plain words.
+3. ```powershell
+   powershell -ExecutionPolicy Bypass -File build\publish.ps1 -UpdateKey <key>.private.pem -ReleaseNotes notes.txt -MinimumVersion 1.0.0 -PackageUrl https://…/<setup file>.exe
+   ```
+   This writes `<setup file>.apexupdate` beside the installer (needs Inno Setup 6). Leave out `-PackageUrl` when the update is
+   only handed over as files.
+4. Check it with `apex-license inspect-update <file>`, try it on a test PC, then publish both files (setup file first) or send
+   both to the shop.
+
+What happens on the shop PC is described in SECURITY.md (*Program updates*); going back to an older version in RECOVERY.md.
+
 ## Network mode (optional: several billing counters)
 
 Standalone is the default and needs none of this: one PC, its own SQLite file, no server, no internet. Use network

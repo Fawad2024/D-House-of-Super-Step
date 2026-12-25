@@ -261,6 +261,7 @@ shows them as "(hidden: purchase cost)" to anyone without "View purchase costs".
 | Backup creation, database restoration | `backup.created`, `backup.restored`, `backup.failed` | file, destination |
 | System configuration changes | `settings.changed`, `tax.settings_changed`, `fbr.settings_changed`, `labels.settings_changed` | every changed setting before/after; secrets only as "(changed)" |
 | Licence activation | `license.activated`, `license.rejected` | licence ID, customer, type, scope, computers, expiry, the licence it replaces; for a refused file the reason (changed, another installation, already ended) |
+| Program updates and support files | `updates.automatic_check_changed`, `updates.rejected`, `updates.started`, `updates.installed`, `updates.not_installed`, `support.package_prepared` | versions, reason of a refusal, backup file |
 
 - Sign-in success/failure/lockout, sign-out, setup, opening balances, password changes and resets, PIN set and
   removed, recovery keys created, account recovery (success and failure), user creation/activation/role changes,
@@ -399,6 +400,36 @@ packages** in any project, including transitive ones. Package versions are pinne
 - Installing a licence and seeing the activation request need `license.manage` (Owner, Administrator); everyone signed
   in can see the licence state.
 
+## Program updates
+
+- **Signed.** An update is a manifest (`.apexupdate`: brand, version, setup file name, size, SHA-256, database steps, release
+  notes) signed with ECDSA P-256 / SHA-256. The keys (`UpdatePublicKeys`) are separate from the licence keys. The program
+  holds only public keys (now `apex-updates-2026-1`); without a listed key every update is refused.
+- **Nothing unverified runs.** `UpdateManager.InstallAsync` verifies the signature again, then brand, version (only newer),
+  oldest supported version and database steps, then the setup file's size and SHA-256. The file stays open without write or
+  delete sharing from that check until setup has started, so it cannot be swapped in between.
+- **A person decides.** Checking and installing need `updates.manage` (Owner, Administrator) and a confirmation; Windows then
+  asks for its own permission. Setup runs visibly. There is no silent installation.
+- **The daily check is optional and off by default.** It reads the manifest over https once a day and only shows a notice. The
+  request contains nothing about the shop, the computer or the installed version. Redirects are not followed.
+- **No remote control.** Nothing in the program accepts commands from outside; updates are not reachable through the shop
+  server's API (tested).
+- **Failure.** Without a successful backup nothing is installed. If a database upgrade fails, the copy made just before it is
+  put back. An older program refuses to open data that a newer version has changed.
+- **Audit:** `updates.automatic_check_changed`, `updates.rejected`, `updates.started`, `updates.installed`,
+  `updates.not_installed`.
+
+## Support diagnostics
+
+- A support package is saved only by a person with `support.diagnostics` (Owner, Administrator, Manager), to a place they
+  choose, and is recorded as `support.package_prepared`. The program never sends it.
+- It holds `diagnostics.txt` (shown on the page first) and the **support log** (`support-YYYYMMDD.log`). That log holds
+  warnings and errors with the fixed wording of each message, **without the values** (names, numbers, paths), plus the type
+  and code location of the error. Messages of the shop's own rules are dropped, and Windows/.NET messages go through
+  `SupportRedactor` (secrets, quoted text, e-mails, phone/CNIC/tax/account numbers, user folders, server names).
+- The full log (`desktop-YYYYMMDD.log`), the database, the computer name and the business name are never in the package.
+- The *Contact Support* button opens the fixed official link. The optional message names the program only.
+
 ## Remaining risks
 
 | Risk | Why it remains | What reduces it |
@@ -412,6 +443,8 @@ packages** in any project, including transitive ones. Package versions are pinne
 | Audit "before" values limited to 2 000 characters | Keeps the log light | Long values are cut, never silently dropped |
 | New package vulnerabilities after release | Advisories appear later | Re-run the dependency check before each release |
 | Licence dates follow the PC clock | Licensing is offline by design (no time server) | Turning the clock back is visible in the audit log times; a renewal is still needed for a new expiry |
+| Loss or theft of the update signing key | Anyone with it could sign a program that shops accept | Keep it offline and apart from the licence key; replace it by shipping a version with a new public key and without the old one |
+| The setup file has no Windows code signature yet | Windows shows "Unknown publisher" when installing | The program checks its own signature first; a code-signing certificate is planned (roadmap 14) |
 | Loss or theft of the licence signing key | Anyone with it can issue licences | Kept offline (USB drive, password-protected archive); replace by adding a new public key under a new key ID and issuing new licences |
 
 

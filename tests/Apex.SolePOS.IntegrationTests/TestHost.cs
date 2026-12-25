@@ -133,6 +133,8 @@ public sealed class TestHost : IAsyncDisposable
         return template;
     }
 
+    public IServiceProvider Services => _provider;
+
     public T Get<T>() where T : notnull => _provider.GetRequiredService<T>();
 
     public AppDbContext CreateDbContext() => Get<AppDbContextFactory>().CreateContext();

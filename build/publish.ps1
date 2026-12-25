@@ -11,11 +11,19 @@
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File build\publish.ps1 -Brand another-shoe-shop
   Builds the same engine for another retailer's brand pack (Brands\another-shoe-shop).
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File build\publish.ps1 -UpdateKey D:\ApexKeys\apex-updates-2026-1.private.pem -ReleaseNotes notes.txt
+  Also writes the signed update file (.apexupdate) beside the installer. Raise <Version> in Directory.Build.props first.
 #>
 param(
     [string]$Configuration = 'Release',
     [string]$Brand = 'd-house-of-super-steps',
     [switch]$SkipInstaller,
+    # Sign the installer as a program update (the key stays outside the repository; it is only read here).
+    [string]$UpdateKey,
+    [string]$ReleaseNotes,
+    [string]$MinimumVersion = '1.0.0',
+    [string]$PackageUrl,
     [switch]$Server
 )
 $ErrorActionPreference = 'Stop'
@@ -33,6 +41,11 @@ if ($Server) {
     # The server's settings are written by Install-ApexServer.ps1; the development settings are not shipped.
     Remove-Item (Join-Path $serverDir 'appsettings.Development.json') -ErrorAction SilentlyContinue
     Write-Host "Server published to $serverDir"
+}
+if ($UpdateKey) {
+    if (-not (Test-Path $UpdateKey)) { throw "Update key not found: $UpdateKey" }
+    if (-not $ReleaseNotes -or -not (Test-Path $ReleaseNotes)) { throw 'An update needs -ReleaseNotes (a text file, one change per line).' }
+    if ($SkipInstaller) { throw 'An update needs the installer; leave out -SkipInstaller.' }
 }
 $publishDir = Join-Path $root 'artifacts\publish\desktop'
 
@@ -55,11 +68,21 @@ $iscc = @(
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) {
     Write-Warning 'Inno Setup 6 was not found; the installer was not built. Install it from https://jrsoftware.org/isinfo.php and run this script again.'
+    if ($UpdateKey) { throw 'The update was not signed because there is no installer.' }
     return
 }
+$version = (dotnet msbuild (Join-Path $root 'src\Apex.SolePOS.Desktop\Apex.SolePOS.Desktop.csproj') -getProperty:Version).Trim()
 $brandIcon = (dotnet msbuild (Join-Path $root 'src\Apex.SolePOS.Desktop\Apex.SolePOS.Desktop.csproj') "-p:ApexBrand=$Brand" -getProperty:BrandIcon).Trim()
 $images = [IO.Path]::GetFullPath((Join-Path $brandFolder $brandInfo.installer.images))
 $appId = '{{' + $brandInfo.installer.appId.Trim('{', '}') + '}'
 & $iscc "/DBrandAppName=$($brandInfo.applicationName)" "/DBrandAppId=$appId" "/DBrandFileName=$($brandInfo.installer.fileName)" `
-    "/DBrandIcon=$brandIcon" "/DBrandImages=$images" (Join-Path $root 'installer\ApexSolePOS.iss')
+    "/DAppVersion=$version" "/DBrandIcon=$brandIcon" "/DBrandImages=$images" (Join-Path $root 'installer\ApexSolePOS.iss')
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+if ($UpdateKey) {
+    $package = Join-Path $root "artifacts\installer\$($brandInfo.installer.fileName)-$version.exe"
+    $signArgs = @('sign-update', '--key', $UpdateKey, '--package', $package, '--brand', $brandInfo.id, '--version', $version,
+        '--minimum', $MinimumVersion, '--migrations', (Join-Path $root 'src\Apex.SolePOS.Persistence\Migrations'), '--notes', $ReleaseNotes)
+    if ($PackageUrl) { $signArgs += @('--url', $PackageUrl) }
+    dotnet run --project (Join-Path $root 'tools\Apex.SolePOS.LicenseGenerator') -- @signArgs
+    if ($LASTEXITCODE -ne 0) { throw "Signing the update failed with exit code $LASTEXITCODE" }
+}

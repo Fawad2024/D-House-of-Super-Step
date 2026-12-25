@@ -1,36 +1,46 @@
-using System.Runtime.InteropServices;
 using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
 using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Help;
 using Apex.SolePOS.Application.Licensing;
+using Apex.SolePOS.Application.Navigation;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Domain.Identity;
 using Apex.SolePOS.Desktop.Services;
-using Apex.SolePOS.Infrastructure.Environment;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Apex.SolePOS.Desktop.ViewModels;
 
 /// <summary>
-/// Help and Support: about the software, the licence, developer and support contact, keyboard shortcuts,
-/// troubleshooting. The licence section shows the state to everyone; preparing the activation request and installing
+/// Help and Support, in tabs: the help topics (offline, searchable), contact and diagnostics
+/// (<see cref="SupportViewModel"/>), program updates (<see cref="UpdatesViewModel"/>), and the licence. The licence section shows the state to everyone; preparing the activation request and installing
 /// a licence file need "Manage the licence". Nothing is sent anywhere: the request is copied for the user to send.
 /// </summary>
 public sealed partial class HelpViewModel : PageViewModel
 {
     private readonly IBusinessProfileService _profileService;
-    private readonly AppPaths _paths;
     private readonly ILicenseService _licenses;
     private readonly CurrentSession _session;
     private readonly DialogService _dialogs;
     private readonly DisplayTimeZone _timeZone;
+    private readonly ShellNavigator _navigator;
 
-    public HelpViewModel(BrandingOptions branding, IBusinessProfileService profileService, AppPaths paths, ILicenseService licenses, CurrentSession session,
-        DialogService dialogs, DisplayTimeZone timeZone)
+    public HelpViewModel(BrandingOptions branding, IBusinessProfileService profileService, ILicenseService licenses, CurrentSession session,
+        DialogService dialogs, DisplayTimeZone timeZone, ShellNavigator navigator, SupportViewModel support, DesktopDeployment deployment, IServiceProvider services)
     {
         _profileService = profileService;
-        _paths = paths;
+        _navigator = navigator;
+        Support = support;
+        IsNetwork = deployment.IsNetwork;
+        if (!IsNetwork && session.HasPermission(Permissions.UpdatesManage))
+        {
+            Updates = services.GetRequiredService<UpdatesViewModel>();
+        }
+
         _licenses = licenses;
         _session = session;
         _dialogs = dialogs;
@@ -41,17 +51,75 @@ public sealed partial class HelpViewModel : PageViewModel
     }
 
     public override string Title => "Help and Support";
-    public override string Subtitle => "About this software, keyboard shortcuts and how to get help.";
+    public override string Subtitle => "How to use the program, and how to get help.";
     public string ApplicationName { get; }
     public string VersionText => $"Version {ProductInfo.Version}";
     public string EngineText => $"{ProductInfo.EngineName} {ProductInfo.Version}";
     public string DeveloperName => ProductInfo.DeveloperName;
-    public string WhatsAppLocal => ProductInfo.DeveloperWhatsApp;
-    public string WhatsAppInternational => ProductInfo.DeveloperWhatsAppInternational;
-    public string RuntimeText => $".NET {Environment.Version} · {RuntimeInformation.OSDescription} · {RuntimeInformation.ProcessArchitecture}";
-    public string DataFolder => _paths.DataRoot;
-    public string LogsFolder => _paths.LogsDirectory;
     public IReadOnlyList<KeyboardShortcut> Shortcuts => KeyboardShortcuts.All;
+
+    public SupportViewModel Support { get; }
+
+    /// <summary>Null for people who may not install updates, and on a counter of a shop server.</summary>
+    public UpdatesViewModel? Updates { get; }
+
+    public bool HasUpdates => Updates is not null;
+
+    public bool IsNetwork { get; }
+
+    public const int TopicsTab = 0;
+    public const int SupportTab = 1;
+    public const int UpdatesTab = 2;
+    public const int LicenseTab = 3;
+
+    [ObservableProperty] private int _selectedTab;
+
+    // Help topics
+    [ObservableProperty] private string _search = string.Empty;
+    [ObservableProperty] private IReadOnlyList<HelpArticle> _topics = HelpCatalog.All;
+    [ObservableProperty] private HelpArticle? _topic = HelpCatalog.All[0];
+    [ObservableProperty] private IReadOnlyList<HelpStep> _steps = HelpStep.For(HelpCatalog.All[0]);
+
+    public bool HasTopics => Topics.Count > 0;
+
+    public bool IsShortcuts => Topic?.Key == HelpCatalog.ShortcutsKey;
+
+    public bool HasNotes => Topic is { Notes.Count: > 0 };
+
+    /// <summary>"Open Products", when the topic has a page and the person's role includes it.</summary>
+    public string? OpenPageText => Topic?.ModuleKey is { } key && NavigationCatalog.CanOpen(key, _session.HasPermission)
+        ? "Open " + (NavigationCatalog.Find(key)?.Title ?? "the page")
+        : null;
+
+    partial void OnSearchChanged(string value)
+    {
+        var chosen = Topic;
+        Topics = HelpSearch.Find(HelpCatalog.All, value, a => a.Key == HelpCatalog.ShortcutsKey ? string.Join(' ', Shortcuts.Select(s => $"{s.Keys} {s.Action}")) : string.Empty);
+        OnPropertyChanged(nameof(HasTopics));
+
+        // While typing, the best match is shown; clearing the search keeps the topic being read.
+        Topic = string.IsNullOrWhiteSpace(value) && chosen is not null ? chosen : Topics.Count > 0 ? Topics[0] : null;
+    }
+
+    partial void OnTopicChanged(HelpArticle? value)
+    {
+        Steps = value is null ? [] : HelpStep.For(value);
+        OnPropertyChanged(nameof(IsShortcuts));
+        OnPropertyChanged(nameof(HasNotes));
+        OnPropertyChanged(nameof(OpenPageText));
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => Search = string.Empty;
+
+    [RelayCommand]
+    private void OpenTopicPage()
+    {
+        if (Topic?.ModuleKey is { } key)
+        {
+            _navigator.NavigateTo(key);
+        }
+    }
 
     [ObservableProperty] private string _businessName;
     [ObservableProperty] private string _businessAddress;
@@ -88,6 +156,11 @@ public sealed partial class HelpViewModel : PageViewModel
         }
 
         await LoadLicenseAsync();
+        await Support.LoadAsync();
+        if (Updates is { } updates)
+        {
+            await updates.LoadAsync();
+        }
     });
 
     private async Task LoadLicenseAsync()
@@ -201,29 +274,16 @@ public sealed partial class HelpViewModel : PageViewModel
 
     /// <summary>Raised after a licence was installed (the main window refreshes its licence banner).</summary>
     public static event EventHandler? LicenseInstalled;
+}
 
-    /// <summary>
-    /// Opens https://wa.me/923712218055 in the browser, only when the user clicks the button. No message text or
-    /// customer information is added to the link.
-    /// </summary>
-    [RelayCommand]
-    private void OpenWhatsApp()
+/// <summary>One numbered step of a help topic.</summary>
+public sealed record HelpStep(int Number, string Text)
+{
+    public static IReadOnlyList<HelpStep> For(HelpArticle article)
     {
-        try
-        {
-            DialogService.OpenUrl(new Uri(ProductInfo.DeveloperWhatsAppUrl));
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            ErrorMessage = $"Could not open a web browser. Contact the developer on WhatsApp at {ProductInfo.DeveloperWhatsAppInternational}.";
-        }
+        ArgumentNullException.ThrowIfNull(article);
+        return [.. article.Steps.Select((text, index) => new HelpStep(index + 1, text))];
     }
-
-    [RelayCommand]
-    private void OpenLogsFolder() => DialogService.OpenFolder(_paths.LogsDirectory);
-
-    [RelayCommand]
-    private void OpenDataFolder() => DialogService.OpenFolder(_paths.DataRoot);
 }
 
 public sealed record LicenseFact(string Name, string Value);

@@ -33,7 +33,7 @@ public sealed class NavItemViewModel(NavigationEntry entry, int? number)
     public string AutomationName => IsAvailable ? Title : $"{Title}, coming soon";
 }
 
-public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipient<BusinessProfileChangedMessage>
+public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipient<BusinessProfileChangedMessage>, IRecipient<UpdateAvailableMessage>
 {
     public const string ChangePasswordKey = "change-password";
 
@@ -118,7 +118,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
         ApplicationName = branding.ApplicationName;
         _businessName = branding.DefaultBusinessName;
         _navigator.NavigationRequested += OnNavigationRequested;
-        WeakReferenceMessenger.Default.Register(this);
+        WeakReferenceMessenger.Default.RegisterAll(this);
     }
 
     public event EventHandler? LoggedOut;
@@ -257,6 +257,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
         await ApplyLanguageAsync();
         await LoadSecurityPolicyAsync();
         await LoadLicenseAsync();
+        ShowUpdate(_services.GetRequiredService<UpdateCheckScheduler>().AvailableVersion);
         _securityTimer.Start();
 
         if (user.MustChangePassword)
@@ -495,6 +496,36 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
 
     [RelayCommand]
     private Task OpenHelpAsync() => OpenAsync(ModuleKeys.Help);
+
+    [RelayCommand]
+    private Task OpenLicenseAsync() => OpenHelpTabAsync(HelpViewModel.LicenseTab);
+
+    [RelayCommand]
+    private Task OpenUpdatesAsync() => OpenHelpTabAsync(HelpViewModel.UpdatesTab);
+
+    private async Task OpenHelpTabAsync(int tab)
+    {
+        await OpenAsync(ModuleKeys.Help);
+        if (CurrentPage is HelpViewModel help)
+        {
+            help.SelectedTab = tab;
+        }
+    }
+
+    /// <summary>"A new version is available", for people who may install it (null: nothing to say).</summary>
+    [ObservableProperty] private string? _updateBanner;
+
+    public void Receive(UpdateAvailableMessage message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ShowUpdate(message.Version);
+    }
+
+    private void ShowUpdate(string? version) =>
+        UpdateBanner = version is not null && _session.HasPermission(Permissions.UpdatesManage) ? $"Version {version} of the program is available." : null;
+
+    [RelayCommand]
+    private void DismissUpdateBanner() => UpdateBanner = null;
 
     /// <summary>A licence reminder or the read-only notice (null: nothing to show, e.g. an authorised perpetual deployment).</summary>
     [ObservableProperty] private string? _licenseBanner;

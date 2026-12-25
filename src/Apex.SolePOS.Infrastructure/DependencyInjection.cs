@@ -1,8 +1,11 @@
 using Apex.SolePOS.Application.Abstractions;
+using Apex.SolePOS.Application.Common;
+using Apex.SolePOS.Application.Updates;
 using Apex.SolePOS.Infrastructure.Email;
 using Apex.SolePOS.Infrastructure.Environment;
 using Apex.SolePOS.Infrastructure.Security;
 using Apex.SolePOS.Infrastructure.Spreadsheets;
+using Apex.SolePOS.Infrastructure.Updates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -18,6 +21,10 @@ public static class DependencyInjection
         services.AddSingleton<IReportExporter, ReportExporter>();
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<ISecretProtector, WindowsSecretProtector>();
+        services.AddSingleton(new UpdateEnvironment(BrandInfo.Current.Id, ProductInfo.Version, BrandInfo.Current.Updates?.ManifestUrl,
+            Path.Combine(paths.DataRoot, UpdateEnvironment.FolderName)));
+        services.AddSingleton<IUpdateSource>(_ => new HttpsUpdateSource());
+        services.AddSingleton<IUpdateLauncher, SetupLauncher>();
         services.AddSingleton(sp => new LoginPreferencesStore(LoginPreferencesStore.DefaultFilePath, sp.GetRequiredService<ILogger<LoginPreferencesStore>>()));
         return services;
     }

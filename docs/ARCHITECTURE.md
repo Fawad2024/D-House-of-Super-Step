@@ -106,6 +106,17 @@ Permission changes take effect at the user's next sign-in (the session holds a s
 - Logs: `%ProgramData%\ApexSolePOS\Logs\desktop-YYYYMMDD.log`, daily files, 30 days, 10 MB cap per file.
   Passwords and hashes are never logged.
 
+## Help, support diagnostics and updates
+
+- `Application/Help`: the topics (`HelpCatalog`) and search (`HelpSearch`) are code, so they work offline and a test checks that
+  every button they name exists.
+- `Application/Support`: `DiagnosticsService` (state of the data, also through the shop server), `SupportPackage`, `SupportLog`
+  and `SupportRedactor`. The desktop's `ComputerInspector` adds this computer's devices.
+- `Application/Updates`: `UpdateManifest`/`UpdateVerifier` (signature and rules) and `UpdateManager` (every step, with
+  authorization). `IUpdateSource` (https) and `IUpdateLauncher` (starting setup) are implemented in Infrastructure.
+  `UpdateManager` has no remote contract and is registered only on a standalone PC.
+- `DatabaseInitializer` refuses data from a newer version and puts back the pre-upgrade copy when a migration fails.
+
 ## Dependencies
 
 Verified against nuget.org on 2026-12-13. The 11.x lines of Microsoft packages target .NET 11 and are deliberately not used.

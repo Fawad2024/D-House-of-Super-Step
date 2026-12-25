@@ -218,8 +218,17 @@
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Key}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Top" />
                             <Button DockPanel.Dock="Right" Content="Licence details" Style="{StaticResource LinkButton}" Margin="12,0,0,0" VerticalAlignment="Top"
-                                    Command="{Binding OpenHelpCommand}" />
+                                    Command="{Binding OpenLicenseCommand}" />
                             <TextBlock Text="{Binding LicenseBanner}" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource InfoBanner}" Margin="28,12,28,0"
+                            Visibility="{Binding UpdateBanner, Converter={StaticResource TextToVisibility}}" AutomationProperties.Name="Update notice">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Info}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" Content="Later" Style="{StaticResource LinkButton}" Margin="12,0,0,0" Command="{Binding DismissUpdateBannerCommand}" />
+                            <Button DockPanel.Dock="Right" Content="What is new" Style="{StaticResource LinkButton}" Margin="12,0,0,0" Command="{Binding OpenUpdatesCommand}" />
+                            <TextBlock Text="{Binding UpdateBanner}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         </DockPanel>
                     </Border>
                     <controls:MessageBanners DockPanel.Dock="Top" Margin="28,12,28,0" />

@@ -21,7 +21,8 @@ public sealed class DatabaseInitializer(
     TimeProvider timeProvider,
     DisplayTimeZone displayTimeZone,
     ILogger<DatabaseInitializer> logger,
-    IDatabaseBackup? databaseBackup = null) : IDatabaseInitializer
+    IDatabaseBackup? databaseBackup = null,
+    IDatabaseRestore? databaseRestore = null) : IDatabaseInitializer
 {
     /// <summary>Folder, next to the database file, that receives the copy made before an upgrade.</summary>
     public const string UpgradeBackupFolderName = "UpgradeBackups";
@@ -29,6 +30,7 @@ public sealed class DatabaseInitializer(
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         await using var db = dbFactory.CreateContext();
+        await RefuseNewerDataAsync(db, cancellationToken);
         var pending = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
         string? upgradeBackup = null;
         var startedUtc = timeProvider.GetUtcNow().UtcDateTime;
@@ -39,7 +41,16 @@ public sealed class DatabaseInitializer(
 
             // Only when something is pending: MigrateAsync takes the migration lock and compares the model even when
             // there is nothing to do, which costs about a second at every start.
-            await db.Database.MigrateAsync(cancellationToken);
+            try
+            {
+                await db.Database.MigrateAsync(cancellationToken);
+            }
+            catch (Exception ex) when (upgradeBackup is not null && databaseRestore is not null && ex is not OperationCanceledException)
+            {
+                await PutBackAsync(db, databaseRestore, upgradeBackup, ex);
+                throw new AppValidationException("The shop's data could not be updated for this version. It was put back exactly as it was before; nothing is lost. " +
+                    $"Contact support. A copy is also kept in {upgradeBackup}.", ex);
+            }
         }
         if (db.Provider == DatabaseProvider.Sqlite)
         {
@@ -77,6 +88,28 @@ public sealed class DatabaseInitializer(
                 upgradeBackup, new FileInfo(upgradeBackup).Length, hash, userId: null, errorMessage: null));
             await db.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// An older program must not write into data that a newer version has already changed (for example after going back
+    /// to the previous version). It stops before touching anything and says what to do.
+    /// </summary>
+    private static async Task RefuseNewerDataAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
+        var known = db.Database.GetMigrations().ToHashSet(StringComparer.Ordinal);
+        if ((await db.Database.GetAppliedMigrationsAsync(cancellationToken)).Any(m => !known.Contains(m)))
+        {
+            throw new AppValidationException("The shop's data was already used with a newer version of this program, so this older version does not open it. " +
+                "Install the newest version. To go back to the older version, the data must be restored from the backup made before the update; support can help.");
+        }
+    }
+
+    /// <summary>A failed upgrade may have finished some of its steps: the copy made just before it is put back whole.</summary>
+    private async Task PutBackAsync(AppDbContext db, IDatabaseRestore restore, string upgradeBackup, Exception reason)
+    {
+        logger.LogError(reason, "Upgrading the database failed; putting back the copy made before it");
+        await db.Database.CloseConnectionAsync();
+        await restore.RestoreAsync(upgradeBackup, CancellationToken.None);
     }
 
     /// <summary>

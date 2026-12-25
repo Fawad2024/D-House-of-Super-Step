@@ -120,6 +120,12 @@ public static class AuditActions
     public const string DataMigrated = "network.data_migrated";
     public const string LicenseActivated = "license.activated";
     public const string LicenseRejected = "license.rejected";
+    public const string SupportPackagePrepared = "support.package_prepared";
+    public const string UpdateCheckChanged = "updates.automatic_check_changed";
+    public const string UpdateRejected = "updates.rejected";
+    public const string UpdateStarted = "updates.started";
+    public const string UpdateInstalled = "updates.installed";
+    public const string UpdateNotInstalled = "updates.not_installed";
     public const string UserUpdated = "users.updated";
     public const string UserBranchesChanged = "users.branches_changed";
     public const string UserPasswordChangeRequired = "users.password_change_required";
@@ -309,6 +315,12 @@ public static class AuditActions
         [DataMigrated] = "Data moved to the network server",
         [LicenseActivated] = "Licence installed",
         [LicenseRejected] = "Licence file refused",
+        [SupportPackagePrepared] = "Support diagnostics prepared",
+        [UpdateCheckChanged] = "Automatic update check switched",
+        [UpdateRejected] = "Program update refused",
+        [UpdateStarted] = "Program update started",
+        [UpdateInstalled] = "Program updated",
+        [UpdateNotInstalled] = "Program update not installed",
         [UserUpdated] = "User details changed",
         [UserBranchesChanged] = "User branches changed",
         [UserPasswordChangeRequired] = "User must change password",

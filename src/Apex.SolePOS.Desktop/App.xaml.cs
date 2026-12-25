@@ -4,6 +4,7 @@ using Apex.SolePOS.Application;
 using Apex.SolePOS.Application.Abstractions;
 using Apex.SolePOS.Application.Common;
 using Apex.SolePOS.Application.Security;
+using Apex.SolePOS.Application.Updates;
 using Apex.SolePOS.Desktop.Services;
 using Apex.SolePOS.Desktop.ViewModels;
 using Apex.SolePOS.Hardware.Printing;
@@ -39,6 +40,16 @@ public partial class App
             });
         }
 
+        Current.Shutdown();
+    }
+
+    /// <summary>
+    /// Closes the program so that a started setup can replace it. The backup was made just before, so the backup when
+    /// closing is not made again.
+    /// </summary>
+    public static void CloseForUpdate()
+    {
+        Log.Information("Closing for the program update");
         Current.Shutdown();
     }
 
@@ -96,6 +107,12 @@ public partial class App
                     CloseSplash();
                     MessageBox.Show(restoreNote, ProductInfo.EngineName, MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
+
+                if (await _host.Services.GetRequiredService<UpdateManager>().ReviewLastUpdateAsync() is { } update)
+                {
+                    CloseSplash();
+                    MessageBox.Show(update.Message, ProductInfo.EngineName, MessageBoxButton.OK, update.Succeeded ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                }
             }
 
             await _host.Services.GetRequiredService<ShellCoordinator>().StartAsync();
@@ -105,7 +122,8 @@ public partial class App
         {
             CloseSplash();
             Log.Fatal(ex, "Application failed to start");
-            MessageBox.Show(UserMessages.ForStartup(ex), ProductInfo.EngineName, MessageBoxButton.OK, MessageBoxImage.Error);
+            var advice = _host?.Services.GetService<UpdateEnvironment>() is { } updates ? UpdateManager.RecoveryAdvice(updates.MarkerFile) : null;
+            MessageBox.Show(UserMessages.ForStartup(ex) + (advice is null ? string.Empty : "\n\n" + advice), ProductInfo.EngineName, MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }
@@ -215,6 +233,15 @@ public partial class App
                 fileSizeLimitBytes: 10 * 1024 * 1024,
                 rollOnFileSizeLimit: true,
                 outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext} {Message:lj}{NewLine}{Exception}")
+            // Warnings and errors without any values (names, numbers, paths): the only log a support package contains.
+            .WriteTo.File(
+                new SupportLogFormatter(),
+                Path.Combine(paths.LogsDirectory, Application.Support.SupportLog.FilePrefix + ".log"),
+                restrictedToMinimumLevel: LogEventLevel.Warning,
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 30,
+                fileSizeLimitBytes: 2 * 1024 * 1024,
+                rollOnFileSizeLimit: true)
             .CreateLogger();
     }
 
@@ -256,6 +283,7 @@ public partial class App
         else
         {
             services.AddSqlitePersistence(paths.DatabaseFile);
+            services.AddTransient<UpdateManager>(); // a counter of a shop server is updated by the server's administrator
             services.AddSingleton(new DesktopDeployment(networkStore, network, null));
         }
 
@@ -273,6 +301,8 @@ public partial class App
         services.AddSingleton<SaleReceipts>();
         services.AddSingleton<ReceiptOutput>();
         services.AddSingleton<AutomaticBackupScheduler>();
+        services.AddSingleton<UpdateCheckScheduler>();
+        services.AddSingleton<ComputerInspector>();
         services.AddSingleton<WindowsBackupTask>();
 
         // View models are created per window / per signed-in session (pages are kept for the session by MainViewModel).
@@ -333,6 +363,8 @@ public partial class App
         services.AddTransient<ReportsViewModel>();
         services.AddTransient<ChangePasswordViewModel>();
         services.AddTransient<HelpViewModel>();
+        services.AddTransient<SupportViewModel>();
+        services.AddTransient<UpdatesViewModel>();
     }
 
     private void RegisterGlobalExceptionHandlers()

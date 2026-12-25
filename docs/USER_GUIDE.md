@@ -829,16 +829,47 @@ SECURITY.md).
 
 ## 10. Help and Support
 
-**Help and Support** (F1) shows the logo, the version, the developer (**Apex Integrated Services (Pvt.) Ltd.**),
-**Software Support WhatsApp: 0371 2218055**, the keyboard shortcuts and the data and log folders.
+Press **F1**, or the **?** at the top. The page has four tabs.
 
-**Chat with support on WhatsApp** opens `https://wa.me/923712218055` in your web browser, only when you click
-it. No shop or customer information is sent: you write the message yourself. Support may ask for the log files
-(**Open log folder**); they contain no passwords.
+**How to** explains the daily tasks step by step: creating a product, article numbers, shoe sizes, purchasing, selling,
+exchanges, expenses, profit, reports, users, closing the shift, backing up, restoring, and the keyboard shortcuts. Type
+a word in **Search the help**; common Roman Urdu words work too (*wapsi*, *munafa*, *kharcha*). The button under the
+steps opens the page they are about. The help is part of the program and needs no internet.
+
+**Contact support** shows the developer (**Apex Integrated Services (Pvt.) Ltd.**) and **Software Support WhatsApp:
+0371 2218055**.
+
+- **Contact Support** opens `https://wa.me/923712218055` in your web browser, only when you press it. With **Start with a
+  prepared message** ticked, WhatsApp shows the message you see on the page. You can change it, and nothing is sent until
+  you press Send in WhatsApp. No shop or customer information is added.
+- **State of the program** shows the version, the database and its size, the last backup, the licence, the free disk space
+  and the devices. A triangle marks what needs attention.
+- **Save support file…** (Owner, Administrator, Manager) saves a zip file for support where you choose. It holds that state
+  and the list of program errors. Passwords, customers, suppliers, staff names, sales and amounts are left out; **See what
+  it says** shows the text first. The program never sends it: you do, if you want to. Do not send the full log files from
+  the log folder, because they can contain names from your shop.
+
+### Updates (Owner, Administrator)
+
+The **Updates** tab shows the installed version.
+
+1. Press **Install from a file…** and choose the `.apexupdate` file from support (keep the setup file in the same folder;
+   this works without internet). Editions with an update address also have **Check for updates**.
+2. Read **What is new** and what happens to your data.
+3. Finish your open work, then press **Back up and install…** and confirm. The program makes a backup, checks the setup
+   file and closes. Windows asks for permission and the setup window opens.
+4. At the next start the program says whether the update worked.
+
+**Look for a new version once a day** (only in editions with an update address) is off until you switch it on. It only tells you; it never downloads or installs.
+A file that was changed or does not come from Apex Integrated Services is refused. If the backup or a check fails,
+nothing is installed. If setup does not finish, you go on with the version you have.
+
+A counter of a shop server has no Updates tab: the person who looks after the server updates the server first, then the
+counters.
 
 ### Licence
 
-The **Licence** card on the same page shows the state of the licence. On D House of Super Steps computers it says
+The **About and licence** tab shows the state of the licence. On D House of Super Steps computers it says
 **Authorised perpetual licence**: nothing ever needs to be done.
 
 Copies of the program for other shops may need a licence from Apex Integrated Services:

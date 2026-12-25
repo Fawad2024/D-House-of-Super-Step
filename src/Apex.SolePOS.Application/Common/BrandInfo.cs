@@ -9,6 +9,9 @@ public sealed record BrandLicensing(bool Required, string? Reason);
 /// <summary>The installer of this brand: its fixed AppId (upgrades) and file name.</summary>
 public sealed record BrandInstaller(string AppId, string FileName, string? Images);
 
+/// <summary>Where this brand's signed update manifest is published (https). Without it, updates are installed from a file.</summary>
+public sealed record BrandUpdates(string ManifestUrl);
+
 /// <summary>
 /// The customer this build is branded for (a brand pack under <c>Brands/</c>, chosen at build time with
 /// <c>-p:ApexBrand=…</c> and embedded as <c>brand.json</c>). The engine itself names no customer: names, the
@@ -22,7 +25,8 @@ public sealed record BrandInfo(
     string BusinessAddress,
     string LogoDescription,
     BrandInstaller Installer,
-    BrandLicensing Licensing)
+    BrandLicensing Licensing,
+    BrandUpdates? Updates = null)
 {
     public const string ResourceName = "Apex.SolePOS.Brand.json";
 
@@ -61,6 +65,11 @@ public sealed record BrandInfo(
         if (brand.Licensing is null || (!brand.Licensing.Required && string.IsNullOrWhiteSpace(brand.Licensing.Reason)))
         {
             throw new InvalidOperationException("brand.json: licensing is required, and a brand without licensing must say why (licensing.reason).");
+        }
+
+        if (brand.Updates is { } updates && !(Uri.TryCreate(updates.ManifestUrl, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps))
+        {
+            throw new InvalidOperationException("brand.json: updates.manifestUrl must be an https address.");
         }
 
         return brand;

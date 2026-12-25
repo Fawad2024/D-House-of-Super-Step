@@ -57,7 +57,11 @@ public abstract partial class ViewModelBase : ObservableValidator
         try
         {
             await operation();
-            StatusMessage = successMessage;
+            if (successMessage is not null)
+            {
+                StatusMessage = successMessage; // otherwise a message set by the operation itself stays
+            }
+
             return true;
         }
         catch (Exception ex)

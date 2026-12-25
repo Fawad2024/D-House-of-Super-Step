@@ -4,8 +4,8 @@ namespace Apex.SolePOS.UnitTests.Desktop;
 
 /// <summary>
 /// The program runs on a plain Windows PC with no internet and no devices. These checks read the source: only the
-/// optional e-mail sender and the optional shop-server connection open a network connection (and a standalone PC never
-/// creates the latter), and the device code is reached only through guarded calls.
+/// optional e-mail sender, the optional shop-server connection and the update check open a network connection (a standalone
+/// PC never creates the second, and the third runs only when a person asks or switched it on), and the device code is reached only through guarded calls.
 /// </summary>
 public sealed partial class OfflineAndOptionalHardwareTests
 {
@@ -13,6 +13,7 @@ public sealed partial class OfflineAndOptionalHardwareTests
     [
         Path.Combine("Infrastructure", "Email", "SmtpEmailSender.cs"),
         Path.Combine("Infrastructure", "Network", "ApiConnection.cs"), // only for a counter of a shop server
+        Path.Combine("Infrastructure", "Updates", "HttpsUpdateSource.cs"), // only when asked, or the daily check that is off by default
     ];
 
     [GeneratedRegex(@"\b(HttpClient|WebClient|WebRequest|TcpClient|UdpClient|SmtpClient|Socket|Ping|Dns\.)\b")]

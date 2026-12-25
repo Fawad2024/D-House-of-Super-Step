@@ -17,7 +17,8 @@ namespace Apex.SolePOS.Desktop.Services;
 /// The sign-in and setup windows always use the light theme; the main window uses the signed-in user's theme.
 /// </summary>
 public sealed class ShellCoordinator(IServiceProvider services, ISetupService setupService, ThemeService themes, DialogService dialogs,
-    CurrentSession session, AutomaticBackupScheduler backupScheduler, DesktopDeployment deployment)
+    CurrentSession session, AutomaticBackupScheduler backupScheduler, DesktopDeployment deployment,
+    UpdateCheckScheduler updateScheduler)
 {
     private Window? _current;
     private bool _switching;
@@ -55,6 +56,7 @@ public sealed class ShellCoordinator(IServiceProvider services, ISetupService se
         if (!deployment.IsNetwork)
         {
             backupScheduler.Start();
+            updateScheduler.Start(); // does nothing unless an administrator switched the daily check on
         }
     }
 

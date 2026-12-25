@@ -11,6 +11,36 @@ public sealed record InstalledPrinter(string Name, bool IsDefault);
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Registered and injected as a service.")]
 public sealed class WindowsPrinterCatalog
 {
+    /// <summary>What Windows says about a printer, in plain words. Never throws and never prints.</summary>
+    public (string State, bool Ready) DescribeState(string printerName)
+    {
+        try
+        {
+            using var server = new LocalPrintServer();
+            using var queue = PrintQueues.Find(server, printerName);
+            if (queue is null)
+            {
+                return ("not installed in Windows", false);
+            }
+
+            queue.Refresh();
+            return queue switch
+            {
+                { IsOffline: true } or { IsNotAvailable: true } => ("switched off or not connected", false),
+                { IsOutOfPaper: true } => ("out of paper", false),
+                { IsPaperJammed: true } => ("paper is stuck", false),
+                { IsDoorOpened: true } => ("cover is open", false),
+                { IsPaused: true } => ("paused in Windows", false),
+                { IsInError: true } or { NeedUserIntervention: true } => ("needs attention", false),
+                _ => ("ready", true),
+            };
+        }
+        catch (PrintSystemException)
+        {
+            return ("Windows cannot tell its state", false);
+        }
+    }
+
     public IReadOnlyList<InstalledPrinter> GetInstalledPrinters()
     {
         try

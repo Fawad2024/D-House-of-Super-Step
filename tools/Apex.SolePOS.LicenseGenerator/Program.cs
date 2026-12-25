@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Apex.SolePOS.Application.Licensing;
+using Apex.SolePOS.Application.Updates;
 using Apex.SolePOS.Domain.SystemData;
 using Apex.SolePOS.LicenseGenerator;
 
@@ -12,6 +13,9 @@ using Apex.SolePOS.LicenseGenerator;
 //            [--grace N] [--features network,multi-branch,fbr] [--replaces <licence ID>] [--id <licence ID>] --out <file.apexlic>
 //   inspect  <file.apexlic> [--public <id.public.pem>]
 //   request  <APEXREQ1-…>
+//   sign-update --key <id.private.pem> --package <setup.exe> --brand <brand id> --version 1.1.0 --minimum 1.0.0
+//            --migrations <src/Apex.SolePOS.Persistence/Migrations> --notes <text file, one line per change> [--url https://…/setup.exe]
+//   inspect-update <file.apexupdate> [--public <id.public.pem>]
 try
 {
     return args.Length == 0 ? Usage() : args[0] switch
@@ -20,6 +24,8 @@ try
         "issue" => Issue(Options.Parse(args[1..])),
         "inspect" when args.Length >= 2 => Inspect(args[1], Options.Parse(args[2..])),
         "request" when args.Length >= 2 => ShowRequest(args[1]),
+        "sign-update" => SignUpdate(Options.Parse(args[1..])),
+        "inspect-update" when args.Length >= 2 => InspectUpdate(args[1], Options.Parse(args[2..])),
         _ => Usage(),
     };
 }
@@ -38,6 +44,10 @@ static int Usage()
           issue    --key D:\ApexKeys\apex-2026-1.private.pem --request APEXREQ1-... --type Annual --scope SinglePc --months 12 --grace 30 --out shop.apexlic
           inspect  shop.apexlic
           request  APEXREQ1-...
+          new-key  --key-id apex-updates-2026-1 --out D:\ApexKeys      (a separate key for program updates)
+          sign-update --key D:\ApexKeys\apex-updates-2026-1.private.pem --package Setup-1.1.0.exe --brand d-house-of-super-steps
+                   --version 1.1.0 --minimum 1.0.0 --migrations src\Apex.SolePOS.Persistence\Migrations --notes notes.txt [--url https://...]
+          inspect-update Setup-1.1.0.apexupdate
 
         Keep the private key offline (USB drive, password-protected archive), never in the project or on a shop PC.
         """);
@@ -66,9 +76,11 @@ static int NewKey(Options options)
     File.WriteAllText(publicPath, publicPem);
     Console.WriteLine($"""
         Private key: {privatePath}
-          Keep it offline and backed up. Anyone with this file can issue licences; without it no new licence can be issued.
+          Keep it offline and backed up. Anyone with this file can sign in your name; without it nothing new can be signed.
         Public key:  {publicPath}
-          Add it to src\Apex.SolePOS.Application\Licensing\LicensePublicKeys.cs under the key ID "{keyId}".
+          For licences add it to src\Apex.SolePOS.Application\Licensing\LicensePublicKeys.cs, for program updates to
+          src\Apex.SolePOS.Application\Updates\UpdateManifest.cs (UpdatePublicKeys), under the key ID "{keyId}".
+          Never use one key for both.
         """);
     return 0;
 }
@@ -165,6 +177,67 @@ static int ShowRequest(string code)
     Console.WriteLine($"Installation: {request.InstallationId}\nShop: {request.Shop}\nComputer: {request.Computer}\nProgram: {request.Engine} {request.Version}\nDate: {request.Date:dd-MMM-yyyy}");
     return 0;
 }
+
+static int SignUpdate(Options options)
+{
+    var keyPath = options.Required("key");
+    var keyId = options.Get("key-id") ?? Path.GetFileName(keyPath).Replace(".private.pem", string.Empty, StringComparison.OrdinalIgnoreCase);
+    if (LicensePublicKeys.All.ContainsKey(keyId))
+    {
+        throw new InvalidOperationException($"{keyId} is the licence key. Program updates need their own key (new-key --key-id apex-updates-2026-1).");
+    }
+
+    var package = Path.GetFullPath(options.Required("package"));
+    var notes = File.ReadAllLines(options.Required("notes")).Select(n => n.Trim().TrimStart('-', '*', ' ')).Where(n => n.Length > 0).ToList();
+    var version = options.Required("version");
+    var manifest = UpdateSigner.Describe(package, options.Required("brand"), version, options.Get("minimum") ?? version,
+        DateOnly.FromDateTime(DateTime.Today), options.Get("url"), UpdateSigner.ReadMigrations(options.Required("migrations")), notes);
+    using var key = LicenseSigner.LoadPrivateKey(File.ReadAllText(keyPath));
+    var signed = UpdateSigner.Sign(manifest, keyId, key);
+    var check = new UpdateVerifier(new Dictionary<string, string> { [keyId] = key.ExportSubjectPublicKeyInfoPem() }).Verify(signed.ToText());
+    if (check.Manifest is null)
+    {
+        throw new InvalidOperationException("The signed update did not verify: " + check.Problem);
+    }
+
+    var output = Path.GetFullPath(options.Get("out") ?? Path.ChangeExtension(package, SignedUpdate.Extension));
+    File.WriteAllText(output, signed.ToText(), new UTF8Encoding(false));
+    PrintUpdate(manifest);
+    Console.WriteLine($"Written: {output}");
+    if (!UpdatePublicKeys.All.ContainsKey(keyId))
+    {
+        Console.WriteLine($"Note: the program does not contain the public key {keyId} yet, so installed copies will refuse this update.");
+    }
+
+    return 0;
+}
+
+static int InspectUpdate(string path, Options options)
+{
+    var text = File.ReadAllText(path);
+    var verifier = options.Get("public") is { } publicPath
+        ? new UpdateVerifier(new Dictionary<string, string> { [SignedUpdate.TryParse(text)?.KeyId ?? "?"] = File.ReadAllText(publicPath) })
+        : UpdateVerifier.Production;
+    var result = verifier.Verify(text);
+    if (result.Manifest is not { } manifest)
+    {
+        Console.WriteLine("NOT VALID: " + result.Problem);
+        return 1;
+    }
+
+    Console.WriteLine("Valid update (signature checked).");
+    PrintUpdate(manifest);
+    return 0;
+}
+
+static void PrintUpdate(UpdateManifest m) => Console.WriteLine($"""
+    Update:       {m.Version} for {m.BrandId}, released {m.ReleasedOn:dd-MMM-yyyy}, from version {m.MinimumVersion}
+    Setup file:   {m.PackageFile} ({m.PackageSize:N0} bytes)
+    SHA-256:      {m.PackageSha256}
+    Download:     {m.PackageUrl ?? "none (handed over as a file)"}
+    Database:     {m.Migrations.Count} steps, latest {m.Migrations[^1]}
+    What is new:  {string.Join(Environment.NewLine + "                  ", m.Notes)}
+    """);
 
 static void Print(LicenseDocument d) => Console.WriteLine($"""
     Licence ID:   {d.LicenseId}

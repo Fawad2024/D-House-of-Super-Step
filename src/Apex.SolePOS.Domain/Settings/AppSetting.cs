@@ -206,4 +206,8 @@ public static class AppSettingKeys
 
     /// <summary>"true" when the Windows scheduled task for backups while the application is closed was set up here.</summary>
     public const string BackupWindowsTask = "backup.windows_task";
+
+    /// <summary>"true" to look for program updates by itself (off unless an administrator switches it on).</summary>
+    public const string UpdateAutomaticCheck = "updates.automatic_check";
+    public const string UpdateLastCheckUtc = "updates.last_check_utc";
 }

@@ -1,0 +1,71 @@
+<UserControl x:Class="Apex.SolePOS.Desktop.Views.UpdatesPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Apex.SolePOS.Desktop.ViewModels"
+             xmlns:controls="clr-namespace:Apex.SolePOS.Desktop.Controls"
+             xmlns:support="clr-namespace:Apex.SolePOS.Application.Support;assembly=Apex.SolePOS.Application"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:UpdatesViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="0,12,12,20" MaxWidth="760" HorizontalAlignment="Left">
+            <controls:MessageBanners />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Program updates" Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Text="{Binding CurrentVersionText}" FontWeight="SemiBold" FontSize="15" />
+
+                    <TextBlock Text="{Binding NotSetUpText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Visibility="{Binding IsSetUp, Converter={StaticResource InverseBoolToVisibility}}" />
+
+                    <StackPanel Visibility="{Binding IsSetUp, Converter={StaticResource BoolToVisibility}}">
+                        <WrapPanel Margin="0,12,0,0">
+                            <Button Content="Check for updates" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6" controls:Ui.Glyph="{x:Static controls:Icons.Refresh}"
+                                    Command="{Binding CheckCommand}" Visibility="{Binding CanCheckOnline, Converter={StaticResource BoolToVisibility}}" />
+                            <Button Content="Install from a file…" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" controls:Ui.Glyph="{x:Static controls:Icons.Folder}"
+                                    Command="{Binding OpenFileCommand}" ToolTip="Choose the .apexupdate file from support. Keep the setup file in the same folder." />
+                        </WrapPanel>
+                        <StackPanel Visibility="{Binding CanCheckOnline, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{Binding LastCheckText}" Style="{StaticResource CaptionText}" />
+                            <CheckBox Content="Look for a new version once a day" IsChecked="{Binding AutomaticCheck}" Margin="0,12,0,0" />
+                            <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="26,2,0,0"
+                                       Text="Only looks and tells you. Nothing about your shop is sent, and nothing is downloaded or installed without you." />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0" Visibility="{Binding OfferTitle, Converter={StaticResource TextToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding OfferTitle}" Style="{StaticResource SectionTitleText}" Margin="0" />
+                    <TextBlock Text="{Binding OfferDetails}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    <TextBlock Text="What is new" Style="{StaticResource FieldLabel}" Margin="0,14,0,4" />
+                    <ItemsControl ItemsSource="{Binding ReleaseNotes}" Focusable="False" AutomationProperties.Name="What is new">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,2">
+                                    <TextBlock Text="•" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Your data" Style="{StaticResource FieldLabel}" Margin="0,14,0,4" />
+                    <TextBlock Text="{Binding DataText}" TextWrapping="Wrap" />
+                    <Border Style="{StaticResource WarningBanner}" Margin="0,12,0,0" Visibility="{Binding Blocker, Converter={StaticResource TextToVisibility}}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Warning}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Top" />
+                            <TextBlock Text="{Binding Blocker}" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+                    <Button Content="Back up and install…" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,16,0,0"
+                            controls:Ui.Glyph="{x:Static controls:Icons.Save}" Command="{Binding InstallCommand}" />
+                    <TextBlock Text="{Binding ProgressText}" Margin="0,8,0,0" Visibility="{Binding ProgressText, Converter={StaticResource TextToVisibility}}"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,10,0,0"
+                               Text="A backup is made first. If the backup or a check fails, nothing is installed. If setup does not finish, you go on with the version you have." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
