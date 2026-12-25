@@ -77,7 +77,6 @@
         <Setter Property="CornerRadius" Value="{StaticResource CardRadius}" />
         <Setter Property="Padding" Value="20" />
     </Style>
-    <!-- The official logo on its own cream background: the logo itself is never recoloured or cropped. -->
     <!-- One figure of the dashboard: its name, the amount, and what it means on hover. -->
     <DataTemplate x:Key="FigureTile">
         <StackPanel ToolTip="{Binding Explanation}" Background="Transparent" Margin="0,0,10,0">
@@ -96,6 +95,7 @@
         </StackPanel>
     </DataTemplate>
 
+    <!-- The official logo on its own background colour: the logo itself is never recoloured or cropped. -->
     <Style x:Key="LogoPlate" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Brand.LogoBackground}" />
         <Setter Property="CornerRadius" Value="{StaticResource CardRadius}" />

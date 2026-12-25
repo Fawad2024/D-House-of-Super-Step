@@ -51,7 +51,7 @@ If drive C: has no free space, run `. .\build\dev-env.ps1` first (moves NuGet ca
 12. Preserve the official logo exactly (`Assets/Branding/d-house-of-super-steps-logo.jpg`): scale only, never crop,
     recolour or stretch. Derived images come from `build/New-BrandAssets.ps1`; printed output uses `BrandLogo`.
 13. UI colours come from the theme dictionaries through `DynamicResource` (no hard-coded colours in pages, so the dark
-    theme works; the only exception is text on the logo's own cream panel in the sign-in and setup windows). A new brush key goes into both `Colors.Light.xaml` and `Colors.Dark.xaml`; `ThemeColorTests` checks
+    theme works; text on the logo's own panel uses `Brand.LogoText*` on `Brand.LogoBackground`). A new brush key goes into both `Colors.Light.xaml` and `Colors.Dark.xaml`; `ThemeColorTests` checks
     contrast. Use the shared styles in `Themes/Controls.xaml` and show messages in plain, non-technical language.
 
 14. The engine names no customer: shop names, addresses, logo, icon, installer identity and the licensing policy live in

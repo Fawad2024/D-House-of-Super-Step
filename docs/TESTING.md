@@ -22,6 +22,12 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-25 (new shop logo)
+
+Full build and all tests after the change (same totals as below). Off-screen pictures checked: dashboard and menu, sign-in,
+setup, About (light and dark), receipts 58/80 mm, A4 and A5, labels, icon, splash and installer images. Not printed on a real
+printer.
+
 ## Results — 2026-12-24 (Prompt 27, help, support and updates)
 
 | Check | Result |

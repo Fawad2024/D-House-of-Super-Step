@@ -146,14 +146,17 @@ never changed):
 
 | Output | Content |
 |---|---|
-| `Assets/Icons/app.ico`, `app-256.png` | Application icon: the central monogram (crop of the logo, no lettering) on a rounded cream tile, 16–256 px |
-| `Assets/Branding/splash.png` | Start-up splash: the full logo on the logo's own cream colour |
+| `Assets/Icons/app.ico`, `app-256.png` | Application icon: the logo's symbol without its wide margin, on a rounded tile in the logo's background colour, 16–256 px |
+| `Assets/Branding/splash.png` | Start-up splash: the full logo on the logo's own background colour |
 | `installer/images/wizard-{100,150,200}.bmp` | Installer side image (full logo) for 100/150/200 % display scaling |
-| `installer/images/wizard-small-{100,150,200}.bmp` | Installer corner image (monogram) |
+| `installer/images/wizard-small-{100,150,200}.bmp` | Installer corner image (symbol) |
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File build\New-BrandAssets.ps1
 ```
+
+After changing the logo file: set `$symbolRect` in the script, run it, and set `Brand.LogoBackground` (with
+`Brand.LogoText` and `Brand.LogoTextMuted`) in both theme files to suit the logo's own background.
 
 The script must stay ASCII-only (Windows PowerShell 5 reads scripts in the ANSI code page). The installer uses the
 images with `WizardImageStretch=no`, so they are never distorted.

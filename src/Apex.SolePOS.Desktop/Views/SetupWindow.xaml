@@ -36,13 +36,13 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Step rail with the official logo (text colours here sit on the logo's own cream panel). -->
+        <!-- Step rail with the official logo (text colours here sit on the logo's own panel). -->
         <Border Background="{DynamicResource Brand.LogoBackground}" BorderBrush="{DynamicResource App.Border}" BorderThickness="0,0,1,0">
             <DockPanel Margin="24,22,20,20">
                 <Image FlowDirection="LeftToRight" DockPanel.Dock="Top" Source="{StaticResource LogoImage}" Width="130" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
                        AutomationProperties.Name="{DynamicResource BrandLogoDescription}" />
                 <TextBlock DockPanel.Dock="Bottom" Text="Setup is needed only once. You can change these details later in Settings."
-                           Foreground="#5B635F" FontSize="12" TextWrapping="Wrap" />
+                           Foreground="{DynamicResource Brand.LogoTextMuted}" FontSize="12" TextWrapping="Wrap" />
                 <ItemsControl ItemsSource="{Binding Steps}" Margin="0,22,0,0" Focusable="False" AutomationProperties.Name="Setup steps">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:WizardStepItem}">
@@ -51,21 +51,21 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Border x:Name="Dot" Width="28" Height="28" CornerRadius="14" BorderThickness="1.5" BorderBrush="#8C918E" Background="Transparent">
+                                <Border x:Name="Dot" Width="28" Height="28" CornerRadius="14" BorderThickness="1.5" BorderBrush="{DynamicResource Brand.LogoTextMuted}" Background="Transparent">
                                     <Grid>
                                         <TextBlock x:Name="Number" Text="{Binding Number}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Foreground="#5B635F" FontWeight="SemiBold" FontSize="12.5" />
+                                                   Foreground="{DynamicResource Brand.LogoTextMuted}" FontWeight="SemiBold" FontSize="12.5" />
                                         <TextBlock x:Name="Check" Text="{x:Static controls:Icons.CheckMark}" Style="{StaticResource IconText}" FontSize="12"
                                                    HorizontalAlignment="Center" Foreground="#FFFFFF" Visibility="Collapsed" />
                                     </Grid>
                                 </Border>
-                                <TextBlock x:Name="StepTitle" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Title}" Foreground="#252A28" />
+                                <TextBlock x:Name="StepTitle" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Title}" Foreground="{DynamicResource Brand.LogoText}" />
                             </Grid>
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                    <Setter TargetName="Dot" Property="Background" Value="#103C30" />
-                                    <Setter TargetName="Dot" Property="BorderBrush" Value="#103C30" />
-                                    <Setter TargetName="Number" Property="Foreground" Value="#FFFFFF" />
+                                    <Setter TargetName="Dot" Property="Background" Value="{DynamicResource Brand.LogoText}" />
+                                    <Setter TargetName="Dot" Property="BorderBrush" Value="{DynamicResource Brand.LogoText}" />
+                                    <Setter TargetName="Number" Property="Foreground" Value="{DynamicResource Brand.LogoBackground}" />
                                     <Setter TargetName="StepTitle" Property="FontWeight" Value="SemiBold" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding IsDone}" Value="True">

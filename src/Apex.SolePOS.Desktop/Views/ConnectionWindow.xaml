@@ -16,7 +16,7 @@
             <ColumnDefinition Width="500" />
         </Grid.ColumnDefinitions>
 
-        <!-- Brand panel: the official logo on its own cream background, scaled only. -->
+        <!-- Brand panel: the official logo on its own background, scaled only. -->
         <Border Background="{DynamicResource Brand.LogoBackground}" BorderBrush="{DynamicResource App.Border}" BorderThickness="0,0,1,0">
             <Grid Margin="32">
                 <Grid.RowDefinitions>
@@ -25,7 +25,7 @@
                 </Grid.RowDefinitions>
                 <Image FlowDirection="LeftToRight" Source="{DynamicResource BusinessLogoImage}" MaxWidth="300" MaxHeight="340" Stretch="Uniform"
                        RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" AutomationProperties.Name="Business logo" />
-                <TextBlock Grid.Row="1" Foreground="#5B635F" TextAlignment="Center" TextWrapping="Wrap">
+                <TextBlock Grid.Row="1" Foreground="{DynamicResource Brand.LogoTextMuted}" TextAlignment="Center" TextWrapping="Wrap">
                     <Run Text="This computer:" /> <Run Text="{Binding ComputerName, Mode=OneWay}" FontWeight="SemiBold" />
                 </TextBlock>
             </Grid>

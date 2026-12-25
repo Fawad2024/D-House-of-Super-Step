@@ -16,7 +16,7 @@
             <ColumnDefinition Width="460" />
         </Grid.ColumnDefinitions>
 
-        <!-- Brand panel: the shop's logo on the logo's own cream background, scaled only; then the shop's name. -->
+        <!-- Brand panel: the shop's logo on the logo's own background, scaled only; then the shop's name. -->
         <Border Background="{DynamicResource Brand.LogoBackground}" BorderBrush="{DynamicResource App.Border}" BorderThickness="0,0,1,0">
             <Grid Margin="32">
                 <Grid.RowDefinitions>
@@ -26,10 +26,10 @@
                 <Image FlowDirection="LeftToRight" Source="{DynamicResource BusinessLogoImage}" MaxWidth="300" MaxHeight="340" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
                        VerticalAlignment="Center" AutomationProperties.Name="Business logo" />
                 <StackPanel Grid.Row="1" HorizontalAlignment="Center">
-                    <TextBlock Text="{Binding BusinessName}" Foreground="#252A28" FontFamily="{StaticResource BrandFont}" FontSize="20" FontWeight="SemiBold"
+                    <TextBlock Text="{Binding BusinessName}" Foreground="{DynamicResource Brand.LogoText}" FontFamily="{StaticResource BrandFont}" FontSize="20" FontWeight="SemiBold"
                                TextAlignment="Center" TextWrapping="Wrap" AutomationProperties.Name="Shop name" />
-                    <TextBlock Text="{Binding BusinessAddress}" Foreground="#5B635F" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding BranchName}" Foreground="#5B635F" FontSize="12.5" TextAlignment="Center" Margin="0,2,0,0"
+                    <TextBlock Text="{Binding BusinessAddress}" Foreground="{DynamicResource Brand.LogoTextMuted}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding BranchName}" Foreground="{DynamicResource Brand.LogoTextMuted}" FontSize="12.5" TextAlignment="Center" Margin="0,2,0,0"
                                Visibility="{Binding BranchName, Converter={StaticResource TextToVisibility}}" />
                 </StackPanel>
             </Grid>

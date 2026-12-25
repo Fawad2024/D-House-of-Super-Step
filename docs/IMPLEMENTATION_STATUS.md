@@ -41,7 +41,7 @@ Legend: ✅ done and tested · 🟡 partly done · ⬜ not started
 |---|---|---|
 | Official logo on sign-in, first-run setup, sidebar, dashboard, Help and Support (About), splash screen, installer wizard | ✅ | Scaled only (`Stretch="Uniform"`), never cropped, stretched or recoloured |
 | Official logo for receipts, A4 invoices, reports, customer display | 🟡 | Those outputs do not exist yet. `Apex.SolePOS.Reporting.Branding.BrandLogo` supplies the unchanged JPEG and `FitWithin()` sizing they must use |
-| Application icon from a crop of the central monogram (no lettering) | ✅ | `Assets/Icons/app.ico` (16–256 px) and `app-256.png`; **crop needs the owner's approval** |
+| Application icon from the logo's symbol | ✅ | `Assets/Icons/app.ico` (16–256 px) and `app-256.png`; made from the new logo on 2026-12-25 |
 | Brand assets generator (icon, splash, installer bitmaps at 100/150/200 % DPI) | ✅ | `build/New-BrandAssets.ps1` |
 | Colour themes: light (default) and dark, specified brand colours, WCAG AA contrast | ✅ | `Themes/Colors.Light.xaml`, `Colors.Dark.xaml`; checked by `ThemeColorTests` |
 | Reusable styles: buttons (primary, secondary, subtle, danger, link, icon), inputs with placeholder, hint and inline error, searchable drop-down, data grid, cards, banners, empty states, loading bar, tooltips | ✅ | `Themes/Controls.xaml`, `Controls/*` |
@@ -820,6 +820,17 @@ a licence; a build for another retailer can switch licensing on.
 - The setup file has no Windows code signature yet (roadmap 14).
 - Counters of a shop server are updated by hand, after the server.
 - The support log starts with this version; earlier errors are only in the full log.
+
+## New shop logo (2026-12-25) ✅
+
+The owner replaced the shop's logo (white and red symbol on black). It is used unchanged on every screen, the application
+icon, splash, receipts, labels, invoices, reports, customer display and installer images. The panels behind it are now
+black with light text (`Brand.LogoBackground`, `Brand.LogoText`, `Brand.LogoTextMuted`).
+
+- The supplied file is 300 × 300 pixels. A larger original would print sharper on A4 and look sharper as a large icon.
+- On receipt rolls the logo prints as a solid black square, which uses more of the print head than the old logo. Try it on
+  the shop's printer.
+- A shop that chose its own logo in Settings keeps that one until *Use official logo* is pressed.
 
 ## Roadmap
 

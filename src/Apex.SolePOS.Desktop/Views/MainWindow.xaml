@@ -88,8 +88,8 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Margin="16,18,16,12">
-                    <!-- Official logo on its own cream background, scaled only. -->
-                    <Border Width="84" Height="84" CornerRadius="42" Background="{DynamicResource Brand.LogoBackground}" HorizontalAlignment="Center">
+                    <!-- Official logo on its own background, scaled only. -->
+                    <Border Width="84" Height="84" CornerRadius="16" Background="{DynamicResource Brand.LogoBackground}" HorizontalAlignment="Center">
                         <Image FlowDirection="LeftToRight" Source="{DynamicResource BusinessLogoImage}" Width="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
                                AutomationProperties.Name="{DynamicResource BrandLogoDescription}" />
                     </Border>

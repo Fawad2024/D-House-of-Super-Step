@@ -64,7 +64,7 @@ This repository is at **Prompt 22: Pakistan localization and tax**. What works t
 - Sales tax: tax groups with dated rates (no built-in rate), prices with or without tax, exempt articles, rounding and
   discount rules, tax given back on returns, a tax report; an optional FBR reporting module (queue, retries, error history,
   reconciliation) that stays off until the official integration is verified
-- The official logo throughout, an application icon from its monogram, a splash screen and installer images
+- The official logo throughout, an application icon from its symbol, a splash screen and installer images
 - Light and dark themes in the brand colours, reusable WPF styles, keyboard shortcuts, inline validation
 - Simple and Advanced menus (switchable for roles allowed the advanced menu), status bar with branch, database
   and backup status

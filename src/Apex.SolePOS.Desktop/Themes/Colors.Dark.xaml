@@ -1,7 +1,7 @@
 <!--
   Dark theme (optional).
   Same brand identity on dark surfaces: lighter tints of the brand green for text, the accent unchanged.
-  The official logo always sits on its own cream background (Brand.LogoBackground) and is never recoloured.
+  The official logo always sits on its own background (Brand.LogoBackground) and is never recoloured.
   Every theme defines exactly the same keys. Use these brushes with DynamicResource so the theme can be switched
   while the application runs. Contrast of the text/background pairs is checked by ThemeContrastTests.
 -->
@@ -17,7 +17,9 @@
     <SolidColorBrush x:Key="Brand.Accent" Color="#CE9673" />
     <SolidColorBrush x:Key="Brand.AccentSubtle" Color="#3A2C23" />
     <SolidColorBrush x:Key="Brand.AccentText" Color="#E7B897" />
-    <SolidColorBrush x:Key="Brand.LogoBackground" Color="#FCF9F4" />
+    <SolidColorBrush x:Key="Brand.LogoBackground" Color="#000000" />
+    <SolidColorBrush x:Key="Brand.LogoText" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brand.LogoTextMuted" Color="#C8C8C8" />
 
     <!-- Surfaces and text -->
     <SolidColorBrush x:Key="App.Background" Color="#0F1513" />

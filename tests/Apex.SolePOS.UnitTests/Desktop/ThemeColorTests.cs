@@ -24,6 +24,7 @@ public sealed class ThemeColorTests
         ("Brand.AccentText", "Brand.AccentSubtle"), ("Brand.AccentText", "App.Surface"),
         ("Sidebar.Text", "Sidebar.Background"), ("Sidebar.Text", "Sidebar.Hover"), ("Sidebar.Text", "Sidebar.Selected"),
         ("Sidebar.TextMuted", "Sidebar.Background"),
+        ("Brand.LogoText", "Brand.LogoBackground"), ("Brand.LogoTextMuted", "Brand.LogoBackground"),
         ("Status.ErrorText", "Status.ErrorSubtle"), ("Status.ErrorText", "App.Surface"),
         ("Status.WarningText", "Status.WarningSubtle"), ("Status.WarningText", "App.Surface"), ("Status.WarningText", "App.SurfaceAlt"),
         ("Status.SuccessText", "Status.SuccessSubtle"),

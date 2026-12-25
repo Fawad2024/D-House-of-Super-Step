@@ -18,7 +18,7 @@ public sealed class BrandLogoTests
     [Fact]
     public void Pixel_size_is_read_from_the_jpeg()
     {
-        Assert.Equal(new LogoSize(2532, 2580), BrandLogo.PixelSize);
+        Assert.Equal(new LogoSize(300, 300), BrandLogo.PixelSize);
     }
 
     [Theory]
@@ -30,7 +30,7 @@ public sealed class BrandLogoTests
         var size = BrandLogo.FitWithin(maxWidth, maxHeight);
         Assert.True(size.Width <= maxWidth + 1e-9 && size.Height <= maxHeight + 1e-9);
         Assert.True(Math.Abs(size.Width - maxWidth) < 1e-9 || Math.Abs(size.Height - maxHeight) < 1e-9);
-        Assert.Equal(2532.0 / 2580.0, size.Width / size.Height, 9);
+        Assert.Equal(1.0, size.Width / size.Height, 9);
     }
 
     [Fact]

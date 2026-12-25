@@ -18,7 +18,9 @@
     <SolidColorBrush x:Key="Brand.Accent" Color="#CE9673" />
     <SolidColorBrush x:Key="Brand.AccentSubtle" Color="#F5E9E0" />
     <SolidColorBrush x:Key="Brand.AccentText" Color="#7A4A2C" />
-    <SolidColorBrush x:Key="Brand.LogoBackground" Color="#FCF9F4" />
+    <SolidColorBrush x:Key="Brand.LogoBackground" Color="#000000" />
+    <SolidColorBrush x:Key="Brand.LogoText" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brand.LogoTextMuted" Color="#C8C8C8" />
 
     <!-- Surfaces and text -->
     <SolidColorBrush x:Key="App.Background" Color="#F8F6F0" />
