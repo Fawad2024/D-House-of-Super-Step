@@ -50,7 +50,7 @@ public sealed class DeviceTester(DisplayTimeZone displayTimeZone, TimeProvider t
         document.Blocks.Add(new Paragraph(new Run("If you can read this, the printer works.")) { Margin = new Thickness(0, 0, 0, 12) });
 
         var dialog = new PrintDialog { PrintQueue = queue };
-        dialog.PrintDocument(((IDocumentPaginatorSource)document).DocumentPaginator, $"{ProductInfo.EngineName} test page");
+        WindowsShell.PrintPages(dialog, ((IDocumentPaginatorSource)document).DocumentPaginator, $"{ProductInfo.EngineName} test page");
     }
 
     /// <summary>Opens the cash drawer connected to the receipt printer, with the chosen command.</summary>

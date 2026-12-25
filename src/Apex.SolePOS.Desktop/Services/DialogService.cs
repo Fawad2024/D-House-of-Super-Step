@@ -29,7 +29,7 @@ public sealed class DialogService(ThemeService themes)
         }
 
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FolderName : null;
     }
 
@@ -44,7 +44,7 @@ public sealed class DialogService(ThemeService themes)
             CheckFileExists = true,
         };
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FileName : null;
     }
 
@@ -59,7 +59,7 @@ public sealed class DialogService(ThemeService themes)
             CheckFileExists = true,
         };
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FileName : null;
     }
 
@@ -74,7 +74,7 @@ public sealed class DialogService(ThemeService themes)
             CheckFileExists = true,
         };
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FileName : null;
     }
 
@@ -92,7 +92,7 @@ public sealed class DialogService(ThemeService themes)
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
         };
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FileName : null;
     }
 
@@ -112,7 +112,7 @@ public sealed class DialogService(ThemeService themes)
         }
 
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FileName : null;
     }
 
@@ -127,7 +127,7 @@ public sealed class DialogService(ThemeService themes)
             CheckFileExists = true,
         };
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FileName : null;
     }
 
@@ -142,7 +142,7 @@ public sealed class DialogService(ThemeService themes)
             CheckFileExists = true,
         };
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FileNames : [];
     }
 
@@ -157,7 +157,7 @@ public sealed class DialogService(ThemeService themes)
             CheckFileExists = true,
         };
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FileName : null;
     }
 
@@ -175,7 +175,7 @@ public sealed class DialogService(ThemeService themes)
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FileName : null;
     }
 
@@ -193,7 +193,7 @@ public sealed class DialogService(ThemeService themes)
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FileName : null;
     }
 
@@ -211,16 +211,16 @@ public sealed class DialogService(ThemeService themes)
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
         var owner = ActiveWindow();
-        var picked = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        var picked = WindowsShell.ShowFileDialog(dialog, owner);
         return picked == true ? dialog.FileName : null;
     }
 
     /// <summary>Opens Windows Explorer with the file selected, ready to be dragged into another program.</summary>
     public static void ShowInFolder(string path) =>
-        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        WindowsShell.StartProcess(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
 
     /// <summary>Opens a file (e.g. a saved workbook) with the program Windows uses for it.</summary>
-    public static void OpenFile(string path) => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+    public static void OpenFile(string path) => WindowsShell.StartProcess(new ProcessStartInfo(path) { UseShellExecute = true });
 
     /// <summary>
     /// Opens a web link (https only) in the default browser. Called only from a button the user clicked; nothing
@@ -234,14 +234,14 @@ public sealed class DialogService(ThemeService themes)
             throw new ArgumentException("Only https links can be opened.", nameof(url));
         }
 
-        Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true });
+        WindowsShell.StartProcess(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true });
     }
 
     /// <summary>Opens a folder in Windows Explorer.</summary>
     public static void OpenFolder(string folder)
     {
         Directory.CreateDirectory(folder);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+        WindowsShell.StartProcess(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
     }
 
     private static Window? ActiveWindow() =>
@@ -262,7 +262,7 @@ public sealed class DialogService(ThemeService themes)
         }
 
         themes.ApplyTitleBar(window);
-        window.ShowDialog();
+        WindowsShell.ShowWindow(window);
     }
 
     /// <summary>
@@ -284,7 +284,7 @@ public sealed class DialogService(ThemeService themes)
         }
 
         themes.ApplyTitleBar(window);
-        window.ShowDialog();
+        WindowsShell.ShowWindow(window);
         return window.Outcome;
     }
 
@@ -302,7 +302,7 @@ public sealed class DialogService(ThemeService themes)
         }
 
         themes.ApplyTitleBar(window);
-        window.ShowDialog();
+        WindowsShell.ShowWindow(window);
         return window.PrintedOn;
     }
 
@@ -320,6 +320,6 @@ public sealed class DialogService(ThemeService themes)
         }
 
         themes.ApplyTitleBar(dialog);
-        return dialog.ShowDialog() == true;
+        return WindowsShell.ShowWindow(dialog) == true;
     }
 }

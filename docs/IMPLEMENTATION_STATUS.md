@@ -875,6 +875,16 @@ account balances are summed from one index; joins start from the documents of th
 the start when a table is new or has grown tenfold; backups are checked once, with a larger cache; the till's
 *Complete sale* stays in sight on every screen.
 
+## Every feature tested with mock data (2026-12-25) ✅
+
+| Area | Status | Notes |
+|---|---|---|
+| New test project `Apex.SolePOS.DesktopTests` | ✅ | 130 tests; an invented shop in a temporary folder, every button of every screen pressed, every page and tab drawn in both themes |
+| A new button without a test is refused | ✅ | `CompletenessTests` |
+| Faults found and corrected | ✅ | Dates as the screens suggest them, message for a missing printer, confirmations on the Tax page, status bar behind the locked screen |
+| Windows' dialogs, printing and starting programs go through one place | ✅ | `Services/WindowsShell.cs`, so that tests can stand in for them |
+| All tests | ✅ | 1131 of 1133 passed, 2 skipped (real PostgreSQL). See the feature list in `TESTING.md` |
+
 ## Roadmap
 
 | Phase | Scope | Status |

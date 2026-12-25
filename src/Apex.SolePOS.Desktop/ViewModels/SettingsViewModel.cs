@@ -1003,7 +1003,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [RelayCommand(CanExecute = nameof(HasReceiptPrinter))]
     private Task PrintReceiptTestAsync() => RunAsync(() =>
     {
-        _deviceTester.PrintTestPage(SelectedReceiptPrinter.Value!, BusinessName, narrow: true);
+        DeviceErrors.Test(() => _deviceTester.PrintTestPage(SelectedReceiptPrinter.Value!, BusinessName, narrow: true));
         return Task.CompletedTask;
     }, "Test page sent to the receipt printer through its Windows driver.");
 
@@ -1011,7 +1011,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [RelayCommand(CanExecute = nameof(HasReceiptPrinter))]
     private Task PrintEscPosTestAsync() => RunAsync(() =>
     {
-        _deviceTester.PrintEscPosTest(SelectedReceiptPrinter.Value!, BusinessName);
+        DeviceErrors.Test(() => _deviceTester.PrintEscPosTest(SelectedReceiptPrinter.Value!, BusinessName));
         return Task.CompletedTask;
     }, "ESC/POS test sent. If the printer printed strange characters or nothing, it does not use ESC/POS: receipts still print through the Windows driver.");
 
@@ -1026,7 +1026,7 @@ public sealed partial class SettingsViewModel : PageViewModel
 
         await RunAsync(() =>
         {
-            DeviceTester.PrintTestLabel(SelectedLabelPrinter.Value!, settings, BusinessName);
+            DeviceErrors.Test(() => DeviceTester.PrintTestLabel(SelectedLabelPrinter.Value!, settings, BusinessName));
             return Task.CompletedTask;
         }, $"A sample label ({settings.Describe()}) was sent to the label printer. Scan its barcode to check it.");
     }
@@ -1036,7 +1036,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [RelayCommand(CanExecute = nameof(CanOpenDrawer))]
     private Task OpenDrawerTestAsync() => RunAsync(() =>
     {
-        DeviceTester.OpenCashDrawer(SelectedReceiptPrinter.Value!, SelectedDrawerCommand.Value);
+        DeviceErrors.Test(() => DeviceTester.OpenCashDrawer(SelectedReceiptPrinter.Value!, SelectedDrawerCommand.Value));
         return Task.CompletedTask;
     }, "Open command sent. If the drawer did not open, check its cable to the receipt printer, or try another opening command.");
 

@@ -175,12 +175,12 @@ public sealed class ReportPages : DocumentPaginator
         dialog.PrintTicket.PageMediaSize = new PageMediaSize(PageMediaSizeName.ISOA4);
         dialog.PrintTicket.PageOrientation = Landscape ? PageOrientation.Landscape : PageOrientation.Portrait;
         _ = owner;
-        if (dialog.ShowDialog() != true)
+        if (WindowsShell.ShowPrintDialog(dialog) != true)
         {
             return false;
         }
 
-        dialog.PrintDocument(this, _table.Title);
+        WindowsShell.PrintPages(dialog, this, _table.Title);
         return true;
     }
 

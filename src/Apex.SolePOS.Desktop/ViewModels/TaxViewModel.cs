@@ -479,6 +479,7 @@ public sealed partial class TaxViewModel : PageViewModel
 
     private async Task ReloadAsync(Guid? keepGroup)
     {
+        var done = StatusMessage; // "Tax group saved." stays on the screen while the page is read again
         await RunAsync(async () =>
         {
             var overview = await _tax.GetOverviewAsync();
@@ -515,7 +516,7 @@ public sealed partial class TaxViewModel : PageViewModel
 
             await LoadFbrAsync();
             await LoadQueueAsync();
-        });
+        }, done);
 
         SelectedGroup = keepGroup is { } id ? Groups.FirstOrDefault(g => g.Item.Id == id) : null;
         if (SelectedGroup is null)

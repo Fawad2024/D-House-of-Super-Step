@@ -239,7 +239,7 @@
 
         <!-- Status bar -->
         <Border Grid.Row="1" Background="{DynamicResource App.SurfaceAlt}" BorderBrush="{DynamicResource App.Border}" BorderThickness="0,1,0,0"
-                IsEnabled="{Binding IsUnlocked}" Padding="12,3" DataContext="{Binding StatusBar}" FlowDirection="LeftToRight" TextElement.FontSize="12.5" TextElement.Foreground="{DynamicResource App.TextMuted}">
+                IsEnabled="{Binding DataContext.IsUnlocked, RelativeSource={RelativeSource AncestorType=Window}}" Padding="12,3" DataContext="{Binding StatusBar}" FlowDirection="LeftToRight" TextElement.FontSize="12.5" TextElement.Foreground="{DynamicResource App.TextMuted}">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,20,0" ToolTip="Signed-in user">
                     <TextBlock Text="{x:Static controls:Icons.Contact}" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,6,0" />

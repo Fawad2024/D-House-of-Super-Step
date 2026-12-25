@@ -80,7 +80,9 @@ If drive C: has no free space, run `. .\build\dev-env.ps1` first (moves NuGet ca
 - New permission → add to `Permissions` (code + description), grant defaults in `SystemRoles`, enforce in the service,
   add a test proving a role without it is refused.
 - New audit action → constant in `AuditActions`, recorded in the same `SaveChanges` as the change.
-- Tests: unit tests for pure logic; integration tests use `TestHost` (real SQLite file, real migrations).
+- Tests: unit tests for pure logic; integration tests use `TestHost` (real SQLite file, real migrations); screens are tested in `DesktopTests` with the
+  mock shop (`Shop.Run`). A new button needs a test in `<Screen>Tests.cs` (`CompletenessTests` checks it). Dialogs, printing and starting programs go
+  through `WindowsShell`, so a test never prints, sends or opens anything.
 
 ## Definition of done
 

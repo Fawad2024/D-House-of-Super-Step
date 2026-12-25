@@ -188,17 +188,17 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
                 throw new IOException($"The receipt printer '{receiptPrinter}' is not ready (offline, out of paper or jammed).");
             }
 
-            new PrintDialog { PrintQueue = queue }.PrintDocument(paginator, title);
+            WindowsShell.PrintPages(new PrintDialog { PrintQueue = queue }, paginator, title);
             return true;
         }
 
         var dialog = new PrintDialog();
-        if (dialog.ShowDialog() != true)
+        if (WindowsShell.ShowPrintDialog(dialog) != true)
         {
             return false;
         }
 
-        dialog.PrintDocument(paginator, title);
+        WindowsShell.PrintPages(dialog, paginator, title);
         return true;
     }
 

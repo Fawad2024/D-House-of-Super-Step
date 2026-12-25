@@ -26,7 +26,8 @@ The program may be used for the first real sale when the red point is solved and
 | ⚠️ | **Known limitation.** |
 | 🔴 | **Release-blocking defect.** |
 
-"Tested" means automated tests on a real database file, plus pictures of the screens. It never means "tried in the shop".
+"Tested" means automated tests on a real database file, plus pictures of the screens. Since then every button of every screen is pressed by a test
+with mock data too (`DesktopTests`, feature list in `TESTING.md`). It never means "tried in the shop".
 
 ## Features
 

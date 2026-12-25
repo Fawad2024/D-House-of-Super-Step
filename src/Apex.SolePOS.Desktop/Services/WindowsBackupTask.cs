@@ -53,7 +53,7 @@ public sealed class WindowsBackupTask
 
         try
         {
-            using var process = Process.Start(start) ?? throw new AppValidationException("Windows Task Scheduler could not be started.");
+            using var process = WindowsShell.StartProcess(start) ?? throw new AppValidationException("Windows Task Scheduler could not be started.");
             var output = process.StandardOutput.ReadToEndAsync();
             var error = process.StandardError.ReadToEndAsync();
             await process.WaitForExitAsync();

@@ -133,7 +133,7 @@ public sealed class ReceiptOutput(DisplayTimeZone displayTimeZone, WindowsPrinte
                     dialog.PrintTicket.PageMediaSize = new PageMediaSize(paper == ReceiptPaper.A5 ? PageMediaSizeName.ISOA5 : PageMediaSizeName.ISOA4);
                 }
 
-                if (dialog.ShowDialog() != true)
+                if (WindowsShell.ShowPrintDialog(dialog) != true)
                 {
                     return false;
                 }
@@ -148,7 +148,7 @@ public sealed class ReceiptOutput(DisplayTimeZone displayTimeZone, WindowsPrinte
             // Each copy is its own print job, so a receipt printer cuts the paper between them.
             for (var copy = 1; copy <= copies; copy++)
             {
-                dialog.PrintDocument(pages, copies == 1 ? $"{receipt.Title} {receipt.Number}" : $"{receipt.Title} {receipt.Number} ({copy} of {copies})");
+                WindowsShell.PrintPages(dialog, pages, copies == 1 ? $"{receipt.Title} {receipt.Number}" : $"{receipt.Title} {receipt.Number} ({copy} of {copies})");
             }
 
             return true;

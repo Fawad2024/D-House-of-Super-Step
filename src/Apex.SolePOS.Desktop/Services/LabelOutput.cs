@@ -58,14 +58,14 @@ public static class LabelOutput
             {
                 dialog = new PrintDialog();
                 SetPaper(dialog, pages);
-                if (dialog.ShowDialog() != true)
+                if (WindowsShell.ShowPrintDialog(dialog) != true)
                 {
                     return false;
                 }
             }
 
             SetPaper(dialog, pages);
-            dialog.PrintDocument(pages, jobName);
+            WindowsShell.PrintPages(dialog, pages, jobName);
             return true;
         }
         finally

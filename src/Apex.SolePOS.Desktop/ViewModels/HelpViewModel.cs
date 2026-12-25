@@ -235,7 +235,7 @@ public sealed partial class HelpViewModel : PageViewModel
 
         try
         {
-            System.Windows.Clipboard.SetText(ActivationCode);
+            WindowsShell.CopyText(ActivationCode);
             StatusMessage = "The activation request was copied. Paste it into a WhatsApp message or e-mail to Apex Integrated Services.";
         }
         catch (System.Runtime.InteropServices.ExternalException)

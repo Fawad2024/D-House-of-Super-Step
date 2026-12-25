@@ -33,14 +33,14 @@ public partial class App
     {
         if (Environment.ProcessPath is { } program)
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(program)
+            Services.WindowsShell.StartProcess(new System.Diagnostics.ProcessStartInfo(program)
             {
                 ArgumentList = { RestartAfterArgument, Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture) },
                 UseShellExecute = false,
             });
         }
 
-        Current.Shutdown();
+        Services.WindowsShell.CloseProgram();
     }
 
     /// <summary>
@@ -50,7 +50,7 @@ public partial class App
     public static void CloseForUpdate()
     {
         Log.Information("Closing for the program update");
-        Current.Shutdown();
+        Services.WindowsShell.CloseProgram();
     }
 
     private const string RestartAfterArgument = "--restart-after";
@@ -303,7 +303,7 @@ public partial class App
         Log.Information("Licence: {State}", status.State);
     }
 
-    private static void ConfigureServices(IServiceCollection services, IConfiguration configuration, AppPaths paths)
+    internal static void ConfigureServices(IServiceCollection services, IConfiguration configuration, AppPaths paths)
     {
         services.AddSerilog(dispose: false);
 

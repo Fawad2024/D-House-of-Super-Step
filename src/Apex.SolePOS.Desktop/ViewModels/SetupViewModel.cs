@@ -518,7 +518,7 @@ public sealed partial class SetupViewModel : ViewModelBase
     private async Task TestDeviceAsync(Action test, string success)
     {
         DeviceMessage = null;
-        if (await RunAsync(() => { test(); return Task.CompletedTask; }))
+        if (await RunAsync(() => { DeviceErrors.Test(test); return Task.CompletedTask; }))
         {
             DeviceMessage = success;
         }

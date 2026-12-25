@@ -31,4 +31,7 @@
     <Resource Include="$(BrandSplash)" Link="Assets\splash.png" />
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Apex.SolePOS.DesktopTests" />
+  </ItemGroup>
 </Project>

@@ -14,7 +14,7 @@ namespace Apex.SolePOS.Desktop.ViewModels;
 /// <summary>Dates typed into a box: "13 Dec 2026", "13-12-2026", "13/12/2026" or "2026-12-13".</summary>
 public static class Dates
 {
-    private static readonly string[] Formats = ["dd-MMM-yyyy", "dd-MMM-yyyy", "d-M-yyyy", "dd-MM-yyyy", "d/M/yyyy", "dd/MM/yyyy", "yyyy-MM-dd", "dd-MMM-yy", "d-M-yy", "d/M/yy"];
+    private static readonly string[] Formats = ["d-MMM-yyyy", "d MMM yyyy", "d-M-yyyy", "d/M/yyyy", "yyyy-MM-dd", "d-MMM-yy", "d MMM yy", "d-M-yy", "d/M/yy"];
 
     public static string Edit(DateOnly date) => date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
 

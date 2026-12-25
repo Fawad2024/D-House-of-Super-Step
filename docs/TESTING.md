@@ -6,6 +6,7 @@
 dotnet test --solution ApexSolePOS.sln                                            # everything
 dotnet test --project tests/Apex.SolePOS.UnitTests/Apex.SolePOS.UnitTests.csproj
 dotnet test --project tests/Apex.SolePOS.IntegrationTests/Apex.SolePOS.IntegrationTests.csproj
+dotnet test --project tests/Apex.SolePOS.DesktopTests/Apex.SolePOS.DesktopTests.csproj   # screens
 ```
 
 The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts `dotnet test` into that runner
@@ -18,9 +19,57 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 | `Apex.SolePOS.UnitTests` | Menu catalogue (both menus in the specified order, permissions, every module available), official logo (embedded bytes equal the supplied file, size, aspect-preserving fit), colour themes (exact brand colours, same keys in both themes, WCAG AA contrast of every text/background pair and 3:1 for borders and focus), plain-language audit action names, user preferences, password hashing (salts, tampering, malformed input, rehash), money rounding and allocation, user lockout rules, username rules, role/permission defaults, business-profile validation (phone, e-mail, invoice prefix, tax status rules), opening-setup entities (warehouse, bank account masking, opening balances), PIN policy (length, digits, easy PINs, which roles may use one), recovery-key generation and normalisation, backup planning (when a daily backup is due, settings checks, which file names retention may remove), remembered-username store (damaged file ignored), App.xaml resources that would stop start-up, Karachi time conversion and day ranges, authorization (`Demand`), password policy | Pure in-memory tests. Since Prompt 04 also: article-number display and normalization (leading zeros, dash variants, invalid characters), SKU building, EAN/UPC check digits, variant keys, posting and reversal rules of documents and journal entries, weighted average cost, document numbering, exact minor-unit money conversion (round trip, refusal of extra decimals and overflow) |
 | `Apex.SolePOS.IntegrationTests` | Migrations and model/migration drift, role seeding and idempotency, WAL and foreign keys, first-run setup (every wizard step saved in one transaction, rollback on any invalid detail or database failure, cannot run twice, network modes refused), opening balances append-only (EF and triggers) and unique, warehouse and profile CHECK constraints, upgrade of a previous-version database, PIN sign-in (off by default, administrators refused, current password required, shared lockout, removed by password reset), owner recovery (single-use key, lower case and spaces accepted, wrong keys lock, waits while locked, staff and unknown users get the same message, deactivated owners refused, key replacement), device and backup settings and the shop logo (permissions, audit), automatic backups (due time, once per day, run after the PC was off, retention touches only backup files, failure audited and retried, schedule off), sign-in (case-insensitive, lockout and expiry, deactivated users, rehash, previous sign-in), change/reset password, user management rules (unique usernames at service *and* database level, self-protection, last-administrator protection), **permission enforcement by calling services directly as Cashier/Manager**, audit-log immutability (EF and raw SQL against triggers), single business-profile constraint, branch name, user preferences (saved per user, cashier refused the advanced menu, fallback when the permission is removed, database CHECK constraints), one-time grant of new default permissions, status bar data, backups (readable copy, names in Pakistan time, no overwrite), dashboard status | `TestHost` wires the real services to a fresh SQLite **file** per test with real migrations, triggers and constraints (each test starts from a copy of a database migrated once per run, then runs the initializer); a `ManualTimeProvider` controls time |
 | ↳ database architecture (Prompt 04) | `DatabaseIntegrityTests`: every declared trigger exists; SQLite settings (foreign keys, synchronous FULL, busy timeout, WAL); money stored as integers and summed exactly in SQL; CHECK and foreign-key enforcement for direct SQL; article numbers unique after normalization with leading zeros kept and an indexed search; unique variants, SKUs and barcodes, optional barcodes; supplier references apart from shop article numbers; posted documents and their lines locked (EF and direct SQL), drafts editable; append-only ledgers; unbalanced journal refused, reversal nets to zero; concurrent edits and duplicate invoice numbers detected; idempotency keys; soft deletion; stock per warehouse and branch. `DatabaseTests`: upgrade of a previous-version shop database (profile → organization and branch, roles, branches, exact amount conversion, triggers restored, pre-upgrade copy). `PostgreSqlSchemaTests`: PostgreSQL migrations match the model and create every trigger with exact numeric types (no server needed); a real-server test runs only when `APEX_TEST_POSTGRES` is set. `SchemaReferenceTests`: `docs/DATABASE_SCHEMA.md` equals the model | |
+| `Apex.SolePOS.DesktopTests` | Every screen of the program with an invented shop (3 articles, 2 customers, a supplier, a salesperson, a manager, a cashier, an open shift and 3 sales): each button is pressed with right and wrong entries, and the message, the figures and the stock afterwards are checked. `CompletenessTests` fails when a button has no test; `ScreenTests` draws every page and tab in the real main window in both themes, for the owner and the cashier, and fails on a field with a wrong name | The program's real services, view models and a real SQLite file in a temporary folder that is deleted afterwards (`Shop.cs`). Windows' own dialogs, printing, e-mail, browser, clipboard, task scheduler, FBR and the update website are replaced by stand-ins (`WindowsShell`, `Outside.cs`): nothing is printed, sent or opened |
 
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
+
+## Results — 2026-12-25 (every feature with mock data)
+
+| Check | Result |
+|---|---|
+| Build | 0 warnings, 0 errors |
+| All tests | **1131 passed**, 0 failed, **2 skipped** (both need a real PostgreSQL server) — 1133 in all (615 unit, 388 integration, 130 screens) |
+| Mock data | Only in the tests' temporary folders. The program itself still starts empty |
+
+Faults the new tests found, all corrected:
+
+| Fault | Now |
+|---|---|
+| Dates typed as the screens suggest ("13 Dec 2026") were refused on the purchase and supplier pages | Understood, like 13-Dec-2026, 13/12/2026 and 2026-12-13 |
+| A test button for a printer or cash drawer that is not there said "Something went wrong" (first setup and Settings) | Names the missing printer and says to choose again |
+| The Tax page never showed its confirmations ("Tax group saved.") | They stay until the next action |
+| The status bar stayed usable behind the locked screen | Switched off with the rest of the window |
+
+### Which test covers which feature
+
+The screen tests are in `tests/Apex.SolePOS.DesktopTests`, one file for each screen; the rules behind them are in the other two projects.
+
+| Feature | Screen tests (`…ViewModelTests`) | Rules and data |
+|---|---|---|
+| First setup, connection to a shop server | `Setup`, `Connection` | `SetupTests`, `NetworkModeTests` |
+| Sign-in, PIN, lock, password, menu, theme, simple and advanced view | `Login`, `Main`, `ChangePassword`, `StatusBar`, `SharedParts` | `AccessControlTests`, `UserManagementTests` |
+| New Sale: article, size, discount, hold, split payment, credit, offers, coupons, points | `PointOfSale`, `ShareReceipt` | `SalesTests`, `PromotionTests` |
+| Past sales, returns, exchanges | `SalesHistory`, `Returns` | `ReturnsTests` |
+| Counters, shifts, cash | `Counters`, `Cash` | `CashShiftTests` |
+| Articles, categories, Excel import, photos | `Products`, `ProductForm`, `ProductDetails`, `Categories` | `ProductCatalogTests`, `StockAndImportTests` |
+| Stock, adjustments, transfers, counts | `Stock`, `StockAdjustments`, `StockTransfers`, `StockCounts` | `InventoryManagementTests` |
+| Suppliers, purchases, orders, goods sent back | `Suppliers`, `Purchases` | `PurchasingTests` |
+| Labels | `Labels` | `LabelTests` |
+| Customers, loyalty, gift cards | `Customers`, `Loyalty`, `CustomerReports`, `GiftCards` | `CustomerTests` |
+| Expenses, budget, owner's money | `Expenses`, `ExpenseSetup`, `ExpenseBudget`, `OwnerMoney`, `ExpenseReports` | `ExpenseTests` |
+| Accounts, vouchers, banks, closing, statements | `Accounts`, `Vouchers`, `Banks`, `ChartOfAccounts`, `CustomerAccounts`, `Closing`, `FinancialReports` | `AccountingTests`, `AcceptanceTests` |
+| Employees, attendance, targets, commission, pay | `Staff`, `Attendance`, `SalesTargets`, `CommissionRules`, `Pay`, `EmployeeReports` | `EmployeeTests` |
+| Offers, coupons, collections | `Offers`, `Collections`, `PromotionReports` | `PromotionTests` |
+| Dashboard and reports | `Dashboard`, `Reports` | `DashboardTests`, `ReportCenterTests` |
+| Tax and FBR (with an invented FBR) | `Tax` | `TaxTests` |
+| Settings, devices, e-mail | `Settings`, `EmailSettings` | `SystemSettingsTests` |
+| Backup and restore | `Backup` | `BackupRecoveryTests` |
+| Users, roles, audit log | `Users`, `Roles`, `AuditLog` | `SecurityAuditTests` |
+| Help, licence, support, updates | `Help`, `Support`, `Updates` | `LicensingTests`, `UpdateTests` |
+
+Not covered by any automated test: paper from a real printer, a real cash drawer, scanner and second screen, a real mail server, FBR, a clean Windows and a
+4 GB computer.
 
 ## Results — 2026-12-25 (Prompt 29, production-readiness audit)
 

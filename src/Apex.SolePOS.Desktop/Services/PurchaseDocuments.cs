@@ -26,7 +26,7 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
     {
         ArgumentNullException.ThrowIfNull(document);
         var dialog = new PrintDialog();
-        if (dialog.ShowDialog() != true)
+        if (WindowsShell.ShowPrintDialog(dialog) != true)
         {
             return false;
         }
@@ -34,7 +34,7 @@ public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvi
         document.PageWidth = dialog.PrintableAreaWidth;
         document.PageHeight = dialog.PrintableAreaHeight;
         document.ColumnWidth = Math.Min(ContentWidth, dialog.PrintableAreaWidth - 96);
-        dialog.PrintDocument(((IDocumentPaginatorSource)document).DocumentPaginator, title);
+        WindowsShell.PrintPages(dialog, ((IDocumentPaginatorSource)document).DocumentPaginator, title);
         return true;
     }
 
