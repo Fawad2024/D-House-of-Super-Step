@@ -46,10 +46,12 @@ internal sealed class InventoryTransactionConfiguration : IEntityTypeConfigurati
         builder.HasOne<ProductVariant>().WithMany().HasForeignKey(t => t.ProductVariantId);
         builder.HasOne<User>().WithMany().HasForeignKey(t => t.UserId);
         builder.HasOne<User>().WithMany().HasForeignKey(t => t.ApprovedByUserId);
-        builder.HasIndex(t => new { t.ProductVariantId, t.WarehouseId, t.OccurredAtUtc });
+        // With the amounts in it, stock and last sales are added up from the index alone, without reading every movement.
+        builder.HasIndex(t => new { t.ProductVariantId, t.WarehouseId, t.State, t.Type, t.OccurredAtUtc, t.QuantityChange, t.ValueChange })
+            .HasDatabaseName("IX_InventoryTransactions_StockTotals");
         builder.HasIndex(t => new { t.ProductId, t.OccurredAtUtc });
         builder.HasIndex(t => new { t.Type, t.OccurredAtUtc });
-        builder.HasIndex(t => t.BusinessDate);
+        builder.HasIndex(t => new { t.BusinessDate, t.SourceDocumentType, t.ProductId, t.ValueChange }).HasDatabaseName("IX_InventoryTransactions_CostByDay");
         builder.HasIndex(t => new { t.SourceDocumentType, t.SourceDocumentId });
         // A document line moves one kind of stock in a warehouse only once: a second posting of the same line is refused.
         builder.HasIndex(t => new { t.SourceDocumentType, t.SourceLineId, t.WarehouseId, t.Type, t.State }).IsUnique()

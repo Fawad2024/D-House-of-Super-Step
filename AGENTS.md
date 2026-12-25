@@ -45,7 +45,9 @@ If drive C: has no free space, run `. .\build\dev-env.ps1` first (moves NuGet ca
 9. No fake screens or placeholder buttons: every visible button performs a real action. Modules of later phases
    appear in the menus only as disabled entries with a "Soon" badge (from `NavigationCatalog`), never as pages.
    Do not seed fictional transactions; only reference data (roles, permissions) is seeded.
-10. Keep it light: target PCs have 4 GB RAM. No heavy UI frameworks; virtualise long lists; dispose contexts.
+10. Keep it light: target PCs have 4 GB RAM. No heavy UI frameworks; virtualise long lists; dispose contexts. Queries must
+    stay quick with a million sale lines: join from the documents of the period to their lines (not `lines.Where(l => sales.Any(…))`),
+    no `FirstOrDefault` inside a loop. Measure with `tools/Apex.SolePOS.Benchmark` (docs/TESTING.md).
 11. Errors: business-rule violations throw `AppValidationException`/`DomainException` (message shown to the user);
     anything else is logged by Serilog and shown as a generic message.
 12. Preserve the official logo exactly (`Assets/Branding/d-house-of-super-steps-logo.jpg`): scale only, never crop,
@@ -58,6 +60,18 @@ If drive C: has no free space, run `. .\build\dev-env.ps1` first (moves NuGet ca
     the brand pack `Brands/<id>/` (`brand.json`, `Brand.props`; chosen with `-p:ApexBrand`) and are read through
     `BrandInfo.Current` / `BrandingOptions`. Licence signing keys never enter the repository; only public keys go into
     `LicensePublicKeys`. An ended licence may make records read-only, never delete or lock them.
+
+## Permanent rules of the owner (check after every phase)
+
+- Do not introduce fake production data.
+- Do not remove working features to pass tests.
+- Do not perform destructive database migrations.
+- Do not claim unexecuted tests passed.
+- Do not modify the supplied original logo.
+- Do not expose confidential financial data to cashiers.
+- Do not make specialized POS hardware mandatory.
+- Do not add unnecessary internet dependencies.
+- Keep the application simple, responsive, maintainable and user-friendly.
 
 ## Conventions
 

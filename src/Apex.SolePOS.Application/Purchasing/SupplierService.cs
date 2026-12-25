@@ -398,10 +398,8 @@ public sealed class SupplierService(
         var ledger = await db.SupplierLedgerEntries.AsNoTracking().Select(e => new { e.Credit, e.Debit }).ToListAsync(cancellationToken);
         var accountId = await db.Accounts.AsNoTracking().Where(a => a.OrganizationId == organization.Id && a.Code == SystemAccounts.Suppliers)
             .Select(a => a.Id).SingleOrDefaultAsync(cancellationToken);
-        var lines = await db.JournalEntryLines.AsNoTracking()
-            .Where(l => l.AccountId == accountId && db.JournalEntries.Any(j => j.Id == l.JournalEntryId && j.Status == DocumentStatus.Posted))
-            .Select(l => new { l.Debit, l.Credit }).ToListAsync(cancellationToken);
-        return (ledger.Sum(e => e.Credit - e.Debit), lines.Sum(l => l.Credit - l.Debit));
+        var balances = await Accounts.Ledger.BalancesAsync(db, null, cancellationToken);
+        return (ledger.Sum(e => e.Credit - e.Debit), -balances.GetValueOrDefault(accountId));
     }
 
     // ------------------------------------------------------------------ helpers

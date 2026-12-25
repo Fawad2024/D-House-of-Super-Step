@@ -80,7 +80,8 @@ internal sealed class JournalEntryLineConfiguration : IEntityTypeConfiguration<J
     {
         builder.ConfigureLine("JournalEntryLines", l => new { l.JournalEntryId, l.LineNumber });
         builder.HasOne<Account>().WithMany().HasForeignKey(l => l.AccountId);
-        builder.HasIndex(l => l.AccountId);
+        // With the amounts in it, the balance of every account is added up from the index alone.
+        builder.HasIndex(l => new { l.AccountId, l.JournalEntryId, l.Debit, l.Credit }).HasDatabaseName("IX_JournalEntryLines_Balances");
         builder.Check("CK_JournalEntryLines_OneSide", "(\"Debit\" > 0 AND \"Credit\" = 0) OR (\"Credit\" > 0 AND \"Debit\" = 0)");
     }
 }

@@ -19,7 +19,9 @@ public static class DependencyInjection
         }
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite(connection.ConnectionString)
+            // A list in a query goes to the database as one value. One variable for each item would fail for a shop with
+            // more than about 32,000 sizes and colours ("too many SQL variables").
+            .UseSqlite(connection.ConnectionString, sqlite => sqlite.UseParameterizedCollectionMode(ParameterTranslationMode.Parameter))
             .AddInterceptors(SqlitePragmaInterceptor.Instance)
             .Options;
 

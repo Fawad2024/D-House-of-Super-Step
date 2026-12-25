@@ -415,12 +415,12 @@ public sealed class BackupService(
                 ?? throw new AppValidationException("The backup password cannot be read on this computer. Type it again on the Backup and Restore page.");
         }
 
-        var work = Path.Combine(Path.GetTempPath(), "ApexSolePOS", "backup-" + Guid.NewGuid().ToString("N"));
+        var work = BackupWorkFolder.New("backup");
         try
         {
             Directory.CreateDirectory(work);
             var databaseCopy = Path.Combine(work, Path.GetFileName(databaseBackup.BackupEntry));
-            await databaseBackup.BackupToAsync(databaseCopy, cancellationToken);
+            await databaseBackup.BackupToAsync(databaseCopy, check: databaseCheck is null, cancellationToken);
 
             // Describe the copy itself (not the live data, which may have moved on), and check it once more.
             IReadOnlyList<string> migrations;

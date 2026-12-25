@@ -43,7 +43,7 @@ Needs the .NET SDK, PowerShell 7 and Microsoft Edge (for the PDF manuals), and I
 is given with `-InnoSetup <folder>`. The script
 
 1. publishes the program and the shop server (Release, win-x64, self-contained, ReadyToRun) to `artifacts\publish`;
-2. makes the PDF manuals from `docs\USER_GUIDE.md`, `docs\RECOVERY.md` and `docs\manuals\` (`build\New-Manuals.ps1`);
+2. makes the PDF manuals from `docs\USER_GUIDE.md`, `docs\RECOVERY.md`, `docs\manuals\`, the hardware guide, known limitations and checklist (`build\New-Manuals.ps1`);
 3. compiles `installer\ApexSolePOS.iss` with the names, AppId, icon and pictures of the brand pack;
 4. fills `release\` (not in Git):
 
@@ -53,6 +53,7 @@ release\
   SHA256SUMS.txt
   ReleaseNotes.txt            (from installer\ReleaseNotes.txt)
   QuickStartGuide.pdf  UserManual.pdf  AdministratorManual.pdf  BackupRecoveryGuide.pdf
+  HardwareGuide.pdf  KnownLimitations.pdf  AcceptanceChecklist.pdf
 ```
 
 `-Brand <id>` builds for another retailer's brand pack (see *Brand packs*). `-SkipInstaller` only publishes.

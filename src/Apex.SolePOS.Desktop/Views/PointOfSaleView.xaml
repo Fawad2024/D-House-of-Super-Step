@@ -112,7 +112,6 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel>
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Article number or barcode  (F2)" />
@@ -135,7 +134,12 @@
                     </StackPanel>
 
                     <ScrollViewer Grid.Row="1" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                        <Grid>
+                        <controls:FillGrid FillHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
                             <StackPanel Visibility="{Binding HasArticle, Converter={StaticResource BoolToVisibility}}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -151,9 +155,10 @@
                                         </Grid>
                                     </Border>
                                     <StackPanel Grid.Column="1">
-                                        <TextBlock Text="{Binding ArticleNumber}" FontSize="17" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding ArticleTitle}" TextWrapping="Wrap" Margin="0,1,0,0" />
-                                        <TextBlock Text="{Binding PriceText}" Style="{StaticResource StatValueText}" Foreground="{DynamicResource Brand.Primary}" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding ArticleNumber}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <!-- Two lines at most: the sizes below must stay in sight on a small screen. -->
+                                        <TextBlock Text="{Binding ArticleTitle}" ToolTip="{Binding ArticleTitle}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="40" Margin="0,1,0,0" />
+                                        <TextBlock Text="{Binding PriceText}" Style="{StaticResource StatValueText}" Foreground="{DynamicResource Brand.PrimaryText}" Margin="0,4,0,0" />
                                         <TextBlock Text="{Binding StockText}" Style="{StaticResource SubtleText}" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Grid>
@@ -209,9 +214,6 @@
                                 <TextBlock Style="{StaticResource SubtleText}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0"
                                            Text="Its sizes, colours and price appear here. Then choose the size and colour and add it to the bill." />
                             </StackPanel>
-                        </Grid>
-                    </ScrollViewer>
-
                     <WrapPanel Grid.Row="2" Margin="0,8,0,0">
                         <Button Style="{StaticResource SubtleButton}" Content="Price check (F7)" Command="{Binding OpenPriceCheckCommand}"
                                 controls:Ui.Glyph="{x:Static controls:Icons.Tag}" Margin="0,0,4,4" />
@@ -227,6 +229,8 @@
                                 Visibility="{Binding CanOpenReturns, Converter={StaticResource BoolToVisibility}}"
                                 controls:Ui.Glyph="{x:Static controls:Icons.Return}" Margin="0,0,4,4" />
                     </WrapPanel>
+                        </controls:FillGrid>
+                    </ScrollViewer>
                 </Grid>
             </Border>
 
@@ -234,9 +238,16 @@
             <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14">
                 <Grid>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" MinHeight="90" />
+                    </Grid.RowDefinitions>
+
+                    <!-- On a short screen this part scrolls; the buttons below it always stay in sight. -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <controls:FillGrid FillHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                    <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" MinHeight="98" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
@@ -375,7 +386,7 @@
                                    Visibility="{Binding TaxText, Converter={StaticResource TextToVisibility}}" />
                         <TextBlock Grid.Row="5" Text="{svc:Tr Total}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding TotalText}" FontSize="26" FontWeight="Bold" HorizontalAlignment="Right"
-                                   Foreground="{DynamicResource Brand.Primary}" />
+                                   Foreground="{DynamicResource Brand.PrimaryText}" />
                     </Grid>
 
                     <!-- Payment -->
@@ -442,7 +453,14 @@
                                    Visibility="{Binding PaymentWarning, Converter={StaticResource TextToVisibility}}" />
                     </StackPanel>
 
-                    <Grid Grid.Row="4" Margin="0,8,0,0">
+                    </controls:FillGrid>
+                    </ScrollViewer>
+
+                    <Grid Grid.Row="1" Margin="0,8,0,0" SizeChanged="OnBillButtonsSizeChanged">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
@@ -452,7 +470,7 @@
                                 controls:Ui.Glyph="{x:Static controls:Icons.Tag}" />
                         <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Split / credit" Command="{Binding OpenSplitCommand}" Margin="0,0,6,0"
                                 controls:Ui.Glyph="{x:Static controls:Icons.Payment}" ToolTip="Pay in parts, or put part of the bill on the customer's account" />
-                        <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Content="Complete sale (F10)" MinHeight="46" FontSize="16"
+                        <Button x:Name="CompleteButton" Grid.Column="2" Style="{StaticResource PrimaryButton}" Content="Complete sale (F10)" MinHeight="46" FontSize="16"
                                 controls:Ui.Glyph="{x:Static controls:Icons.CheckMark}" Command="{Binding CompleteCommand}" />
                     </Grid>
                 </Grid>
@@ -502,7 +520,7 @@
                 </Border>
 
                 <!-- Customer (F3) -->
-                <Border Style="{StaticResource PanelCard}" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Customer}">
+                <Border Style="{StaticResource PanelCard}" VerticalAlignment="Stretch" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Customer}">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitleText}" Text="Customer" />
                         <Grid DockPanel.Dock="Top" Margin="0,8,0,8">
@@ -518,7 +536,19 @@
                             </TextBox>
                             <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Find" Margin="6,0,0,0" Command="{Binding SearchCustomersCommand}" />
                         </Grid>
-                        <StackPanel DockPanel.Dock="Bottom">
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                                <Button Style="{StaticResource SubtleButton}" Content="Close (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Walk-in customer" Command="{Binding WalkInCommand}" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Add customer" Command="{Binding AddCustomerCommand}" Margin="0,0,8,0" />
+                                <Button Style="{StaticResource PrimaryButton}" Content="Choose" Command="{Binding ChooseCustomerCommand}" />
+                            </StackPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <controls:FillGrid FillHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" MinHeight="80" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="1">
                             <Separator Margin="0,8" />
                             <TextBlock Style="{StaticResource FieldLabel}" Text="New customer" />
                             <WrapPanel Margin="0,4,0,0">
@@ -542,12 +572,6 @@
                             </WrapPanel>
                             <CheckBox Content="Join the membership" IsChecked="{Binding NewCustomerJoins}" Margin="0,0,0,4" />
                             <CheckBox Content="The customer agrees to receive messages" IsChecked="{Binding NewCustomerAgrees}" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
-                                <Button Style="{StaticResource SubtleButton}" Content="Close (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
-                                <Button Style="{StaticResource SecondaryButton}" Content="Walk-in customer" Command="{Binding WalkInCommand}" Margin="0,0,8,0" />
-                                <Button Style="{StaticResource SecondaryButton}" Content="Add customer" Command="{Binding AddCustomerCommand}" Margin="0,0,8,0" />
-                                <Button Style="{StaticResource PrimaryButton}" Content="Choose" Command="{Binding ChooseCustomerCommand}" />
-                            </StackPanel>
                         </StackPanel>
                         <ListBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomerRow}" HorizontalContentAlignment="Stretch" MinHeight="80"
                                  MouseDoubleClick="OnCustomerDoubleClick" AutomationProperties.Name="Customers">
@@ -563,6 +587,8 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
+                        </controls:FillGrid>
+                        </ScrollViewer>
                     </DockPanel>
                 </Border>
 
@@ -655,7 +681,14 @@
 
                 <!-- Split payment and partial payment -->
                 <Border Style="{StaticResource PanelCard}" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Payment}">
-                    <StackPanel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                            <Button Style="{StaticResource SubtleButton}" Content="Pay in one go instead" Command="{Binding ClearSplitCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Back to the bill (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="Complete sale (F10)" Command="{Binding CompleteCommand}" />
+                        </StackPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitleText}" Text="Split payment" />
                         <TextBlock Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,2,0,8"
                                    Text="Add each part as it is paid. Card, wallet and bank payments are recorded here only; take them on the machine or phone as usual." />
@@ -704,12 +737,9 @@
                             <Button Style="{StaticResource SecondaryButton}" Content="Rest on the customer's account" Command="{Binding RestOnCreditCommand}"
                                     ToolTip="Partial payment: the customer pays the rest later (needs a chosen customer with enough credit)" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-                            <Button Style="{StaticResource SubtleButton}" Content="Pay in one go instead" Command="{Binding ClearSplitCommand}" Margin="0,0,8,0" />
-                            <Button Style="{StaticResource SecondaryButton}" Content="Back to the bill (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
-                            <Button Style="{StaticResource PrimaryButton}" Content="Complete sale (F10)" Command="{Binding CompleteCommand}" />
                         </StackPanel>
-                    </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
                 </Border>
 
                 <!-- Hold (F5) -->
@@ -819,7 +849,13 @@
 
                 <!-- Manager approval -->
                 <Border Style="{StaticResource PanelCard}" Width="440" Visibility="{Binding Panel, Converter={StaticResource EqualsToVisibility}, ConverterParameter=Approval}">
-                    <StackPanel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                            <Button Style="{StaticResource SubtleButton}" Content="Cancel (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="Approve" Command="{Binding ApproveCommand}" />
+                        </StackPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitleText}" Text="Manager approval" />
                         <TextBlock Text="{Binding ApprovalMessage}" TextWrapping="Wrap" Margin="0,4,0,10" />
                         <HeaderedContentControl Style="{StaticResource FormField}" Header="Manager's username" Margin="0,0,0,8">
@@ -837,11 +873,9 @@
                         <HeaderedContentControl Style="{StaticResource FormField}" Header="Reason (optional)">
                             <TextBox Text="{Binding ApprovalReason, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AutomationProperties.Name="Reason" />
                         </HeaderedContentControl>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-                            <Button Style="{StaticResource SubtleButton}" Content="Cancel (Esc)" Command="{Binding ClosePanelCommand}" Margin="0,0,8,0" />
-                            <Button Style="{StaticResource PrimaryButton}" Content="Approve" Command="{Binding ApproveCommand}" />
                         </StackPanel>
-                    </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
                 </Border>
             </Grid>
         </Grid>

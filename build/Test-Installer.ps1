@@ -67,7 +67,7 @@ if ($compilers.ExitCode -ne @(0, 0) -and ($compilers.ExitCode | Where-Object { $
 try {
     # ---------- new installation ----------
     Check 'New installation ends with code 0' ((Invoke-Setup '1.0.0' 'install' '/TASKS=desktopicon') -eq 0)
-    Check 'Program, manuals and agreement are there' ((Test-Path "$program\ApexSolePOS.exe") -and (Get-ChildItem "$program\Manuals\*.pdf").Count -eq 4 -and (Test-Path "$program\LicenseAgreement.txt"))
+    Check 'Program, manuals and agreement are there' ((Test-Path "$program\ApexSolePOS.exe") -and (Get-ChildItem "$program\Manuals\*.pdf").Count -eq 7 -and (Test-Path "$program\LicenseAgreement.txt"))
     Check 'The installed program starts and passes its check' ((Get-SetupLog 'install') -match 'Installation check ended with code 0')
     Check 'Data folders exist, apart from the program' ((Test-Path "$dataRoot\Data") -and (Test-Path "$dataRoot\Logs") -and (Test-Path "$dataRoot\Backups"))
     Check 'Start menu and desktop shortcuts' ((Test-Path "$group\$appName.lnk") -and (Test-Path $desktopLink))

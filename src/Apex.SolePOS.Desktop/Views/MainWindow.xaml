@@ -10,7 +10,7 @@
         mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MainViewModel}"
         Style="{StaticResource AppWindowStyle}"
         Title="{Binding ApplicationName}" FlowDirection="{Binding FlowDirection}"
-        Width="1280" Height="760" MinWidth="1000" MinHeight="620"
+        Width="1280" Height="760" MinWidth="1000" MinHeight="540"
         WindowStartupLocation="CenterScreen" WindowState="Maximized" Icon="pack://application:,,,/Assets/app.ico">
     <Window.Resources>
         <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><views:DashboardView /></DataTemplate>
@@ -314,7 +314,7 @@
             <Border Style="{StaticResource Card}" Width="430" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32,28">
                 <StackPanel>
                     <TextBlock Text="{x:Static controls:Icons.Lock}" Style="{StaticResource IconText}" FontSize="34" HorizontalAlignment="Center"
-                               Foreground="{DynamicResource Brand.Primary}" />
+                               Foreground="{DynamicResource Brand.PrimaryText}" />
                     <TextBlock Text="Screen locked" Style="{StaticResource PageTitleText}" HorizontalAlignment="Center" Margin="0,12,0,4" />
                     <TextBlock Text="{Binding LockedUserText}" Style="{StaticResource SubtleText}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding UnlockPrompt}" Margin="0,20,0,8" />

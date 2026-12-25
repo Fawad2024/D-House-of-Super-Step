@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-22 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–22 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty, promotions, employees and commission, dashboard, reports, branded receipts, labels, optional hardware, Pakistan localization and tax) complete
+Last updated: 2026-12-25 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–28 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty, promotions, employees and commission, dashboard, reports, branded receipts, labels, optional hardware, Pakistan localization and tax, backup, security, network mode, licensing, help and updates, installer) complete; Prompt 29 audit: see PRODUCTION_READINESS.md
 
 Legend: ✅ done and tested · 🟡 partly done · ⬜ not started
 
@@ -855,6 +855,26 @@ black with light text (`Brand.LogoBackground`, `Brand.LogoText`, `Brand.LogoText
   the shop's printer.
 - A shop that chose its own logo in Settings keeps that one until *Use official logo* is pressed.
 
+## Prompt 29 — Production-readiness audit (phase 16) 🟡
+
+The verdict, the classification of every feature and the open points are in [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md).
+**Not released**: the setup file must be built again on a clean computer first (release-blocking defect 1).
+
+| Requirement | Status | Where |
+|---|---|---|
+| Branding, articles, 30 operations, accounting example, users | ✅ | `AcceptanceTests` and the earlier test classes |
+| No device, no internet | ✅ | The 30 operations run without any; a sale with the keyboard only |
+| Speed with 10,000 articles, 100,000 sizes, 1,000,000 sale lines | ✅ measured, not on a 4 GB PC | `tools/Apex.SolePOS.Benchmark`, TESTING.md |
+| Screens from 1093 × 614 to 1920 × 1080, light and dark | ✅ | Till, main window and four other pages corrected |
+| Duplicates, interruptions, concurrency, restore, upgrade | ✅ | Program killed six times during sales |
+| Hardware guide, known limitations, acceptance checklist, readiness report | ✅ | `docs/` |
+| Clean Windows, real devices, shop server | ⬜ | Cannot be done on the development PC |
+
+What changed inside: indexes for stock totals, cost by day and account balances (migration `ReportIndexes`, both databases);
+account balances are summed from one index; joins start from the documents of the period; index statistics are collected at
+the start when a table is new or has grown tenfold; backups are checked once, with a larger cache; the till's
+*Complete sale* stays in sight on every screen.
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -877,5 +897,5 @@ black with light text (`Brand.LogoBackground`, `Brand.LogoText`, `Brand.LogoText
 | 13a. Licensing (optional) | Brand packs; offline signed licence files (ECDSA), evaluation, grace, read-only after expiry, developer-only generator; off for the D House build | ✅ Prompt 26 |
 | 13b. Help, support and updates | Offline searchable help, WhatsApp support, redacted diagnostics, signed updates with backup and recovery | ✅ Prompt 27 (online update address optional, not set) |
 | 13c. Windows installer | Setup wizard, safe upgrade, uninstall that keeps data, manuals, release folder | 🟡 Prompt 28 (clean-Windows test and code signing open) |
-| 14. Release hardening | Installer build in CI, code signing certificate, start-up performance, accessibility review | ⬜ |
+| 14. Release hardening | Final audit (Prompt 29); still open: build on a clean computer, clean-Windows test, code signing certificate, installer build in CI | 🟡 |
 | 16. Multi-branch | Controlled offline synchronisation (design in ARCHITECTURE.md; not implemented) | ⬜ |

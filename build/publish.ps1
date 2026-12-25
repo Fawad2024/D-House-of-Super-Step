@@ -3,7 +3,7 @@
   Builds the release: publishes the program and the optional shop server as self-contained Windows x64 builds (no .NET
   installation needed on the shop PC), makes the PDF manuals, compiles the Inno Setup installer and fills release\.
 .DESCRIPTION
-  release\ then holds the setup file, ReleaseNotes.txt, the four manuals and SHA256SUMS.txt.
+  release\ then holds the setup file, ReleaseNotes.txt, the manuals and SHA256SUMS.txt.
   Needs the .NET SDK, PowerShell 7 and Microsoft Edge (for the PDF manuals), and Inno Setup 6.7 or later.
   Files are signed only with -CertificateThumbprint; otherwise ReleaseNotes.txt says that they are not signed.
 .EXAMPLE

@@ -53,6 +53,8 @@ public sealed partial class ProductsViewModel : PageViewModel
     private readonly ICatalogService _catalog;
     private readonly IProductImportService _import;
     private readonly DialogService _dialogs;
+    private readonly DisplayTimeZone _timeZone;
+    private readonly TimeProvider _timeProvider;
     private readonly DispatcherTimer _searchDelay;
     private IReadOnlyList<Application.Abstractions.ProductSheetRow> _importRows = [];
     private bool _loaded;
@@ -63,9 +65,11 @@ public sealed partial class ProductsViewModel : PageViewModel
     public const string AddAction = "add";
 
     public ProductsViewModel(ShellNavigator navigator, IProductService products, ICatalogService catalog, IStockService stock, IProductImportService import,
-        CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone)
+        CurrentSession session, DialogService dialogs, DisplayTimeZone timeZone, TimeProvider timeProvider)
     {
         _navigator = navigator;
+        _timeZone = timeZone;
+        _timeProvider = timeProvider;
         _products = products;
         _catalog = catalog;
         _import = import;
@@ -485,7 +489,7 @@ public sealed partial class ProductsViewModel : PageViewModel
     [RelayCommand]
     private async Task ExportAsync()
     {
-        var path = _dialogs.PickSpreadsheetToSave("Export products to Excel", $"Products {DateTime.Today:yyyy-MM-dd}.xlsx");
+        var path = _dialogs.PickSpreadsheetToSave("Export products to Excel", $"Products {_timeZone.ToLocal(_timeProvider.GetUtcNow().UtcDateTime):yyyy-MM-dd}.xlsx");
         if (path is null)
         {
             return;

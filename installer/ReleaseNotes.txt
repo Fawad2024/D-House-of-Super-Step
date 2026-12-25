@@ -16,6 +16,10 @@ Needs 64-bit Windows 10 (version 1809 or later) or Windows 11. Microsoft .NET is
 Program:   C:\Program Files\Apex\SolePOS\
 Shop data: C:\ProgramData\Apex\SolePOS\
 
+BEFORE THE FIRST REAL SALE
+Go through AcceptanceChecklist.pdf on the shop's own computer with its own devices. KnownLimitations.pdf says what the
+program does not do, HardwareGuide.pdf which devices fit.
+
 UPGRADING
 Close the program and run the setup file. The shop's data, logo and settings are kept.
 A copy of the data is made and checked before any program file is replaced.

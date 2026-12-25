@@ -118,9 +118,10 @@ internal static class CashFigures
         var posted = sales.Where(s => s.Status == DocumentStatus.Posted);
         var rows = await posted.AsNoTracking()
             .Select(s => new { s.Id, s.CashierShiftId, s.CashierUserId, s.GrandTotal, s.ChangeGiven }).ToListAsync(cancellationToken);
-        var pieces = await db.SaleLines.AsNoTracking().Where(l => posted.Any(s => s.Id == l.SaleId))
+        // Joined from the sales: asking of every line ever sold whether it belongs to them gets slower every year.
+        var pieces = await posted.Join(db.SaleLines.AsNoTracking(), s => s.Id, l => l.SaleId, (_, l) => l)
             .GroupBy(l => l.SaleId).Select(g => new { g.Key, Pieces = g.Sum(l => l.Quantity) }).ToDictionaryAsync(g => g.Key, g => g.Pieces, cancellationToken);
-        var payments = await db.SalePayments.AsNoTracking().Where(p => posted.Any(s => s.Id == p.SaleId))
+        var payments = await posted.Join(db.SalePayments.AsNoTracking(), s => s.Id, p => p.SaleId, (_, p) => p)
             .Select(p => new PaymentFigure(p.SaleId, p.PaymentMethodId, p.Kind, p.Amount)).ToListAsync(cancellationToken);
         var returned = await returns.AsNoTracking().Where(r => r.Status == DocumentStatus.Posted)
             .Select(r => new ReturnFigure(r.Id, r.CashierShiftId, r.CashierUserId, r.RefundTotal, r.RefundPaid, r.RefundMethod, r.RefundPaymentMethodId))

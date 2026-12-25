@@ -70,13 +70,40 @@ internal static class Ledger
     /// <summary>The balances of some branches (every branch when <paramref name="branchIds"/> is null).</summary>
     public static async Task<Dictionary<Guid, decimal>> BalancesAsync(IAppDbContext db, DateOnly? to, IReadOnlyList<Guid>? branchIds, CancellationToken cancellationToken)
     {
-        var lines =
-            from l in db.JournalEntryLines.AsNoTracking()
-            join j in db.JournalEntries.AsNoTracking().InBranches(branchIds) on l.JournalEntryId equals j.Id
-            where j.Status == DocumentStatus.Posted && (to == null || j.EntryDate <= to)
-            select l;
-        return (await lines.GroupBy(l => l.AccountId).Select(g => new { g.Key, Debit = g.Sum(l => l.Debit), Credit = g.Sum(l => l.Credit) })
-            .ToListAsync(cancellationToken)).ToDictionary(g => g.Key, g => g.Debit - g.Credit);
+        // Everything, less what does not count (drafts, later days, other branches): usually nothing or very little. The sum of
+        // everything is read from one index, without looking up the entry of every line since the shop opened.
+        var all = await TotalsAsync(db.JournalEntryLines.AsNoTracking(), cancellationToken);
+        if (to is null && branchIds is null && !await db.JournalEntries.AnyAsync(j => j.Status != DocumentStatus.Posted, cancellationToken))
+        {
+            return all;
+        }
+
+        var without = db.JournalEntries.AsNoTracking().Where(j => j.Status != DocumentStatus.Posted);
+        if (to is not null)
+        {
+            without = db.JournalEntries.AsNoTracking().Where(j => j.Status != DocumentStatus.Posted || j.EntryDate > to);
+        }
+
+        if (branchIds is not null)
+        {
+            without = to is null
+                ? db.JournalEntries.AsNoTracking().Where(j => j.Status != DocumentStatus.Posted || !branchIds.Contains(j.BranchId))
+                : db.JournalEntries.AsNoTracking().Where(j => j.Status != DocumentStatus.Posted || j.EntryDate > to || !branchIds.Contains(j.BranchId));
+        }
+
+        foreach (var (account, amount) in await TotalsAsync(
+            from j in without
+            join l in db.JournalEntryLines.AsNoTracking() on j.Id equals l.JournalEntryId
+            select l, cancellationToken))
+        {
+            all[account] = all.GetValueOrDefault(account) - amount;
+        }
+
+        return all;
+
+        static async Task<Dictionary<Guid, decimal>> TotalsAsync(IQueryable<JournalEntryLine> lines, CancellationToken cancellationToken) =>
+            (await lines.GroupBy(l => l.AccountId).Select(g => new { g.Key, Debit = g.Sum(l => l.Debit), Credit = g.Sum(l => l.Credit) })
+                .ToListAsync(cancellationToken)).ToDictionary(g => g.Key, g => g.Debit - g.Credit);
     }
 
     /// <summary>What happened in each account on each day of a period, by type of document.</summary>
@@ -94,7 +121,8 @@ internal static class Ledger
 
     /// <summary>
     /// Income and expense of each account on each day of a period, without year-closing entries: one row per account and
-    /// day, added up by the database. Enough for every profit figure (discounts are already taken off the sales).
+    /// day, added up by the database. Enough for every profit figure (discounts are already taken off the sales). The other
+    /// accounts are left out here and not by the database, which would otherwise read these accounts back to the first day.
     /// </summary>
     public static async Task<List<DayTotal>> ProfitMovementsAsync(IAppDbContext db, DateOnly from, DateOnly to, IReadOnlyList<Guid>? branchIds,
         CancellationToken cancellationToken)
@@ -102,13 +130,12 @@ internal static class Ledger
         var rows = await (
             from l in db.JournalEntryLines.AsNoTracking()
             join j in db.JournalEntries.AsNoTracking().InBranches(branchIds) on l.JournalEntryId equals j.Id
-            join a in db.Accounts.IgnoreQueryFilters() on l.AccountId equals a.Id
             where j.Status == DocumentStatus.Posted && j.EntryDate >= @from && j.EntryDate <= to && j.SourceDocumentType != DocumentType.YearClosing
-                && (a.Type == AccountType.Income || a.Type == AccountType.Expense)
             group l by new { l.AccountId, j.EntryDate } into g
             select new { g.Key.AccountId, g.Key.EntryDate, Debit = g.Sum(l => l.Debit), Credit = g.Sum(l => l.Credit) })
             .ToListAsync(cancellationToken);
-        return [.. rows.Select(r => new DayTotal(r.AccountId, r.EntryDate, null, r.Debit, r.Credit))];
+        var kept = await db.Accounts.IgnoreQueryFilters().Where(a => a.Type == AccountType.Income || a.Type == AccountType.Expense).Select(a => a.Id).ToHashSetAsync(cancellationToken);
+        return [.. rows.Where(r => kept.Contains(r.AccountId)).Select(r => new DayTotal(r.AccountId, r.EntryDate, null, r.Debit, r.Credit))];
     }
 
     /// <summary>The documents of some branches (of every branch when <paramref name="branchIds"/> is null).</summary>

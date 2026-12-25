@@ -1119,12 +1119,12 @@ Indexes:
 
 - `IX_InventoryTransactions_ApprovedByUserId` (ApprovedByUserId)
 - `IX_InventoryTransactions_BranchId` (BranchId)
-- `IX_InventoryTransactions_BusinessDate` (BusinessDate)
+- `IX_InventoryTransactions_CostByDay` (BusinessDate, SourceDocumentType, ProductId, ValueChange)
 - `IX_InventoryTransactions_FromWarehouseId` (FromWarehouseId)
 - `IX_InventoryTransactions_ProductId_OccurredAtUtc` (ProductId, OccurredAtUtc)
-- `IX_InventoryTransactions_ProductVariantId_WarehouseId_Occurred~` (ProductVariantId, WarehouseId, OccurredAtUtc)
 - `IX_InventoryTransactions_SourceDocumentType_SourceDocumentId` (SourceDocumentType, SourceDocumentId)
 - `IX_InventoryTransactions_SourceLine` (SourceDocumentType, SourceLineId, WarehouseId, Type, State) **unique** where `"SourceLineId" IS NOT NULL`
+- `IX_InventoryTransactions_StockTotals` (ProductVariantId, WarehouseId, State, Type, OccurredAtUtc, QuantityChange, ValueChange)
 - `IX_InventoryTransactions_ToWarehouseId` (ToWarehouseId)
 - `IX_InventoryTransactions_Type_OccurredAtUtc` (Type, OccurredAtUtc)
 - `IX_InventoryTransactions_UserId` (UserId)
@@ -3276,7 +3276,7 @@ Entity `JournalEntryLine`
 
 Indexes:
 
-- `IX_JournalEntryLines_AccountId` (AccountId)
+- `IX_JournalEntryLines_Balances` (AccountId, JournalEntryId, Debit, Credit)
 - `IX_JournalEntryLines_JournalEntryId_LineNumber` (JournalEntryId, LineNumber) **unique**
 
 Checks:

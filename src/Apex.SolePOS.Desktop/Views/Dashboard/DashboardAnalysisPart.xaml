@@ -146,7 +146,7 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Margin="0,5">
-                                    <TextBlock Text="{Binding Item.ArticleNumber}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Item.ArticleNumber}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding Item.Name}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </DataTemplate>

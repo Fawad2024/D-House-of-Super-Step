@@ -63,8 +63,8 @@
                                     </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="Article" Binding="{Binding Item.ArticleNumber}" Width="80" />
                                     <DataGridTextColumn Header="Name" Binding="{Binding Item.Name}" Width="*" MinWidth="120" />
-                                    <DataGridTextColumn Header="Available" Binding="{Binding Item.Available, StringFormat={}{0:N0}}" Width="76" />
-                                    <DataGridTextColumn Header="Damaged" Binding="{Binding Item.Damaged, StringFormat={}{0:N0}}" Width="80" />
+                                    <DataGridTextColumn Header="Available" Binding="{Binding Item.Available, StringFormat={}{0:N0}}" Width="90" />
+                                    <DataGridTextColumn Header="Damaged" Binding="{Binding Item.Damaged, StringFormat={}{0:N0}}" Width="90" />
                                     <DataGridTextColumn Header="Total" Binding="{Binding Item.Total, StringFormat={}{0:N0}}" Width="65" />
                                     <DataGridTextColumn Header="Low / out" Width="84">
                                         <DataGridTextColumn.Binding>
@@ -187,8 +187,8 @@
                                 <DataGrid ItemsSource="{Binding ArticleLocations}" Margin="0,0,0,12" AutomationProperties.Name="Stock by location">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Location" Binding="{Binding Stock.Warehouse}" Width="*" />
-                                        <DataGridTextColumn Header="Available" Binding="{Binding Stock.Available}" Width="80" />
-                                        <DataGridTextColumn Header="Reserved" Binding="{Binding Stock.Reserved}" Width="80" />
+                                        <DataGridTextColumn Header="Available" Binding="{Binding Stock.Available}" Width="90" />
+                                        <DataGridTextColumn Header="Reserved" Binding="{Binding Stock.Reserved}" Width="90" />
                                         <DataGridTextColumn Header="Damaged" Binding="{Binding Stock.Damaged}" Width="88" />
                                         <DataGridTextColumn Header="Total" Binding="{Binding Stock.Total}" Width="70" />
                                         <DataGridTextColumn Header="On the way" Binding="{Binding Stock.InTransit}" Width="100" />

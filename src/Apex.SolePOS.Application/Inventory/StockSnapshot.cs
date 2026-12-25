@@ -115,11 +115,11 @@ internal static class StockSnapshot
         CancellationToken cancellationToken)
     {
         var ids = warehouseIds.ToList();
-        var last = await db.InventoryTransactions.AsNoTracking()
+        var last = (await db.InventoryTransactions.AsNoTracking()
             .Where(t => ids.Contains(t.WarehouseId) && t.Type == InventoryTransactionType.Sale)
             .GroupBy(t => t.ProductVariantId)
             .Select(g => new { VariantId = g.Key, Last = g.Max(t => t.OccurredAtUtc) })
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken)).ToDictionary(l => l.VariantId, l => l.Last);
         var since = await db.InventoryTransactions.AsNoTracking()
             .Where(t => ids.Contains(t.WarehouseId) && t.OccurredAtUtc >= sinceUtc
                 && (t.Type == InventoryTransactionType.Sale || t.Type == InventoryTransactionType.SaleReturn))
@@ -127,8 +127,8 @@ internal static class StockSnapshot
             .Select(g => new { VariantId = g.Key, Net = g.Sum(t => t.QuantityChange) })
             .ToListAsync(cancellationToken);
         var sold = since.ToDictionary(s => s.VariantId, s => Math.Max(0, -s.Net));
-        return last.Select(l => l.VariantId).Union(sold.Keys)
-            .ToDictionary(id => id, id => new VariantSales(last.FirstOrDefault(l => l.VariantId == id)?.Last, sold.GetValueOrDefault(id)));
+        return last.Keys.Union(sold.Keys)
+            .ToDictionary(id => id, id => new VariantSales(last.TryGetValue(id, out var at) ? at : null, sold.GetValueOrDefault(id)));
     }
 
     /// <summary>Orders rows the way people read stock: article number, colour, size, location.</summary>

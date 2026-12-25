@@ -91,6 +91,21 @@ public sealed class DatabaseIntegrityTests
     }
 
     [Fact]
+    public async Task A_query_with_more_items_than_the_database_has_variables_works()
+    {
+        await using var host = await TestHost.CreateAsync();
+        var shop = await InventoryManagementTests.ShopAsync(host);
+        List<Guid> ids = [.. Enumerable.Range(0, 100_000).Select(_ => Guid.CreateVersion7()), .. shop.Variants.Values];
+        await using var db = host.CreateDbContext();
+
+        Assert.Equal(shop.Variants.Count, await db.ProductVariants.CountAsync(v => ids.Contains(v.Id)));
+
+        // The same on the shop server's database (the text of the query; no server is needed for it).
+        await using var server = new Persistence.AppDbContext(Persistence.PostgreSql.DependencyInjection.CreateOptions("Host=localhost;Database=none"), TimeProvider.System, null);
+        Assert.Contains("= ANY (@", server.ProductVariants.Where(v => ids.Contains(v.Id)).ToQueryString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Money_is_stored_as_exact_integers_and_summed_exactly_in_sql()
     {
         await using var host = await TestHost.CreateAsync();

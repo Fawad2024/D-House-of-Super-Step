@@ -23,7 +23,7 @@ public sealed class PostgreSqlDatabaseBackup(string connectionString, string? pg
 
     public long? GetDatabaseSize() => null;
 
-    public async Task BackupToAsync(string destinationFile, CancellationToken cancellationToken = default)
+    public async Task BackupToAsync(string destinationFile, bool check = true, CancellationToken cancellationToken = default)
     {
         var start = new ProcessStartInfo(pgDumpPath ?? "pg_dump")
         {

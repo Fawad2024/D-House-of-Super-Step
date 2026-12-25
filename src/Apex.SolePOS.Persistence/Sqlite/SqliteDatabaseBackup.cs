@@ -24,7 +24,7 @@ public sealed class SqliteDatabaseBackup(SqliteConnectionInfo connectionInfo) : 
         return file.Exists ? file.Length : null;
     }
 
-    public Task BackupToAsync(string destinationFile, CancellationToken cancellationToken = default) =>
+    public Task BackupToAsync(string destinationFile, bool check = true, CancellationToken cancellationToken = default) =>
         Task.Run(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -44,6 +44,13 @@ public sealed class SqliteDatabaseBackup(SqliteConnectionInfo connectionInfo) : 
                 // Make the backup a single self-contained file and confirm it is readable.
                 using var command = destination.CreateCommand();
                 command.CommandText = "PRAGMA journal_mode=DELETE;";
+                command.ExecuteNonQuery();
+                if (!check)
+                {
+                    return;
+                }
+
+                command.CommandText = SqliteFiles.FastReading;
                 command.ExecuteNonQuery();
                 command.CommandText = "PRAGMA quick_check;";
                 var result = command.ExecuteScalar() as string;
@@ -131,6 +138,8 @@ public sealed class SqliteDatabaseRestore(SqliteConnectionInfo connectionInfo, A
         {
             await connection.OpenAsync(cancellationToken);
             await using var command = connection.CreateCommand();
+            command.CommandText = SqliteFiles.FastReading;
+            await command.ExecuteNonQueryAsync(cancellationToken);
             command.CommandText = "PRAGMA integrity_check;";
             var integrity = await command.ExecuteScalarAsync(cancellationToken) as string;
             if (!string.Equals(integrity, "ok", StringComparison.OrdinalIgnoreCase))
@@ -168,6 +177,13 @@ public sealed class SqliteDatabaseRestore(SqliteConnectionInfo connectionInfo, A
 
 internal static class SqliteFiles
 {
+    /// <summary>
+    /// For checking a whole file on a connection of its own: up to 256 MB are kept in memory until the check is over. A check
+    /// jumps between tables and indexes, and with SQLite's small cache it reads the same places again and again. The file is
+    /// not mapped into memory: a disk fault would then end the program instead of being reported.
+    /// </summary>
+    public const string FastReading = "PRAGMA cache_size = -262144;";
+
     public static string ConnectionString(string file, bool readOnly) => new SqliteConnectionStringBuilder
     {
         DataSource = file,

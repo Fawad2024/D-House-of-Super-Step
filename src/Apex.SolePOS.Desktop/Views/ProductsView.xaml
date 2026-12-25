@@ -133,10 +133,16 @@
                         <DataGridTemplateColumn Header="Article" Width="130" SortMemberPath="Item.ArticleNumber">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Style="{StaticResource LinkButton}" Content="{Binding Item.ArticleNumber}" FontSize="16" FontWeight="Bold" Padding="0"
+                                    <Button Style="{StaticResource LinkButton}" FontSize="16" FontWeight="Bold" Padding="0"
                                             HorizontalAlignment="Left" VerticalAlignment="Center"
                                             Command="{Binding DataContext.OpenRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
-                                            ToolTip="Open the article" AutomationProperties.Name="{Binding Item.ArticleNumber, StringFormat=Open article {0}}" />
+                                            AutomationProperties.Name="{Binding Item.ArticleNumber, StringFormat=Open article {0}}">
+                                        <Button.ToolTip>
+                                            <TextBlock><Run Text="Open article " /><Run Text="{Binding Item.ArticleNumber, Mode=OneWay}" /></TextBlock>
+                                        </Button.ToolTip>
+                                        <!-- A long number is shortened at its end, never at its beginning. -->
+                                        <TextBlock Text="{Binding Item.ArticleNumber}" TextTrimming="CharacterEllipsis" MaxWidth="106" />
+                                    </Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

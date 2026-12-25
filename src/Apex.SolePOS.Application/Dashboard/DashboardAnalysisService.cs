@@ -355,10 +355,12 @@ public sealed class DashboardAnalysisService(IAppDbContextFactory dbFactory, Tim
 
     /// <summary>What the sold articles cost when they left the stock (less what came back): the same value as in the accounts.</summary>
     private static async Task<Dictionary<Guid, decimal>> CostsAsync(IAppDbContext db, DashboardScope scope, DashboardAnalysis period, CancellationToken cancellationToken) =>
+        // The kinds of document are told apart here and not by the database: it would then read every sale since the first day.
         (await scope.Movements(db)
-            .Where(t => (t.SourceDocumentType == DocumentType.Sale || t.SourceDocumentType == DocumentType.SaleReturn) && t.BusinessDate >= period.From && t.BusinessDate <= period.To)
-            .GroupBy(t => t.ProductId).Select(g => new { g.Key, Value = g.Sum(t => t.ValueChange) }).ToListAsync(cancellationToken))
-        .ToDictionary(g => g.Key, g => -g.Value);
+            .Where(t => t.BusinessDate >= period.From && t.BusinessDate <= period.To)
+            .GroupBy(t => new { t.ProductId, t.SourceDocumentType }).Select(g => new { g.Key.ProductId, g.Key.SourceDocumentType, Value = g.Sum(t => t.ValueChange) }).ToListAsync(cancellationToken))
+        .Where(g => g.SourceDocumentType is DocumentType.Sale or DocumentType.SaleReturn)
+        .GroupBy(g => g.ProductId).ToDictionary(g => g.Key, g => -g.Sum(x => x.Value));
 
     /// <summary>Pieces that can be sold now, by article.</summary>
     private static async Task<Dictionary<Guid, int>> StockAsync(IAppDbContext db, DashboardScope scope, CancellationToken cancellationToken) =>

@@ -539,11 +539,12 @@ public sealed class FinancialReportService(
             select new { l.Id, l.ProductVariantId, l.Quantity, l.RefundAmount, l.TaxAmount }).ToListAsync(cancellationToken))
             .Select(l => new Sold(l.Id, l.ProductVariantId, 0, l.Quantity, -(l.RefundAmount - l.TaxAmount))));
 
-        // What left (or came back into) stock for each line, at the cost it had then: the same value as in the accounts.
+        // What left (or came back into) stock for each line, at the cost it had then: the same value as in the accounts. The
+        // kinds of document are told apart here and not by the database: it would then read every sale since the first day.
         var costs = (await db.InventoryTransactions.AsNoTracking()
-            .Where(t => (t.SourceDocumentType == DocumentType.Sale || t.SourceDocumentType == DocumentType.SaleReturn) && t.BusinessDate >= from && t.BusinessDate <= to
-                && t.SourceLineId != null)
-            .Select(t => new { LineId = t.SourceLineId!.Value, t.ValueChange }).ToListAsync(cancellationToken))
+            .Where(t => t.BusinessDate >= from && t.BusinessDate <= to && t.SourceLineId != null)
+            .Select(t => new { t.SourceDocumentType, LineId = t.SourceLineId!.Value, t.ValueChange }).ToListAsync(cancellationToken))
+            .Where(t => t.SourceDocumentType is DocumentType.Sale or DocumentType.SaleReturn)
             .GroupBy(t => t.LineId).ToDictionary(g => g.Key, g => -g.Sum(t => t.ValueChange));
         var variantIds = sold.Select(s => s.VariantId).Distinct().ToList();
         var items = (await (

@@ -81,9 +81,24 @@ public sealed class DatabaseInitializer(
             await ExpirePointsAsync(db, organizationId, cancellationToken);
         }
 
+        if (db.Provider == DatabaseProvider.Sqlite)
+        {
+            // SQLite only chooses the right index when it knows roughly what is in each table; without this, one figure of the
+            // dashboard took half a minute in a shop with a million sale lines. Only tables that are new or have grown
+            // tenfold since the last time are counted, so almost every start does nothing here. The count is complete: a
+            // sample guesses badly where a few values (one branch, one stock location) have almost all rows.
+            await db.Database.ExecuteSqlRawAsync("PRAGMA analysis_limit=0; PRAGMA optimize=0x10002;", cancellationToken);
+        }
+
         if (upgradeBackup is not null)
         {
-            var hash = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(upgradeBackup, cancellationToken)));
+            // Read as a stream: the copy of a shop with many years of sales can be larger than the memory.
+            string hash;
+            await using (var file = File.OpenRead(upgradeBackup))
+            {
+                hash = Convert.ToHexStringLower(await SHA256.HashDataAsync(file, cancellationToken));
+            }
+
             db.BackupHistories.Add(new BackupHistory(BackupKind.BeforeUpgrade, startedUtc, timeProvider.GetUtcNow().UtcDateTime, succeeded: true,
                 upgradeBackup, new FileInfo(upgradeBackup).Length, hash, userId: null, errorMessage: null));
             await db.SaveChangesAsync(cancellationToken);
@@ -200,7 +215,7 @@ public sealed class DatabaseInitializer(
             path = Path.Combine(folder, $"before-upgrade-{nowUtc:yyyyMMdd-HHmmss}-utc-{i}.db");
         }
 
-        await databaseBackup.BackupToAsync(path, cancellationToken);
+        await databaseBackup.BackupToAsync(path, check: true, cancellationToken);
         logger.LogInformation("Copied the database to {Path} before upgrading it", path);
         return path;
     }

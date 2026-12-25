@@ -18,7 +18,8 @@ display and internet connection are all optional and off until switched on.
 
 ## Status
 
-This repository is at **Prompt 22: Pakistan localization and tax**. What works today:
+This repository is at **Prompt 29: production-readiness audit**. It is not released yet: see
+[docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md). What works today:
 
 - Eight-step first-run setup wizard: installation mode, business and tax details, owner account, opening cash and
   bank balance, devices (printers, cash drawer, scanner), automatic daily backups
@@ -73,7 +74,7 @@ This repository is at **Prompt 22: Pakistan localization and tax**. What works t
   USB barcode scanner (scan test; scans work anywhere on the till), customer display on a second screen (logo, item,
   size and colour, price, running total, final amount, thank-you). A missing or failing device never stops a sale
 
-In-app restore, licensing and the network mode come in later phases. The accounting assumptions
+The accounting assumptions
 wait for review by the customer's accountant ([docs/ACCOUNTING_RULES.md](docs/ACCOUNTING_RULES.md), section 9).
 See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the full roadmap.
 
@@ -127,6 +128,8 @@ docs/        Project documentation
 - [Security](docs/SECURITY.md)
 - [Testing](docs/TESTING.md)
 - [User guide](docs/USER_GUIDE.md)
+- [Production readiness](docs/PRODUCTION_READINESS.md), [known limitations](docs/KNOWN_LIMITATIONS.md)
+- [Hardware compatibility](docs/HARDWARE_COMPATIBILITY.md), [customer acceptance checklist](docs/CUSTOMER_ACCEPTANCE_CHECKLIST.md)
 - [Guidance for contributors and AI agents](AGENTS.md)
 
 ## Licence

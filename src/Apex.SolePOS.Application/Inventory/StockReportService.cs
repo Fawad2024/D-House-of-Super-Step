@@ -219,13 +219,8 @@ public sealed class StockReportService(
         var accounts = await db.Accounts.AsNoTracking()
             .Where(a => a.OrganizationId == organizationId && (a.Code == SystemAccounts.Inventory || a.Code == SystemAccounts.GoodsInTransit))
             .Select(a => new { a.Id, a.Code }).ToListAsync(cancellationToken);
-        var accountIds = accounts.Select(a => a.Id).ToList();
-        var totals = await db.JournalEntryLines.AsNoTracking()
-            .Where(l => accountIds.Contains(l.AccountId) && db.JournalEntries.Any(j => j.Id == l.JournalEntryId && j.Status == DocumentStatus.Posted))
-            .GroupBy(l => l.AccountId)
-            .Select(g => new { AccountId = g.Key, Debit = g.Sum(l => l.Debit), Credit = g.Sum(l => l.Credit) })
-            .ToListAsync(cancellationToken);
-        decimal Balance(string code) => accounts.Where(a => a.Code == code).Sum(a => totals.Where(t => t.AccountId == a.Id).Sum(t => t.Debit - t.Credit));
+        var totals = await Accounts.Ledger.BalancesAsync(db, null, cancellationToken);
+        decimal Balance(string code) => accounts.Where(a => a.Code == code).Sum(a => totals.GetValueOrDefault(a.Id));
         var glInventory = Balance(SystemAccounts.Inventory);
         var glTransit = Balance(SystemAccounts.GoodsInTransit);
         if (glInventory != stockValue)

@@ -410,8 +410,16 @@ public static class OpeningStockAccounts
     {
         var withEntry = db.JournalEntries.Where(j => j.SourceDocumentType == DocumentType.StockAdjustment && j.SourceDocumentId != null)
             .Select(j => j.SourceDocumentId!.Value);
+        // First only the documents (from an index), so a shop with nothing missing is not kept waiting at every start.
+        var missing = await db.InventoryTransactions.AsNoTracking().Where(t => t.SourceDocumentType == DocumentType.StockAdjustment)
+            .Select(t => t.SourceDocumentId).Distinct().Where(id => !withEntry.Contains(id)).ToListAsync(cancellationToken);
+        if (missing.Count == 0)
+        {
+            return 0;
+        }
+
         var rows = await db.InventoryTransactions.AsNoTracking()
-            .Where(t => t.Type == InventoryTransactionType.Opening && t.SourceDocumentType == DocumentType.StockAdjustment && !withEntry.Contains(t.SourceDocumentId))
+            .Where(t => t.Type == InventoryTransactionType.Opening && t.SourceDocumentType == DocumentType.StockAdjustment && missing.Contains(t.SourceDocumentId))
             .Select(t => new { t.SourceDocumentId, t.SourceDocumentNumber, t.BranchId, t.BusinessDate, t.ValueChange })
             .ToListAsync(cancellationToken);
         var posted = 0;

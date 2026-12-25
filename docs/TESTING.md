@@ -22,6 +22,73 @@ The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts
 Integration tests use a reduced PBKDF2 work factor (10,000) for speed; one unit test asserts the production default
 (600,000).
 
+## Results — 2026-12-25 (Prompt 29, production-readiness audit)
+
+| Check | Result |
+|---|---|
+| Build | 0 warnings, 0 errors |
+| All tests | **1001 passed**, 0 failed, **2 skipped** (both need a real PostgreSQL server) — 1003 in all (615 unit, 388 integration), run in five parallel processes |
+| New integration tests | `AcceptanceTests`: the owner's accounting example to the rupee, the 30 daily operations without any device, payments and refunds sent several times at once, a sale cut off before its last step. `LargeShopTests`: account balances, cost and profit asked in the quick way equal the plain way (drafts, later days, other branches, other stock movements); index statistics; damaged copy refused. `BackupRecoveryTests`: a copy left behind by a backup that was cut off is deleted by the next one. `DatabaseIntegrityTests`: lists longer than SQLite's limit |
+| New unit test | `ThemeColorTests`: no text in the background green |
+| Program killed during sales | 6 times; every confirmed sale stored, no half sale, database sound, `verify` found stock, cash and accounts equal |
+| Pages | 27 pages and all till panels at four sizes, light and dark, off-screen; a sale with key presses only |
+| Setup file | `Test-Installer.ps1`: 32 of 32 checks passed with the isolated test copy. Afterwards only the PDF manuals changed and the setup file was made again; its checksum was verified |
+| Not tried | Clean Windows, real devices, 4 GB computer, real shop server, real PostgreSQL (the 2 skipped tests) |
+
+### Speed in a very large shop
+
+`tools/Apex.SolePOS.Benchmark` makes a shop with invented data in a folder of its own and measures the program's own services
+(without the screens). It never touches the shop's real data.
+
+```powershell
+dotnet build tools/Apex.SolePOS.Benchmark -c Release -o .build-cache/bm
+$env:APEX_BENCHMARK_PASSWORD = '<a password for the invented shop>'
+.build-cache/bm/apex-benchmark.exe create  <folder>             # 10,000 articles, 100,000 sizes, 1,000,000 sale lines
+.build-cache/bm/apex-benchmark.exe measure <folder> [part of a name]
+.build-cache/bm/apex-benchmark.exe sell    <folder>             # sells until it is stopped: kill it, then
+.build-cache/bm/apex-benchmark.exe verify  <folder>             # check that every sale is complete
+```
+
+`APEX_BENCHMARK_SQL=700` also prints every query that takes 700 ms or longer.
+
+Measured on 2026-12-25 on the development PC, **not** on a shop computer: a VMware virtual machine with two Intel Xeon Silver
+4114 processors at 2.20 GHz (20 cores), 50 GB of memory with about 3 GB free, a virtual SSD, Windows 11 Pro 22621. A foreign program
+used about 15 of the 20 cores all the time, so an idle computer should be quicker. A computer with 4 GB was not available. The shop: 10,000
+articles, 100,000 sizes and colours, 400,092 sales with 1,000,274 lines; the database has 3.7 GB.
+
+| Middle value of the repetitions | Before the audit | Now |
+|---|---:|---:|
+| Article by its number | 24 ms | 25 ms |
+| Number with letters | 22 ms | 25 ms |
+| Part of a name | 626 ms | 619 ms |
+| Products page | 88 ms | 41 ms |
+| Saving a sale of 3 articles, everything posted | 71 ms | 82 ms |
+| Sales history of today | 12 ms | 28 ms |
+| Dashboard: the figures | 13.5 s | 4.0 s |
+| Dashboard: alerts | 4.9 s | 2.4 s |
+| Dashboard: charts of today | 5.2 s | 4.9 s |
+| Dashboard: charts of 30 days | 10.3 s | 6.9 s |
+| Dashboard: charts of a year | 64.5 s | 29.4 s |
+| Daily sales, a month | 375 ms | 344 ms |
+| Article-wise sales, a month | 3.3 s | 1.9 s |
+| Profit and loss, a month | 904 ms | 682 ms |
+| Profit and loss, a year | 21.5 s | 9.3 s |
+| Trial balance | 9.5 s | 5.4 s |
+| Balance sheet | 9.7 s | 6.8 s |
+| Cash flow statement | 19.2 s | 16.1 s |
+| Available stock, 100,000 sizes | 5.2 s | 4.9 s |
+| Stock valuation | 14.3 s | 4.8 s |
+| Dead stock | 70.2 s | 11.3 s |
+| Sizes that ran out | 42.0 s | 8.4 s |
+| Reorder report | 49.5 s | 8.6 s |
+| Stock reconciliation | 2 min | 9.5 s |
+| Accounts: check of the books | 2 min | 12.2 s |
+| Backup, checked and compressed | 27 min | 9 min |
+
+The backup file has 764 MB. Largest memory of the whole run: 597 MB (without the screens).
+**The published program itself**, with a small shop: 7 to 12 seconds from the double click to the sign-in window (three starts), using
+about 175 MB of memory there. The first start after an update took longer than the 14 seconds this test watched.
+
 ## Results — 2026-12-25 (Prompt 28, Windows installer)
 
 | Check | Result |

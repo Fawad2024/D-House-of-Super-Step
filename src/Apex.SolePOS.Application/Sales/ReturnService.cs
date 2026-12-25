@@ -478,9 +478,10 @@ public sealed class ReturnService(
                 r.ApprovalId is { } a ? approvals.GetValueOrDefault(a) : null))
             .ToList();
         var lines = list.SelectMany(r => r.Lines.Select(l => (Return: r, Line: l))).ToList();
-        var soldPieces = await db.SaleLines.AsNoTracking()
-            .Where(l => db.Sales.Any(s => s.Id == l.SaleId && s.BranchId == context.Branch.Id && s.Status == DocumentStatus.Posted && s.BusinessDate >= from
-                && s.BusinessDate <= to && (all || s.CashierUserId == session.UserId)))
+        var soldPieces = await db.Sales.AsNoTracking()
+            .Where(s => s.BranchId == context.Branch.Id && s.Status == DocumentStatus.Posted && s.BusinessDate >= from
+                && s.BusinessDate <= to && (all || s.CashierUserId == session.UserId))
+            .Join(db.SaleLines.AsNoTracking(), s => s.Id, l => l.SaleId, (_, l) => l)
             .SumAsync(l => (int?)l.Quantity, cancellationToken) ?? 0;
         var pieces = items.Sum(i => i.Pieces);
         var canSeeCost = session.HasPermission(Permissions.DashboardPurchaseCosts) || session.HasPermission(Permissions.AccountsViewProfit);
@@ -923,8 +924,8 @@ public sealed class ReturnService(
     /// <summary>What was returned of each sold line in posted returns.</summary>
     private static async Task<Dictionary<Guid, Returned>> ReturnedLinesAsync(IAppDbContext db, Guid saleId, CancellationToken cancellationToken)
     {
-        var rows = await db.SaleReturnLines.AsNoTracking()
-            .Where(l => db.SaleReturns.Any(r => r.Id == l.SaleReturnId && r.OriginalSaleId == saleId && r.Status == DocumentStatus.Posted))
+        var rows = await db.SaleReturns.AsNoTracking().Where(r => r.OriginalSaleId == saleId && r.Status == DocumentStatus.Posted)
+            .Join(db.SaleReturnLines.AsNoTracking(), r => r.Id, l => l.SaleReturnId, (_, l) => l)
             .Select(l => new { l.OriginalSaleLineId, l.Quantity, l.RefundAmount, l.TaxAmount })
             .ToListAsync(cancellationToken);
         return rows.GroupBy(r => r.OriginalSaleLineId)

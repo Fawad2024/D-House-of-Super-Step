@@ -80,6 +80,11 @@ public partial class PointOfSaleView : UserControl
             return;
         }
 
+        if (target == "sizes")
+        {
+            SizesList.BringIntoView(); // on a small screen they can be below the visible part
+        }
+
         if (element is ListBox { SelectedItem: { } selected } list && list.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem item)
         {
             item.Focus();
@@ -92,6 +97,16 @@ public partial class PointOfSaleView : UserControl
         {
             box.SelectAll();
         }
+    }
+
+    /// <summary>On a narrow screen "Complete sale" gets a row of its own, so its text is never cut.</summary>
+    private void OnBillButtonsSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var narrow = e.NewSize.Width < 480;
+        Grid.SetRow(CompleteButton, narrow ? 1 : 0);
+        Grid.SetColumn(CompleteButton, narrow ? 0 : 2);
+        Grid.SetColumnSpan(CompleteButton, narrow ? 3 : 1);
+        CompleteButton.Margin = new Thickness(0, narrow ? 6 : 0, 0, 0);
     }
 
     /// <summary>

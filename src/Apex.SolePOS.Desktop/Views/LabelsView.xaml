@@ -22,7 +22,7 @@
             <TabItem Header="Print labels">
                 <Grid Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" MinWidth="460" />
+                        <ColumnDefinition Width="*" MinWidth="400" />
                         <ColumnDefinition Width="16" />
                         <ColumnDefinition Width="380" />
                     </Grid.ColumnDefinitions>
@@ -212,8 +212,10 @@
                                     <HeaderedContentControl Style="{StaticResource FormField}" Header="Code at the bottom" Margin="0,0,0,8">
                                         <ComboBox ItemsSource="{Binding Codes}" SelectedItem="{Binding Code}" AutomationProperties.Name="Code at the bottom" />
                                     </HeaderedContentControl>
-                                    <CheckBox Content="Items without a barcode get their SKU as a barcode" IsChecked="{Binding SkuAsBarcode}" Margin="0,0,0,6"
-                                              ToolTip="The till finds items by SKU, so these labels scan at the till too. Manufacturer barcodes are never made up." />
+                                    <CheckBox IsChecked="{Binding SkuAsBarcode}" Margin="0,0,0,6"
+                                              ToolTip="The till finds items by SKU, so these labels scan at the till too. Manufacturer barcodes are never made up.">
+                                        <TextBlock Text="Items without a barcode get their SKU as a barcode" TextWrapping="Wrap" />
+                                    </CheckBox>
                                     <CheckBox Content="Shop logo" IsChecked="{Binding ShowLogo}" Margin="0,0,0,6" />
                                     <CheckBox Content="Product name" IsChecked="{Binding ShowName}" Margin="0,0,0,10" />
                                     <WrapPanel Visibility="{Binding CanChangeSetup, Converter={StaticResource BoolToVisibility}}">

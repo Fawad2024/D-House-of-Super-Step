@@ -3335,10 +3335,11 @@ namespace Apex.SolePOS.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AccountId");
-
                     b.HasIndex("JournalEntryId", "LineNumber")
                         .IsUnique();
+
+                    b.HasIndex("AccountId", "JournalEntryId", "Debit", "Credit")
+                        .HasDatabaseName("IX_JournalEntryLines_Balances");
 
                     b.ToTable("JournalEntryLines", null, t =>
                         {
@@ -4327,8 +4328,6 @@ namespace Apex.SolePOS.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
-                    b.HasIndex("BusinessDate");
-
                     b.HasIndex("FromWarehouseId");
 
                     b.HasIndex("ToWarehouseId");
@@ -4343,12 +4342,16 @@ namespace Apex.SolePOS.Persistence.Migrations
 
                     b.HasIndex("Type", "OccurredAtUtc");
 
-                    b.HasIndex("ProductVariantId", "WarehouseId", "OccurredAtUtc");
+                    b.HasIndex("BusinessDate", "SourceDocumentType", "ProductId", "ValueChange")
+                        .HasDatabaseName("IX_InventoryTransactions_CostByDay");
 
                     b.HasIndex("SourceDocumentType", "SourceLineId", "WarehouseId", "Type", "State")
                         .IsUnique()
                         .HasDatabaseName("IX_InventoryTransactions_SourceLine")
                         .HasFilter("\"SourceLineId\" IS NOT NULL");
+
+                    b.HasIndex("ProductVariantId", "WarehouseId", "State", "Type", "OccurredAtUtc", "QuantityChange", "ValueChange")
+                        .HasDatabaseName("IX_InventoryTransactions_StockTotals");
 
                     b.ToTable("InventoryTransactions", null, t =>
                         {

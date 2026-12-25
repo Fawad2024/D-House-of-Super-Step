@@ -196,9 +196,10 @@ public sealed class DashboardService(
     /// <summary>How many sizes are low, in how many articles, and how many sizes are finished.</summary>
     private static async Task<(int LowSizes, int LowArticles, int Finished)> StockCountsAsync(IAppDbContext db, DashboardScope scope, CancellationToken cancellationToken)
     {
-        var low = DashboardStock.Variants(db, scope).Where(v => v.Available > 0 && v.Available <= v.LowAt);
-        return (await low.CountAsync(cancellationToken), await low.Select(v => v.ProductId).Distinct().CountAsync(cancellationToken),
-            await DashboardStock.Variants(db, scope).CountAsync(v => v.Available <= 0, cancellationToken));
+        // One question for the three numbers: only the few sizes that are low or finished come back.
+        var few = await DashboardStock.Variants(db, scope).Where(v => v.Available <= 0 || v.Available <= v.LowAt).Select(v => new { v.ProductId, v.Available }).ToListAsync(cancellationToken);
+        var low = few.Where(v => v.Available > 0).ToList();
+        return (low.Count, low.Select(v => v.ProductId).Distinct().Count(), few.Count - low.Count);
     }
 
     /// <summary>
@@ -345,7 +346,7 @@ public sealed class DashboardService(
         var sales = db.Sales.AsNoTracking().Where(s => s.Status == DocumentStatus.Posted && s.BranchId == branch && s.BusinessDate == today && (all || s.CashierUserId == user.UserId));
         var returns = db.SaleReturns.AsNoTracking()
             .Where(r => r.Status == DocumentStatus.Posted && r.BranchId == branch && r.BusinessDate == today && (all || r.CashierUserId == user.UserId));
-        return new CashierFigures(await sales.CountAsync(cancellationToken), await db.SaleLines.Where(l => sales.Any(s => s.Id == l.SaleId)).SumAsync(l => l.Quantity, cancellationToken),
+        return new CashierFigures(await sales.CountAsync(cancellationToken), await sales.Join(db.SaleLines, s => s.Id, l => l.SaleId, (_, l) => l).SumAsync(l => l.Quantity, cancellationToken),
             await sales.SumAsync(s => s.GrandTotal, cancellationToken), await returns.CountAsync(cancellationToken), await returns.SumAsync(r => r.RefundTotal, cancellationToken), all);
     }
 

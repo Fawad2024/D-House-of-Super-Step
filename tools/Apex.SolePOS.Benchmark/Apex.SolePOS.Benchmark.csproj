@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Developer-only speed and crash test with a large, invented shop. It is never published with the POS program and
+    works only in a new folder of its own, never on a shop's data. See docs/TESTING.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Apex.SolePOS.Benchmark</RootNamespace>
+    <AssemblyName>apex-benchmark</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CA2100</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Apex.SolePOS.Application\Apex.SolePOS.Application.csproj" />
+    <ProjectReference Include="..\..\src\Apex.SolePOS.Infrastructure\Apex.SolePOS.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Apex.SolePOS.Persistence\Apex.SolePOS.Persistence.csproj" />
+  </ItemGroup>
+</Project>

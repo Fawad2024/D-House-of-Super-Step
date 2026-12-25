@@ -83,6 +83,19 @@ public sealed class ThemeColorTests
             $"{p.Foreground} on {p.Background}"));
     }
 
+    /// <summary>The brand's green is a background. As a text colour it cannot be read in the dark theme (use Brand.PrimaryText).</summary>
+    [Fact]
+    public void No_text_is_written_in_the_background_green()
+    {
+        var found = Directory.EnumerateFiles(RepositoryFiles.Path("src", "Apex.SolePOS.Desktop", "Views"), "*.xaml", SearchOption.AllDirectories)
+            .Concat(Directory.EnumerateFiles(RepositoryFiles.Path("src", "Apex.SolePOS.Desktop", "Themes"), "*.xaml"))
+            .Where(f => XDocument.Load(f).Descendants().Any(e =>
+                (string?)e.Attribute("Foreground") == "{DynamicResource Brand.Primary}"
+                || ((string?)e.Attribute("Property") == "Foreground" && (string?)e.Attribute("Value") == "{DynamicResource Brand.Primary}")))
+            .Select(Path.GetFileName).ToList();
+        Assert.Empty(found);
+    }
+
     [Fact]
     public void Contrast_ratio_matches_known_values()
     {

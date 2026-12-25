@@ -275,8 +275,8 @@ public sealed partial class SettingsViewModel : PageViewModel
     /// <summary>Screens for the customer display: "first other screen" and every screen that is not the main one.</summary>
     public ObservableCollection<Choice<string?>> DisplayScreens { get; } = [];
 
-    public bool HasReceiptPrinter => UseReceiptPrinter && SelectedReceiptPrinter.Value is not null;
-    public bool HasLabelPrinter => UseLabelPrinter && SelectedLabelPrinter.Value is not null;
+    public bool HasReceiptPrinter => UseReceiptPrinter && SelectedReceiptPrinter?.Value is not null;
+    public bool HasLabelPrinter => UseLabelPrinter && SelectedLabelPrinter?.Value is not null;
 
     /// <summary>"Print every receipt automatically" (the same choice as on the Till card; saved by either button).</summary>
     public bool AutoPrintReceipts
@@ -314,7 +314,8 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     partial void OnSelectedReceiptPrinterChanged(Choice<string?> value)
     {
-        if (value.Value is null)
+        // The drop-down passes null while its list is filled again: nobody chose "no printer" then.
+        if (value is { Value: null })
         {
             CashDrawer = false;
         }
@@ -1127,7 +1128,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         SelectedFinancialYear.Value, InvoicePrefix.Trim().ToUpperInvariant());
 
     private HardwareSettings CurrentHardware() =>
-        new(UseReceiptPrinter ? SelectedReceiptPrinter.Value : null, UseLabelPrinter ? SelectedLabelPrinter.Value : null, BarcodeScanner, CashDrawer && HasReceiptPrinter)
+        new(UseReceiptPrinter ? SelectedReceiptPrinter?.Value : null, UseLabelPrinter ? SelectedLabelPrinter?.Value : null, BarcodeScanner, CashDrawer && HasReceiptPrinter)
         {
             DrawerCommand = SelectedDrawerCommand.Value,
             CustomerDisplay = CustomerDisplayOn,

@@ -55,6 +55,40 @@ public sealed class BackupRecoveryTests
         new(path, backupPassword, TestHost.AdminPassword, RestoreService.ConfirmationWord);
 
     [Fact]
+    public async Task A_copy_left_behind_by_a_backup_that_was_cut_off_is_deleted_by_the_next_one()
+    {
+        await using var host = await TestHost.CreateAsync();
+        await TillAsync(host);
+        string Folder(string name, double daysOld)
+        {
+            var folder = Path.Combine(BackupWorkFolder.Root, name);
+            Directory.CreateDirectory(folder);
+            var file = Path.Combine(folder, "apexsolepos.db");
+            File.WriteAllText(file, "a copy of the shop");
+            var when = TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(-daysOld);
+            File.SetLastWriteTimeUtc(file, when);
+            Directory.SetLastWriteTimeUtc(folder, when);
+            return folder;
+        }
+
+        var abandoned = Folder($"backup-{Guid.NewGuid():N}", 2);
+        var running = Folder($"restore-{Guid.NewGuid():N}", 0.1);
+        var foreign = Folder($"backup-of-somebody-else-{Guid.NewGuid():N}", 2);
+        try
+        {
+            await host.Get<BackupService>().CreateBackupAsync(host.BackupFolder, Ct);
+            Assert.False(Directory.Exists(abandoned));
+            Assert.True(Directory.Exists(running));
+            Assert.True(Directory.Exists(foreign));
+        }
+        finally
+        {
+            Directory.Delete(running, recursive: true);
+            Directory.Delete(foreign, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task A_backup_is_a_checked_package_with_the_whole_business()
     {
         await using var host = await TestHost.CreateAsync();

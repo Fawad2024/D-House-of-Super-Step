@@ -302,6 +302,8 @@ shows them as "(hidden: purchase cost)" to anyone without "View purchase costs".
   phone numbers are written into old/new values.
 - Before a database upgrade the previous file is copied to `UpgradeBackups` next to the database (same protection as
   the database itself).
+- A backup or restore works on an unprotected copy in the Windows Temp folder and deletes it at the end. If the computer
+  went off before that, the next backup or restore deletes the copy (after one day).
 - **Backups** can be protected with a backup password: AES-256-GCM (authenticated, so a changed or cut file is refused)
   with a key from PBKDF2-SHA256 (300 000 rounds, random salt per file). The password is stored for automatic backups
   with Windows DPAPI (this Windows installation only) and is never shown, logged or written into a backup; on another

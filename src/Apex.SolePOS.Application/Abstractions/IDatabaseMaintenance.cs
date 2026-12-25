@@ -27,7 +27,8 @@ public interface IDatabaseBackup
     /// Writes a consistent copy while the application runs: SQLite's online backup API (never a plain file copy of
     /// the live file), or pg_dump for PostgreSQL.
     /// </summary>
-    Task BackupToAsync(string destinationFile, CancellationToken cancellationToken = default);
+    /// <param name="check">Whether to check the finished copy; false when the caller checks it itself, more thoroughly.</param>
+    Task BackupToAsync(string destinationFile, bool check = true, CancellationToken cancellationToken = default);
 
     /// <summary>The migrations applied to the live database, oldest first (its schema version).</summary>
     Task<IReadOnlyList<string>> GetAppliedMigrationsAsync(CancellationToken cancellationToken = default);
