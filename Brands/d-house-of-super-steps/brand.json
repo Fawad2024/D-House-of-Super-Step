@@ -11,8 +11,8 @@
     "images": "../../installer/images"
   },
   "licensing": {
-    "required": false,
-    "reason": "Authorised perpetual deployment for D House of Super Steps, issued by Apex Integrated Services (Pvt.) Ltd."
+    "required": true,
+    "reason": null
   },
   "updates": {
     "manifestUrl": "https://raw.githubusercontent.com/Fawad2024/D-House-of-Super-Steps-Updates/main/latest.apexupdate",

@@ -1,3 +1,5 @@
+using Apex.SolePOS.Application.Licensing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Apex.SolePOS.Application;
 using Apex.SolePOS.Application.Abstractions;
 using Apex.SolePOS.Application.Security;
@@ -63,6 +65,8 @@ public sealed class TestHost : IAsyncDisposable
         services.AddSingleton(Session);
         services.AddSingleton<IUserContext>(Session);
         configure?.Invoke(services);
+        // Tests of other features run over months of shop time; LicensingTests switch licensing on.
+        services.TryAddSingleton(new LicensingPolicy(false, "Test"));
         services.AddApplication();
         // A low work factor keeps the tests fast; production uses Pbkdf2PasswordHasher.DefaultIterations.
         services.AddSingleton<IPasswordHasher>(new Pbkdf2PasswordHasher(iterations: 10_000));

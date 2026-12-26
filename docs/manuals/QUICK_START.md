@@ -39,12 +39,21 @@ No internet is needed.
 5. **Cash and Shifts**: open the shift with the cash in the drawer.
 6. **New Sale**: scan or type the article, choose the size, take the payment and complete the sale.
 
-## 5. Every evening
+## 5. Get your licence (within 14 days)
+
+1. Open **Help and Support**, then **About and licence**.
+2. Press **Copy activation request** and send it to support on WhatsApp.
+3. When the licence file (`.apexlic`) arrives, press **Install licence file…** and choose it.
+
+Without a licence the program can be used for 14 days. After that nothing is deleted, but nothing new can be saved until a licence is
+installed.
+
+## 6. Every evening
 
 1. Count the cash and close the shift.
 2. Make a backup (**Backup and Restore**, **Back up now**) onto a USB drive and keep it away from the computer.
 
-## 6. Help
+## 7. Help
 
 - Press **F1** in the program. The help works without internet and also finds common Roman Urdu words.
 - The **User Manual** explains every page. The **Backup and Recovery Guide** helps when something goes wrong.

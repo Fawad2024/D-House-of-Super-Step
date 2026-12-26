@@ -20,6 +20,10 @@ BEFORE THE FIRST REAL SALE
 Go through AcceptanceChecklist.pdf on the shop's own computer with its own devices. KnownLimitations.pdf says what the
 program does not do, HardwareGuide.pdf which devices fit.
 
+LICENCE
+The program can be used for 14 days without a licence. Then it needs a licence file from Apex Integrated Services
+(QuickStartGuide.pdf). Records are never deleted or locked, but nothing new is saved without a licence.
+
 UPGRADING
 Close the program and run the setup file. The shop's data, logo and settings are kept.
 A copy of the data is made and checked before any program file is replaced.

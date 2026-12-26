@@ -37,13 +37,13 @@ public sealed class LicensingTests
         public ECDsa Key { get; }
         public ILicenseService Licenses => Host.Get<LicenseService>();
 
-        public static async Task<Licensed> CreateAsync()
+        public static async Task<Licensed> CreateAsync(LicensingPolicy? policy = null)
         {
             var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
             var verifier = new LicenseVerifier(new Dictionary<string, string> { [KeyId] = key.ExportSubjectPublicKeyInfoPem() });
             var host = await TestHost.CreateAsync(configure: services =>
             {
-                services.AddSingleton(new LicensingPolicy(true, string.Empty));
+                services.AddSingleton(policy ?? new LicensingPolicy(true, string.Empty));
                 services.AddSingleton(verifier);
             });
             await host.SetUpAndSignInAsAdminAsync();
@@ -84,6 +84,32 @@ public sealed class LicensingTests
         await licenses.GetStatusAsync();
         Assert.Null(host.Get<LicenseRestriction>().ReadOnlyFromUtc);
         await host.Get<CatalogService>().CreateCategoryAsync("Ten years later");
+    }
+
+    [Fact]
+    public async Task This_edition_needs_a_licence_after_14_days_and_a_perpetual_one_never_ends()
+    {
+        Assert.True(LicensingPolicy.FromBrand(BrandInfo.Current).Required);
+        await using var licensed = await Licensed.CreateAsync(LicensingPolicy.FromBrand(BrandInfo.Current));
+        var catalog = licensed.Host.Get<CatalogService>();
+        Assert.Equal(LicenseState.Evaluation, (await licensed.Licenses.GetStatusAsync()).State);
+        await catalog.CreateCategoryAsync("During the evaluation");
+
+        licensed.Host.Clock.Advance(TimeSpan.FromDays(LicenseEvaluator.EvaluationDays));
+        Assert.Equal(LicenseState.EvaluationEnded, (await licensed.Licenses.GetStatusAsync()).State);
+        await Assert.ThrowsAnyAsync<Exception>(() => catalog.CreateCategoryAsync("Too late"));
+        Assert.Contains(await catalog.GetCategoriesAsync(), c => c.Name == "During the evaluation"); // records can still be read
+
+        // A free or paid licence for ever: the same kind of file, without an end date.
+        var today = DateOnly.FromDateTime(licensed.Host.Clock.GetUtcNow().UtcDateTime);
+        await licensed.Licenses.InstallAsync(licensed.Sign(new LicenseDocument(LicenseDocument.CurrentFormat, "TEST-FREE", "A friend's shop",
+            await licensed.InstallationAsync(), LicenseType.Perpetual, LicenseScope.SinglePc, today, today, null, 0, 1, 1, [], null, "Test issuer")));
+        licensed.Host.Clock.Advance(TimeSpan.FromDays(3650));
+        var status = await licensed.Licenses.GetStatusAsync();
+        Assert.Equal(LicenseState.Active, status.State);
+        Assert.Null(status.EndsOn);
+        Assert.False(status.NeedsAttention);
+        await catalog.CreateCategoryAsync("Ten years later");
     }
 
     [Fact]

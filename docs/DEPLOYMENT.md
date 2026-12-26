@@ -143,7 +143,8 @@ source file in `src` names a customer.
 ```
 
 `required: false` (with a reason, shown in Help and Support) is an authorised perpetual deployment: the program never
-asks for a licence. D House of Super Steps uses this. It is a build-time value, not a setting staff can change.
+asks for a licence. No pack uses this now: D House of Super Steps has licensing on since 26 December 2026, because its setup
+file can be downloaded by anyone. It is a build-time value, not a setting staff can change.
 
 ## Licences (brand packs with licensing on)
 
@@ -152,6 +153,13 @@ Support → Licence**, clicks *Copy activation request* and sends it (WhatsApp o
 who return a `.apexlic` file to install with *Install licence file…*. Renewals and upgrades are new licence files
 installed the same way. When a licence and its grace period end, the records become read-only (viewing, printing,
 exporting and backups still work); installing a renewal makes them writable again at once. Nothing is ever deleted.
+
+**Free or permanent licences** (the own shop, a friend): issue with `--type Perpetual`; such a file has no end date. It cannot be
+taken back, because the program never asks online; give an annual licence when in doubt.
+
+**A shop that already uses the program:** the 14 days count from the day the shop was set up, not from the update. If that is longer
+ago, its records are read-only right after the update until a licence is installed. So install the update when somebody can send
+the licence file at once, or outside business hours.
 
 Moving to a new PC: restore a backup there (the installation ID is in the database, so the licence moves with it). A
 fresh installation without the old data has a new installation ID and needs a replacement licence (`--replaces`).

@@ -1,3 +1,4 @@
+using Apex.SolePOS.Application.Licensing;
 using System.Security.Cryptography;
 using Apex.SolePOS.Application.Abstractions;
 using Apex.SolePOS.Application.Catalog;
@@ -58,6 +59,7 @@ internal sealed class Shop : IAsyncDisposable
         builder.Services.AddSingleton<IUpdateSource>(Updates);
         builder.Services.AddSingleton<IUpdateLauncher>(Updates);
         builder.Services.AddSingleton(new LoginPreferencesStore(Path.Combine(folder, "sign-in.json"), NullLogger<LoginPreferencesStore>.Instance));
+        builder.Services.AddSingleton(new LicensingPolicy(false, "Test")); // the licence has its own test
         configure?.Invoke(builder.Services);
         _host = builder.Build();
     }

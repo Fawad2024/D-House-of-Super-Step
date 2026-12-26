@@ -905,6 +905,11 @@ New versions are downloaded in the background and wait behind **Update now** (`U
 addresses point to the public repository `D-House-of-Super-Steps-Updates` (DEPLOYMENT.md). Tested with a stand-in website and
 throwaway keys. Open: make that repository, new update keys from a clean PC, and one real update from it.
 
+## Licensing switched on (2026-12-26) ✅
+
+The setup file will be public, so the D House of Super Steps build now needs a licence after 14 days (`licensing.required = true`).
+This replaces the earlier decision under Prompt 26. Perpetual licences cover the own shop and free copies (DEPLOYMENT.md, *Licences*).
+
 ## Roadmap
 
 | Phase | Scope | Status |
@@ -924,7 +929,7 @@ throwaway keys. Open: make that repository, new update keys from a clean PC, and
 | 11. Reports & analytics | Sales, stock, profit, supplier, customer reports; dashboards; PDF and Excel (ClosedXML) export | ✅ Dashboard in Prompt 17, reports centre in Prompt 18 |
 | 12. Backup, security and data protection | Backups (daily, weekly, monthly, on closing, extra copies, encryption, history), in-app restore with checks, recovery guide; audit history with before/after values, log redaction, network HTTPS guard | ✅ Prompts 23 and 24 (data import from Excel: product import/export in Prompt 06) |
 | 13. Network and future expansion | Optional multi-counter deployment: shop server (API + PostgreSQL), counters through the API, terminal registration, central backup and health, SQLite → PostgreSQL move; multi-branch prepared | ✅ Prompt 25 |
-| 13a. Licensing (optional) | Brand packs; offline signed licence files (ECDSA), evaluation, grace, read-only after expiry, developer-only generator; off for the D House build | ✅ Prompt 26 |
+| 13a. Licensing (optional) | Brand packs; offline signed licence files (ECDSA), evaluation, grace, read-only after expiry, developer-only generator; on for the D House build since 2026-12-26 | ✅ Prompt 26 |
 | 13b. Help, support and updates | Offline searchable help, WhatsApp support, redacted diagnostics, signed updates with backup and recovery | ✅ Prompt 27 (online update address optional, not set) |
 | 13c. Windows installer | Setup wizard, safe upgrade, uninstall that keeps data, manuals, release folder | 🟡 Prompt 28 (clean-Windows test and code signing open) |
 | 14. Release hardening | Final audit (Prompt 29); still open: build on a clean computer, clean-Windows test, code signing certificate, installer build in CI | 🟡 |

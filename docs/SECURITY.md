@@ -397,8 +397,9 @@ packages** in any project, including transitive ones. Package versions are pinne
   `AppDbContext.SaveChanges` (so every screen and every counter of a shop server is covered): new business records are
   refused, while signing in, settings, the audit log, backups, print history, notifications, counters and installing a
   licence still save. Records can be viewed, printed, exported and backed up.
-- The D House of Super Steps build is an authorised perpetual deployment: its brand pack sets
-  `licensing.required = false`, a build-time value that staff cannot change.
+- Whether a build needs a licence is in its brand pack (`licensing.required`), a build-time value that staff cannot change. It is
+  on for D House of Super Steps.
+- Licences cannot be withdrawn, because the program never asks online. A new installation without data starts a new evaluation.
 - Installing a licence and seeing the activation request need `license.manage` (Owner, Administrator); everyone signed
   in can see the licence state.
 

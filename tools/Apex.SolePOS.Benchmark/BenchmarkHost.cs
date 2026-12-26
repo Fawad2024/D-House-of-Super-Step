@@ -1,3 +1,4 @@
+using Apex.SolePOS.Application.Licensing;
 using System.Diagnostics;
 using Apex.SolePOS.Application;
 using Apex.SolePOS.Application.Abstractions;
@@ -32,6 +33,7 @@ internal sealed class BenchmarkHost : IAsyncDisposable
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(session);
         services.AddSingleton<IUserContext>(session);
+        services.AddSingleton(new LicensingPolicy(false, "Benchmark")); // years of invented sales
         services.AddApplication();
         services.AddSingleton<IPasswordHasher>(new Pbkdf2PasswordHasher());
         services.AddSqlitePersistence(DatabaseFile);

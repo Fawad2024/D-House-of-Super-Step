@@ -880,10 +880,8 @@ counters.
 
 ### Licence
 
-The **About and licence** tab shows the state of the licence. On D House of Super Steps computers it says
-**Authorised perpetual licence**: nothing ever needs to be done.
-
-Copies of the program for other shops may need a licence from Apex Integrated Services:
+The **About and licence** tab shows the state of the licence. The program needs a licence from Apex Integrated Services. A
+**perpetual** licence never ends; others show their last day.
 
 - A new installation can be used for **14 days** without a licence (*Evaluation*).
 - The Owner or an Administrator presses **Copy activation request** and pastes it into a WhatsApp message or e-mail to
