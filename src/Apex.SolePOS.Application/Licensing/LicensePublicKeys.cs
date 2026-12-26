@@ -9,12 +9,12 @@ namespace Apex.SolePOS.Application.Licensing;
 /// </summary>
 public static class LicensePublicKeys
 {
-    public const string Apex2026Id = "apex-2026-1";
+    public const string Apex2026Id = "apex-2026-2";
 
     private const string Apex2026 = """
         -----BEGIN PUBLIC KEY-----
-        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEidAD9Bz2Aq7Q3s+yf51Vz6dtVLrv
-        8chkr/Ttx7sjOlDvJULdbid6c6BONPAsdpy8eqy3A4C0PW9RCtFRmZI/LQ==
+        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAELRcO4/dP7ASJi7uoZuyaRrDeGILG
+        mn70PIADQke99BnC07CcKhCWxPVJX0k83aGWPqUFpntgJ3ijhpOwzXhjbw==
         -----END PUBLIC KEY-----
         """;
 

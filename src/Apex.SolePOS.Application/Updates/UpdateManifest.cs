@@ -130,12 +130,12 @@ public sealed record SignedUpdate(int Format, string KeyId, string Payload, stri
 /// </summary>
 public static class UpdatePublicKeys
 {
-    public const string Updates2026Id = "apex-updates-2026-1";
+    public const string Updates2026Id = "apex-updates-2026-2";
 
     private const string Updates2026 = """
         -----BEGIN PUBLIC KEY-----
-        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAESbQ9KBfCo0+slf4eEGxIBxCcv5g8
-        NQwn2v7GypIKWGvZVzJFRoNWj8HQGO+Vpxty3v7p1zOK58aWQHjF2NNoWg==
+        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVjATvA3HcvNWYgO6sTCS2QPRThhr
+        nvdMu+v905vAZs6oB16sPP3QczwST/9HobYlxcaSfowjWJ8rdfdSsp2GZA==
         -----END PUBLIC KEY-----
         """;
 
