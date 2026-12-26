@@ -916,6 +916,10 @@ The default build is now **Apex SolePOS** (`Brands/apex-solepos`): no shop name,
 first-time setup or Settings, where they already could be changed. Transparent logos get a white or black background so that any
 shop's logo can be seen. The D House of Super Steps edition stays available with `-Brand d-house-of-super-steps`.
 
+## Shop name on the D House start window (2026-12-26) ✅
+
+The splash of the D House edition shows the shop's name under the logo (`build/New-BrandAssets.ps1` reads it from `brand.json`).
+
 ## Roadmap
 
 | Phase | Scope | Status |

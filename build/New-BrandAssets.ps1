@@ -6,7 +6,8 @@
     Assets/Icons/app.ico                Application icon: the logo's symbol without its wide margin, on a rounded
                                         tile in the logo's own background colour.
     Assets/Icons/app-256.png            The same icon at 256 px, for review and documentation.
-    Assets/Branding/splash.png          Start-up splash: the complete original logo, scaled only.
+    Assets/Branding/splash.png          Start-up splash: the complete original logo, scaled only, with the shop's name
+                                        (from Brands/d-house-of-super-steps/brand.json) under it.
     installer/images/wizard-*.bmp       Inno Setup wizard side image: the complete original logo, scaled only.
     installer/images/wizard-small-*.bmp Inno Setup wizard header image: the symbol.
 
@@ -112,12 +113,18 @@ $g.Clear($logoBackground)
 $pen = [System.Drawing.Pen]::new($border, 1)
 $g.DrawRectangle($pen, 0, 0, 479, 439)
 $pen.Dispose()
-Draw-Fit $g $source $fullRect ([System.Drawing.RectangleF]::new(90, 36, 300, 300))
+Draw-Fit $g $source $fullRect ([System.Drawing.RectangleF]::new(90, 20, 300, 300))
+$shopName = (Get-Content (Join-Path $root 'Brands\d-house-of-super-steps\brand.json') -Raw -Encoding UTF8 | ConvertFrom-Json).businessName
+$nameFont = [System.Drawing.Font]::new('Segoe UI Semibold', 20, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Point)
+$nameFormat = [System.Drawing.StringFormat]::new()
+$nameFormat.Alignment = [System.Drawing.StringAlignment]::Center
+$g.DrawString($shopName, $nameFont, [System.Drawing.Brushes]::White, [System.Drawing.RectangleF]::new(0, 324, 480, 44), $nameFormat)
+$nameFont.Dispose(); $nameFormat.Dispose()
 $font = [System.Drawing.Font]::new('Segoe UI', 10.5, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Point)
 $textBrush = [System.Drawing.SolidBrush]::new($muted)
 $format = [System.Drawing.StringFormat]::new()
 $format.Alignment = [System.Drawing.StringAlignment]::Center
-$g.DrawString('Starting, please wait   |   Powered by Apex SolePOS', $font, $textBrush, [System.Drawing.RectangleF]::new(0, 372, 480, 30), $format)
+$g.DrawString('Starting, please wait   |   Powered by Apex SolePOS', $font, $textBrush, [System.Drawing.RectangleF]::new(0, 386, 480, 30), $format)
 $font.Dispose(); $textBrush.Dispose(); $format.Dispose(); $g.Dispose()
 $c[0].Save((Join-Path $root 'Assets\Branding\splash.png'), [System.Drawing.Imaging.ImageFormat]::Png)
 $c[0].Dispose()

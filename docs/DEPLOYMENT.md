@@ -205,7 +205,7 @@ never changed):
 | Output | Content |
 |---|---|
 | `Assets/Icons/app.ico`, `app-256.png` | Application icon: the logo's symbol without its wide margin, on a rounded tile in the logo's background colour, 16–256 px |
-| `Assets/Branding/splash.png` | Start-up splash: the full logo on the logo's own background colour |
+| `Assets/Branding/splash.png` | Start-up splash: the full logo on the logo's own background colour, with the shop's name under it |
 | `installer/images/wizard-{100,150,200}.bmp` | Installer side image (full logo) for 100/150/200 % display scaling |
 | `installer/images/wizard-small-{100,150,200}.bmp` | Installer corner image (symbol) |
 
