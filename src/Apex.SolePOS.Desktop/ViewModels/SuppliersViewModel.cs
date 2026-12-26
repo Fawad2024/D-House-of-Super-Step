@@ -450,7 +450,7 @@ public sealed partial class SuppliersViewModel : PageViewModel
             return;
         }
 
-        if (_dialogs.ShowReceiptPreview(_receipts.SupplierPayment(voucher!, isReprint), settings!, printer, _receipts.Printers()) is { } done)
+        if (_dialogs.ShowReceiptPreview(_receipts.SupplierPayment(voucher!, isReprint), settings!, printer) is { } done)
         {
             StatusMessage = done;
         }
@@ -552,12 +552,16 @@ public sealed partial class SuppliersViewModel : PageViewModel
             return;
         }
 
-        await RunAsync(async () =>
+        SupplierStatement? statement = null;
+        BusinessProfileDto? business = null;
+        if (await RunAsync(async () =>
+            {
+                statement = await _suppliers.GetStatementAsync(supplier.Id);
+                business = await _business.GetAsync();
+            }, StatusMessage))
         {
-            var statement = await _suppliers.GetStatementAsync(supplier.Id);
-            var business = await _business.GetAsync();
-            PurchaseDocuments.Print(_documents.Statement(statement, business), $"Statement {supplier.Code}");
-        }, StatusMessage);
+            _dialogs.ShowPrintPreview(PrintPreview.Of($"Statement {supplier.Code}", () => _documents.Statement(statement!, business)));
+        }
     }
 
     [RelayCommand]

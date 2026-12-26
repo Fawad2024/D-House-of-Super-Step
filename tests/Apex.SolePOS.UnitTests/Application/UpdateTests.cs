@@ -113,6 +113,7 @@ public sealed class UpdateTests : IDisposable
         Assert.Equal("https://updates.example.com/x.apexupdate", Read("https://updates.example.com/x.apexupdate").Updates!.ManifestUrl);
         Assert.Throws<InvalidOperationException>(() => Read("http://updates.example.com/x.apexupdate"));
         Assert.Throws<InvalidOperationException>(() => Read("x.apexupdate"));
+        Assert.False(Read("https://updates.example.com/x.apexupdate").Updates!.Automatic); // only when the brand pack says so
     }
 
     private sealed class Answer(Func<HttpRequestMessage, HttpResponseMessage> reply) : HttpMessageHandler
@@ -146,6 +147,24 @@ public sealed class UpdateTests : IDisposable
         using var moved = new Answer(_ => new HttpResponseMessage(HttpStatusCode.Redirect));
         using var redirected = new HttpsUpdateSource(moved);
         await Assert.ThrowsAsync<AppValidationException>(() => redirected.ReadManifestAsync(address, token));
+        using var missing = new Answer(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+        using var nothingYet = new HttpsUpdateSource(missing);
+        Assert.Contains("published", (await Assert.ThrowsAsync<AppValidationException>(() => nothingYet.ReadManifestAsync(address, token))).Message, StringComparison.Ordinal);
+
+        // The setup file may come from another https address (GitHub does this); its checksum is signed.
+        foreach (var (next, allowed) in new[] { ("https://files.example.com/setup", true), ("http://files.example.com/setup", false), ("https://updates.example.com/a", false) })
+        {
+            using var pages = new Answer(r => r.RequestUri!.Host == "files.example.com"
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[50]) }
+                : new HttpResponseMessage(HttpStatusCode.Redirect) { Headers = { Location = new Uri(next) } });
+            using var download = new HttpsUpdateSource(pages);
+            using var setup = new MemoryStream();
+            var error = await Record.ExceptionAsync(() => download.DownloadAsync(address, setup, 50, null, token));
+            Assert.Equal(allowed, error is null);
+            Assert.Equal(allowed ? 50 : 0, setup.Length);
+            Assert.DoesNotContain(pages.Requests, r => r.RequestUri!.Scheme != Uri.UriSchemeHttps);
+        }
+
         using var down = new Answer(_ => throw new HttpRequestException("no route"));
         using var offline = new HttpsUpdateSource(down);
         Assert.Contains("internet", (await Assert.ThrowsAsync<AppValidationException>(() => offline.ReadManifestAsync(address, token))).Message, StringComparison.Ordinal);
@@ -159,7 +178,10 @@ public sealed class UpdateTests : IDisposable
             .Select(f => (Name: Path.GetFileName(f), Text: File.ReadAllText(f))).ToList();
         Assert.Equal(["UpdateManager.cs"], sources.Where(s => s.Text.Contains("launcher.Launch(", StringComparison.Ordinal)).Select(s => s.Name));
         Assert.Equal(["UpdatesViewModel.cs"], sources.Where(s => s.Text.Contains(".InstallAsync(offer", StringComparison.Ordinal)).Select(s => s.Name));
-        Assert.DoesNotContain(sources, s => s.Text.Contains("/VERYSILENT", StringComparison.OrdinalIgnoreCase) || s.Text.Contains("/SILENT", StringComparison.OrdinalIgnoreCase));
+
+        // Setup shows its progress and any problem; only the questions are left out, because the person pressed "Update now".
+        Assert.DoesNotContain(sources, s => s.Text.Contains("/VERYSILENT", StringComparison.OrdinalIgnoreCase) || s.Text.Contains("/SUPPRESSMSGBOXES", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(["SetupLauncher.cs"], sources.Where(s => s.Text.Contains("/SILENT", StringComparison.OrdinalIgnoreCase)).Select(s => s.Name));
 
         // Nothing about updates can be asked for through the shop server.
         Assert.DoesNotContain(ServiceContracts.All, c => c.Contract.Namespace!.Contains("Updates", StringComparison.Ordinal));

@@ -46,6 +46,7 @@ public sealed class CustomersViewModelTests
         Assert.Contains("7,000", page.BalanceText);
         Assert.NotEmpty(page.Purchases);
         await Press(page, page.ShowStatementCommand);
+        Outside.InWindow = window => Outside.Click(window, "Print");
         await Press(page, page.PrintStatementCommand);
         Assert.Single(Outside.Printed);
         Outside.File = Path.Combine(shop.Folder, "statement.pdf");

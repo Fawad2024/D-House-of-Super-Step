@@ -15,8 +15,8 @@ namespace Apex.SolePOS.Desktop.Services;
 
 /// <summary>
 /// The shift report for 80 mm receipt printers (about 72 mm printable), and the cash drawer. Sale, return, exchange and
-/// payment receipts are drawn by <see cref="ReceiptPages"/>. It prints straight to the receipt printer chosen in Settings,
-/// without a dialog; when none is chosen, the Windows print dialog lets the cashier pick one.
+/// payment receipts are drawn by <see cref="ReceiptPages"/>. It prints straight to the receipt printer chosen in Settings;
+/// when none is chosen, the print preview opens.
 /// </summary>
 public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider timeProvider)
 {
@@ -167,39 +167,6 @@ public sealed class SaleReceipts(DisplayTimeZone displayTimeZone, TimeProvider t
                 document.Blocks.Add(Centred(text, 9.5));
             }
         }
-    }
-
-    /// <summary>
-    /// Prints a receipt. With a receipt printer chosen in Settings it prints there at once; otherwise the Windows print
-    /// dialog opens. Returns false when the cashier closed the dialog. Throws when the printer fails (the caller shows
-    /// the reason; the sale is already saved).
-    /// </summary>
-    public static bool Print(FlowDocument document, string? receiptPrinter, string title)
-    {
-        ArgumentNullException.ThrowIfNull(document);
-        var paginator = ((IDocumentPaginatorSource)document).DocumentPaginator;
-        if (!string.IsNullOrWhiteSpace(receiptPrinter))
-        {
-            using var server = new LocalPrintServer();
-            using var queue = PrintQueues.Find(server, receiptPrinter)
-                ?? throw new IOException($"The receipt printer '{receiptPrinter}' is not installed on this computer any more. Choose it again in Settings.");
-            if (queue.IsOffline || queue.IsInError || queue.IsPaperJammed || queue.IsOutOfPaper)
-            {
-                throw new IOException($"The receipt printer '{receiptPrinter}' is not ready (offline, out of paper or jammed).");
-            }
-
-            WindowsShell.PrintPages(new PrintDialog { PrintQueue = queue }, paginator, title);
-            return true;
-        }
-
-        var dialog = new PrintDialog();
-        if (WindowsShell.ShowPrintDialog(dialog) != true)
-        {
-            return false;
-        }
-
-        WindowsShell.PrintPages(dialog, paginator, title);
-        return true;
     }
 
     /// <summary>Opens the cash drawer connected to the receipt printer, with the command chosen in Settings.</summary>

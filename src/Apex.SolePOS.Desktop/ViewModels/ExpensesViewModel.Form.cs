@@ -460,9 +460,10 @@ public sealed partial class ExpensesViewModel
     [RelayCommand]
     private async Task PrintVoucherAsync()
     {
-        if (Details is { } details)
+        BusinessProfileDto? business = null;
+        if (Details is { } details && await RunAsync(async () => business = await _business.GetAsync(), StatusMessage))
         {
-            await RunAsync(async () => PurchaseDocuments.Print(_documents.ExpenseVoucher(details, await _business.GetAsync()), $"Expense {details.Item.Number}"), StatusMessage);
+            _dialogs.ShowPrintPreview(PrintPreview.Of($"Expense {details.Item.Number}", () => _documents.ExpenseVoucher(details, business)));
         }
     }
 

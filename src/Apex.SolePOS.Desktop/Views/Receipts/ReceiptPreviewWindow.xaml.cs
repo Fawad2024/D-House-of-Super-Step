@@ -16,20 +16,17 @@ namespace Apex.SolePOS.Desktop.Views.Receipts;
 /// </summary>
 public partial class ReceiptPreviewWindow
 {
-    private const string AskPrinter = "Choose when printing";
-
     private readonly ReceiptDocument _receipt;
     private readonly ReceiptSettings _settings;
     private readonly string? _receiptPrinter;
     private readonly Func<string, string?> _pickPdf;
-    private readonly IReadOnlyList<string> _printers;
     private bool _ready;
 
-    public ReceiptPreviewWindow(ReceiptDocument receipt, ReceiptSettings settings, string? receiptPrinter, IReadOnlyList<string> printers, Func<string, string?> pickPdf)
+    public ReceiptPreviewWindow(ReceiptDocument receipt, ReceiptSettings settings, string? receiptPrinter, Func<string, string?> pickPdf)
     {
         ArgumentNullException.ThrowIfNull(receipt);
         ArgumentNullException.ThrowIfNull(settings);
-        (_receipt, _settings, _receiptPrinter, _printers, _pickPdf) = (receipt, settings, receiptPrinter, printers, pickPdf);
+        (_receipt, _settings, _receiptPrinter, _pickPdf) = (receipt, settings, receiptPrinter, pickPdf);
         InitializeComponent();
         Title = $"{receipt.Heading} {receipt.Number} — print preview";
         Heading.Text = $"{receipt.Heading} · {receipt.Number}";
@@ -46,11 +43,18 @@ public partial class ReceiptPreviewWindow
         CopiesBox.SelectedItem = settings.Copies;
         _ready = true;
         SelectPaper(ReceiptOutput.PaperFor(receipt, settings));
-        Loaded += (_, _) => Fit();
+        Loaded += (_, _) =>
+        {
+            Fit();
+            PrintButton.Focus();
+        };
     }
 
     /// <summary>A message for the page that opened the window (e.g. "Receipt S-… printed again."), or null.</summary>
     public string? Outcome { get; private set; }
+
+    /// <summary>Whether it was sent to a printer (not only saved as PDF).</summary>
+    public bool Printed { get; private set; }
 
     private ReceiptPaper Paper => PaperBox.SelectedItem is ComboBoxItem { Tag: ReceiptPaper paper } ? paper : ReceiptOutput.PaperFor(_receipt, _settings);
 
@@ -64,17 +68,9 @@ public partial class ReceiptPreviewWindow
             return;
         }
 
-        // The printer of this kind of paper, when one is set up for it.
+        // The printer set up for this kind of paper, otherwise the one Windows uses.
         var paper = Paper;
-        var printer = ReceiptOutput.DefaultPrinter(paper, _settings, _receiptPrinter);
-        PrinterBox.Items.Clear();
-        PrinterBox.Items.Add(AskPrinter);
-        foreach (var name in _printers.Append(printer).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            PrinterBox.Items.Add(name);
-        }
-
-        PrinterBox.SelectedItem = printer is null ? AskPrinter : PrinterBox.Items.Cast<object>().First(i => string.Equals(i as string, printer, StringComparison.OrdinalIgnoreCase));
+        PrinterChoice.Fill(PrinterBox, ReceiptOutput.DefaultPrinter(paper, _settings, _receiptPrinter));
         var pages = ReceiptOutput.Pages(_receipt, _settings, paper);
         Pages.Text = ReceiptSettings.IsRoll(paper)
             ? $"{ReceiptSettings.Describe(paper)}, {pages.SizeOf(0).Height * 25.4 / 96:0} mm long{(pages.PageCount > 1 ? $" in {pages.PageCount} parts" : string.Empty)}"
@@ -104,12 +100,13 @@ public partial class ReceiptPreviewWindow
 
     private void Print()
     {
-        var printer = PrinterBox.SelectedItem as string is { } name && name != AskPrinter ? name : null;
+        var printer = PrinterChoice.Selected(PrinterBox);
         var copies = CopiesBox.SelectedItem is int count ? count : 1;
         try
         {
             if (ReceiptOutput.Print(_receipt, _settings, Paper, printer, copies))
             {
+                Printed = true;
                 Outcome = $"{_receipt.Title.ToLowerInvariant() switch { var t => char.ToUpperInvariant(t[0]) + t[1..] }} {_receipt.Number} printed{(copies > 1 ? $" ({copies} copies)" : string.Empty)}.";
                 Show(null, Outcome);
             }

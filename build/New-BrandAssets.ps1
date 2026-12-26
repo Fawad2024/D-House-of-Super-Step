@@ -22,10 +22,10 @@ Add-Type -AssemblyName System.Drawing
 $root = Resolve-Path (Join-Path $PSScriptRoot '..')
 $source = [System.Drawing.Bitmap]::FromFile((Resolve-Path $Logo))
 
-# The whole symbol without the empty margin, in pixels of the 300 x 300 logo (the symbol covers 79..214 x 51..232).
+# The whole symbol without the empty margin, in pixels of the 1280 x 1280 logo (the symbol covers 261..1019 x 134..1146).
 # Choose it again when the logo file changes.
-if ($source.Width -ne 300 -or $source.Height -ne 300) { throw 'The logo has another size: set $symbolRect for it first.' }
-$symbolRect = [System.Drawing.Rectangle]::new(51, 46, 191, 191)
+if ($source.Width -ne 1280 -or $source.Height -ne 1280) { throw 'The logo has another size: set $symbolRect for it first.' }
+$symbolRect = [System.Drawing.Rectangle]::new(110, 110, 1060, 1060)
 # The logo's own background colour (sampled), used to pad the icon tile and the splash image.
 $logoBackground = $source.GetPixel(2, 2)
 $border = [System.Drawing.ColorTranslator]::FromHtml('#3A3A3A')

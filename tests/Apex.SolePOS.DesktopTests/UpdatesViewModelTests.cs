@@ -26,10 +26,7 @@ public sealed class UpdatesViewModelTests
             Assert.False(page.InstallCommand.CanExecute(null));
 
             shop.Updates.Setup = RandomNumberGenerator.GetBytes(5_000);
-            var manifest = new UpdateManifest(UpdateManifest.CurrentFormat, UpdateManifest.UpdateKind, ProductInfo.EngineName, "mock", "2.0.0", new DateOnly(2026, 12, 12), "1.0.0",
-                "Mock-Setup.exe", "https://updates.example.com/Mock-Setup.exe", shop.Updates.Setup.Length, Convert.ToHexStringLower(SHA256.HashData(shop.Updates.Setup)),
-                await shop.Get<IDatabaseBackup>().GetAppliedMigrationsAsync(default), ["Mock improvement"], "Mock issuer");
-            var signed = UpdateSigner.Sign(manifest, "mock-key", key).ToText();
+            var signed = await SignAsync(shop, key);
             shop.Updates.Manifest = string.Concat(signed.AsSpan(0, signed.Length / 2), signed[signed.Length / 2] == 'A' ? "B" : "A", signed.AsSpan(signed.Length / 2 + 1)) /* one letter changed by someone */;
             await Refused(page, page.CheckCommand);
             shop.Updates.Manifest = signed;
@@ -56,5 +53,13 @@ public sealed class UpdatesViewModelTests
             services.AddSingleton(new UpdateVerifier(new Dictionary<string, string> { ["mock-key"] = key.ExportSubjectPublicKeyInfoPem() }));
             services.AddSingleton(new UpdateEnvironment("mock", "1.0.0", "https://updates.example.com/update.json", folder));
         });
+    }
+
+    internal static async Task<string> SignAsync(Shop shop, ECDsa key)
+    {
+        var manifest = new UpdateManifest(UpdateManifest.CurrentFormat, UpdateManifest.UpdateKind, ProductInfo.EngineName, "mock", "2.0.0", new DateOnly(2026, 12, 12), "1.0.0",
+            "Mock-Setup.exe", "https://updates.example.com/Mock-Setup.exe", shop.Updates.Setup.Length, Convert.ToHexStringLower(SHA256.HashData(shop.Updates.Setup)),
+            await shop.Get<IDatabaseBackup>().GetAppliedMigrationsAsync(default), ["Mock improvement"], "Mock issuer");
+        return UpdateSigner.Sign(manifest, "mock-key", key).ToText();
     }
 }

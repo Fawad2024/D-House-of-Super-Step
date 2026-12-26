@@ -512,36 +512,12 @@ public sealed partial class ReportsViewModel : PageViewModel
                 return Task.CompletedTask;
             }))
         {
-            _dialogs.ShowReportPreview(result.Table.Title, pages!.ToFixedDocument(), pages.Landscape, () => PrintPagesAsync(pages), CanExport ? SavePdfAsync : null);
-        }
-    }
-
-    [RelayCommand]
-    private async Task PrintAsync()
-    {
-        if (_result is not { } result || Shown is not { } shown)
-        {
-            return;
-        }
-
-        ReportPages? pages = null;
-        if (await RunAsync(() =>
+            _dialogs.ShowPrintPreview(new PrintPreview(result.Table.Title, () => pages!, pages!.Landscape ? PrintPaper.A4Sideways : PrintPaper.A4)
             {
-                pages = new ReportPages(result, shown, Branding, Logo);
-                return Task.CompletedTask;
-            }))
-        {
-            await PrintPagesAsync(pages!);
+                CanSavePdf = CanExport,
+                SavePdf = SavePdfAsync,
+                AfterPrint = () => RunAsync(() => _reports.RecordPrintAsync(result, shown.Rows.Count), $"{result.Table.Title} sent to the printer."),
+            });
         }
-    }
-
-    private async Task PrintPagesAsync(ReportPages pages)
-    {
-        if (_result is not { } result || !pages.Print(null))
-        {
-            return;
-        }
-
-        await RunAsync(() => _reports.RecordPrintAsync(result, Shown?.Rows.Count ?? 0), $"{result.Table.Title} sent to the printer.");
     }
 }

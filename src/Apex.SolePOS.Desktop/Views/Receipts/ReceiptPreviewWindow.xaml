@@ -9,7 +9,7 @@
             <StackPanel>
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="PrintButton" Content="Print" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Report}" Click="OnPrint" />
+                        <Button x:Name="PrintButton" Content="Print" Style="{StaticResource PrimaryButton}" controls:Ui.Glyph="{x:Static controls:Icons.Report}" IsDefault="True" Click="OnPrint" />
                         <Button Content="Save as PDF" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" controls:Ui.Glyph="{x:Static controls:Icons.Save}" Click="OnPdf" />
                         <Button Content="Close" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" IsCancel="True" Click="OnClose" />
                     </StackPanel>

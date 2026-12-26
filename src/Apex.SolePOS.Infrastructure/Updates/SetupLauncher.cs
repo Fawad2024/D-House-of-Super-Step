@@ -6,8 +6,9 @@ using Apex.SolePOS.Application.Updates;
 namespace Apex.SolePOS.Infrastructure.Updates;
 
 /// <summary>
-/// Starts a verified setup file in the normal, visible way: Windows asks for permission and the setup window shows each
-/// step. There is no silent installation. Called only by <see cref="UpdateManager.InstallAsync"/>.
+/// Starts a verified setup file after a person pressed "Update now": Windows asks for permission, a window shows the
+/// progress without asking again, and the program opens again (/RELAUNCH, see SetupCode.pas). Problems are still shown; there
+/// is no hidden installation. Called only by <see cref="UpdateManager.InstallAsync"/>.
 /// </summary>
 public sealed class SetupLauncher : IUpdateLauncher
 {
@@ -20,7 +21,7 @@ public sealed class SetupLauncher : IUpdateLauncher
             using var process = Process.Start(new ProcessStartInfo(setupFile)
             {
                 UseShellExecute = true, // needed for the Windows permission question
-                Arguments = $"/LOG=\"{logFile}\"",
+                Arguments = $"/SILENT /NORESTART /RELAUNCH=1 /LOG=\"{logFile}\"",
                 WorkingDirectory = Path.GetDirectoryName(setupFile),
             });
         }

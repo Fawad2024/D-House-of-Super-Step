@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using Apex.SolePOS.Hardware.Printing;
 using Microsoft.Win32;
 
 namespace Apex.SolePOS.Desktop.Services;
@@ -18,6 +19,9 @@ internal static class WindowsShell
 
     /// <summary>Shows a Windows dialog for choosing a file or folder.</summary>
     public static Func<CommonDialog, Window?, bool?> ShowFileDialog { get; set; } = (dialog, owner) => owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+
+    /// <summary>The printers installed in Windows.</summary>
+    public static Func<IReadOnlyList<InstalledPrinter>> Printers { get; set; } = () => new WindowsPrinterCatalog().GetInstalledPrinters();
 
     /// <summary>Shows the Windows print dialog.</summary>
     public static Func<PrintDialog, bool?> ShowPrintDialog { get; set; } = dialog => dialog.ShowDialog();

@@ -6,6 +6,7 @@ using Apex.SolePOS.Application.Common;
 using Apex.SolePOS.Application.Updates;
 using Apex.SolePOS.Desktop.Services;
 using Apex.SolePOS.Desktop.Views;
+using Apex.SolePOS.Hardware.Printing;
 using Microsoft.Win32;
 
 namespace Apex.SolePOS.DesktopTests;
@@ -36,6 +37,9 @@ internal static class Outside
     /// <summary>False: the person closes the Windows print window.</summary>
     public static bool Prints { get; set; }
 
+    /// <summary>The printers installed in Windows.</summary>
+    public static IReadOnlyList<InstalledPrinter> Printers { get; set; } = [];
+
     /// <summary>The exit code of a program that is started and waited for (the Windows Task Scheduler).</summary>
     public static int ExitCode { get; set; }
 
@@ -48,7 +52,7 @@ internal static class Outside
         Printed.Clear();
         Started.Clear();
         Windows.Clear();
-        (Copied, File, InWindow) = (null, null, null);
+        (Copied, File, InWindow, Printers) = (null, null, null, []);
         (Answer, Prints, ExitCode, Closed) = (true, true, 0, false);
     }
 
@@ -96,6 +100,7 @@ internal static class Outside
 
             return true;
         };
+        WindowsShell.Printers = () => Printers;
         WindowsShell.ShowPrintDialog = _ => Prints;
         WindowsShell.PrintPages = (_, pages, title) =>
         {

@@ -9,8 +9,12 @@ public sealed record BrandLicensing(bool Required, string? Reason);
 /// <summary>The installer of this brand: its fixed AppId (upgrades), file name, pictures and the background colour of its logo.</summary>
 public sealed record BrandInstaller(string AppId, string FileName, string? Images, string? LogoBackground = null);
 
-/// <summary>Where this brand's signed update manifest is published (https). Without it, updates are installed from a file.</summary>
-public sealed record BrandUpdates(string ManifestUrl);
+/// <summary>
+/// Where this brand's signed update manifest is published (https). Without it, updates are installed from a file.
+/// <c>PackageUrl</c> is where the setup file of a release is put, with {version} and {file} (used by build/publish.ps1);
+/// <c>Automatic</c> says whether new versions are downloaded by themselves until an administrator switches that off.
+/// </summary>
+public sealed record BrandUpdates(string ManifestUrl, string? PackageUrl = null, bool Automatic = false);
 
 /// <summary>
 /// The customer this build is branded for (a brand pack under <c>Brands/</c>, chosen at build time with
@@ -70,6 +74,11 @@ public sealed record BrandInfo(
         if (brand.Updates is { } updates && !(Uri.TryCreate(updates.ManifestUrl, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps))
         {
             throw new InvalidOperationException("brand.json: updates.manifestUrl must be an https address.");
+        }
+
+        if (brand.Updates?.PackageUrl is { } package && !package.StartsWith("https://", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("brand.json: updates.packageUrl must be an https address.");
         }
 
         return brand;

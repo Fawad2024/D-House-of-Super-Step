@@ -797,7 +797,7 @@ public sealed partial class ReturnsViewModel : PageViewModel
         if (again)
         {
             // An earlier receipt: shown first, to choose paper, printer and copies or save a PDF.
-            if (_dialogs.ShowReceiptPreview(_receipts.Return(receipt!), settings!, Desk?.ReceiptPrinter, _receipts.Printers()) is { } done)
+            if (_dialogs.ShowReceiptPreview(_receipts.Return(receipt!), settings!, Desk?.ReceiptPrinter) is { } done)
             {
                 StatusMessage = done;
             }
@@ -807,7 +807,7 @@ public sealed partial class ReturnsViewModel : PageViewModel
 
         try
         {
-            if (ReceiptOutput.Print(_receipts.Return(receipt!), settings!, Desk?.ReceiptPrinter))
+            if (_dialogs.PrintReceipt(_receipts.Return(receipt!), settings!, Desk?.ReceiptPrinter))
             {
                 _printedReturn = returnId;
                 StatusMessage = again ? $"Receipt {receipt!.Number} printed again." : StatusMessage;

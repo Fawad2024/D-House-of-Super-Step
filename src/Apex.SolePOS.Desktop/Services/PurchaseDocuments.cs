@@ -13,30 +13,13 @@ namespace Apex.SolePOS.Desktop.Services;
 
 /// <summary>
 /// Printable A4 purchasing documents: the purchase invoice, the supplier payment voucher and the supplier statement.
-/// The business logo is scaled uniformly (never cropped or stretched). Printing goes through the Windows print dialog,
-/// so any installed printer (or "Microsoft Print to PDF") can be chosen.
+/// The business logo is scaled uniformly (never cropped or stretched). They open in the print preview, where
+/// any installed printer (or a PDF file) can be chosen.
 /// </summary>
 public sealed class PurchaseDocuments(DisplayTimeZone displayTimeZone, TimeProvider timeProvider)
 {
     private const double ContentWidth = 700;
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-
-    /// <summary>Shows the print dialog and prints; false when the user cancelled.</summary>
-    public static bool Print(FlowDocument document, string title)
-    {
-        ArgumentNullException.ThrowIfNull(document);
-        var dialog = new PrintDialog();
-        if (WindowsShell.ShowPrintDialog(dialog) != true)
-        {
-            return false;
-        }
-
-        document.PageWidth = dialog.PrintableAreaWidth;
-        document.PageHeight = dialog.PrintableAreaHeight;
-        document.ColumnWidth = Math.Min(ContentWidth, dialog.PrintableAreaWidth - 96);
-        WindowsShell.PrintPages(dialog, ((IDocumentPaginatorSource)document).DocumentPaginator, title);
-        return true;
-    }
 
     public FlowDocument PurchaseInvoice(PurchaseDetails purchase, BusinessProfileDto? business)
     {

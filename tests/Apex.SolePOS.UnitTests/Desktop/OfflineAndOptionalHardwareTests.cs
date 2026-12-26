@@ -13,7 +13,7 @@ public sealed partial class OfflineAndOptionalHardwareTests
     [
         Path.Combine("Infrastructure", "Email", "SmtpEmailSender.cs"),
         Path.Combine("Infrastructure", "Network", "ApiConnection.cs"), // only for a counter of a shop server
-        Path.Combine("Infrastructure", "Updates", "HttpsUpdateSource.cs"), // only when asked, or the daily check that is off by default
+        Path.Combine("Infrastructure", "Updates", "HttpsUpdateSource.cs"), // only when asked, or the daily look for a new version, which can be switched off
     ];
 
     [GeneratedRegex(@"\b(HttpClient|WebClient|WebRequest|TcpClient|UdpClient|SmtpClient|Socket|Ping|Dns\.)\b")]
@@ -53,7 +53,7 @@ public sealed partial class OfflineAndOptionalHardwareTests
         foreach (var name in new[] { "PointOfSaleViewModel.cs", "CashViewModel.cs", "ReturnsViewModel.cs" })
         {
             var text = File.ReadAllText(RepositoryFiles.Path("src", "Apex.SolePOS.Desktop", "ViewModels", name));
-            var calls = Regex.Matches(text, @"(SaleReceipts\.OpenCashDrawer|ReceiptOutput\.Print|SaleReceipts\.Print)\(").Count;
+            var calls = Regex.Matches(text, @"(SaleReceipts\.OpenCashDrawer|ReceiptOutput\.Print|PrintPages\.Print|_dialogs\.PrintReceipt)\(").Count;
             var guards = Regex.Matches(text, @"catch \(Exception ex\) when \(DeviceErrors\.IsDeviceFailure\(ex\)\)").Count;
             Assert.True(calls > 0, $"{name} has no device call: the check is out of date.");
             Assert.True(guards >= calls, $"{name}: {calls} device calls but only {guards} guarded catches.");

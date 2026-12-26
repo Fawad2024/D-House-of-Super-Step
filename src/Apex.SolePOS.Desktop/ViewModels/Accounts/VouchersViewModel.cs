@@ -168,9 +168,14 @@ public sealed partial class VouchersViewModel : AccountsTabViewModel
     }
 
     [RelayCommand]
-    private Task PrintAsync() => _details is not { } details
-        ? Task.CompletedTask
-        : RunAsync(async () => PurchaseDocuments.Print(_documents.AccountVoucher(details, await _business.GetAsync()), $"Voucher {details.Item.Number}"), StatusMessage);
+    private async Task PrintAsync()
+    {
+        BusinessProfileDto? business = null;
+        if (_details is { } details && await RunAsync(async () => business = await _business.GetAsync(), StatusMessage))
+        {
+            _dialogs.ShowPrintPreview(PrintPreview.Of($"Voucher {details.Item.Number}", () => _documents.AccountVoucher(details, business)));
+        }
+    }
 
     [RelayCommand]
     private async Task ReverseAsync()

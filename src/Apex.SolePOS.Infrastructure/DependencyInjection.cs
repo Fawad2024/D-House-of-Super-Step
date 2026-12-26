@@ -22,7 +22,7 @@ public static class DependencyInjection
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<ISecretProtector, WindowsSecretProtector>();
         services.AddSingleton(new UpdateEnvironment(BrandInfo.Current.Id, ProductInfo.Version, BrandInfo.Current.Updates?.ManifestUrl,
-            Path.Combine(paths.DataRoot, UpdateEnvironment.FolderName)));
+            Path.Combine(paths.DataRoot, UpdateEnvironment.FolderName), BrandInfo.Current.Updates?.Automatic ?? false));
         services.AddSingleton<IUpdateSource>(_ => new HttpsUpdateSource());
         services.AddSingleton<IUpdateLauncher, SetupLauncher>();
         services.AddSingleton(sp => new LoginPreferencesStore(LoginPreferencesStore.DefaultFilePath, sp.GetRequiredService<ILogger<LoginPreferencesStore>>()));

@@ -30,6 +30,7 @@ public sealed class PurchasesViewModelTests
         await Ui.Settle();
         Assert.Contains("7,600", page.SelectedPurchase.TotalText);
         Outside.Printed.Clear();
+        Outside.InWindow = window => Outside.Click(window, "Print");
         await Press(page, page.PrintSelectedPurchaseCommand);
         Assert.Single(Outside.Printed);
 

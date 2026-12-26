@@ -417,9 +417,14 @@ software developer's, for help with the program; it is not the shop's number for
 
 - The paper is chosen in Settings → Receipts and invoices: **58 mm** or **80 mm** receipt roll, **A4** or **A5** invoice.
   A long invoice continues on more pages with the table heading and "Page 2 of 3".
-- **Print preview** (Print receipt again, payment receipts, supplier vouchers): choose the **paper**, the **printer**
-  ("Choose when printing" asks Windows) and the number of **copies**, then **Print** or **Save as PDF**. In a PDF the
-  logo is in colour and the support line opens WhatsApp when clicked.
+- **Print preview** opens before anything is printed on paper: receipts printed again, payment receipts, vouchers,
+  statements, purchase invoices, shift reports, reports and labels. Choose the **printer** (the one Windows normally uses
+  is already chosen) and the number of **copies**, for receipts also the **paper**, then **Print** or **Save as PDF**.
+  **Enter** prints and **Esc** closes.
+- A new receipt at the till prints at once when a receipt printer is chosen in Settings. Without one, the preview opens.
+- **Another printer (Windows print window)** opens the window of Windows. That window may say that a preview is not
+  available; the pages were already shown in the program's own preview.
+- In a PDF of a receipt the logo is in colour and the support line opens WhatsApp when clicked.
 - A receipt printed again later shows the shop's details as they were on the day of the sale, also after the name,
   phone or footer were changed in Settings. It is marked "REPRINT" and written in the activity log.
 - No printer is needed to sell. If the printer is off or out of paper, the sale is saved and the receipt can be printed
@@ -629,7 +634,7 @@ On the report:
 - Long reports come in pages of 100 rows: **Previous** and **Next**. The totals are always of the whole report.
 - **Excel**, **CSV** and **PDF** save the report exactly as it is on the screen (searched, sorted, grouped), with the shop's name and
   address, the period, the filters, who made it and when, and the developer's footer. You need "Export data" for these.
-- **Preview** shows the A4 pages; **Print** prints them. Every page has the logo heading or a short heading, the column headings,
+- **Preview and print** shows the A4 pages; there you choose the printer and press **Print**. Every page has the logo heading or a short heading, the column headings,
   and at the bottom the footer and "Page 1 of 3". Wide reports are printed turned sideways.
 
 Each saved file and each print is written in the activity log. A report you may not see is not in the list, and the program
@@ -853,14 +858,20 @@ steps opens the page they are about. The help is part of the program and needs n
 
 The **Updates** tab shows the installed version.
 
-1. Press **Install from a file…** and choose the `.apexupdate` file from support (keep the setup file in the same folder;
-   this works without internet). Editions with an update address also have **Check for updates**.
-2. Read **What is new** and what happens to your data.
-3. Finish your open work, then press **Back up and install…** and confirm. The program makes a backup, checks the setup
-   file and closes. Windows asks for permission and the setup window opens.
-4. At the next start the program says whether the update worked.
+With internet, updates work much like on a phone:
 
-**Look for a new version once a day** (only in editions with an update address) is off until you switch it on. It only tells you; it never downloads or installs.
+1. Once a day the program looks for a new version and downloads it (about 120 MB) in the background. Selling goes on.
+2. A line at the top says that the version is ready: **Update now**, **What is new** or **Later**. *Later* hides it until the
+   next sign-in. Nothing is ever installed without you.
+3. After **Update now** and your confirmation the program makes a backup, checks the setup file and closes. Answer **Yes** when
+   Windows asks for permission. A window shows the progress, then the program opens again and says whether the update worked.
+
+Do it when no customer is waiting. Switch **Download new versions by themselves** off when the internet is paid by the
+megabyte; **Check for updates** then looks when you want. Nothing about your shop is sent.
+
+Without internet: press **Install from a file…** and choose the `.apexupdate` file from support (keep the setup file in the
+same folder), read **What is new**, then press **Update now**.
+
 A file that was changed or does not come from Apex Integrated Services is refused. If the backup or a check fails,
 nothing is installed. If setup does not finish, you go on with the version you have.
 

@@ -121,9 +121,8 @@
                             ToolTip="Save the report as a CSV file" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibility}}" />
                     <Button Content="PDF" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Command="{Binding SavePdfCommand}"
                             ToolTip="Save the A4 pages as a PDF file" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Preview" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0" Command="{Binding PreviewCommand}"
-                            ToolTip="See the A4 pages before printing" AutomationProperties.Name="Print preview" />
-                    <Button Content="Print" Style="{StaticResource SecondaryButton}" Command="{Binding PrintCommand}" ToolTip="Print on A4 paper" />
+                    <Button Content="Preview and print" Style="{StaticResource SecondaryButton}" Command="{Binding PreviewCommand}"
+                            ToolTip="See the A4 pages, then print them" />
                 </StackPanel>
             </WrapPanel>
 

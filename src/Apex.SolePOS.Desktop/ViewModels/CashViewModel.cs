@@ -757,14 +757,15 @@ public sealed partial class CashViewModel : PageViewModel
     // ------------------------------------------------------------------ printing and the cash drawer
 
     [RelayCommand]
-    private Task PrintReportAsync() => Report is { } report ? PrintAsync(report.Shift.Id) : Task.CompletedTask;
+    private Task PrintReportAsync() => Report is { } report ? PrintAsync(report.Shift.Id, preview: false) : Task.CompletedTask;
 
     [RelayCommand(CanExecute = nameof(HasSelectedShift))]
-    private Task PrintSelectedShiftAsync() => SelectedShift is { } row ? PrintAsync(row.Item.Id) : Task.CompletedTask;
+    private Task PrintSelectedShiftAsync() => SelectedShift is { } row ? PrintAsync(row.Item.Id, preview: true) : Task.CompletedTask;
 
     private bool HasSelectedShift() => SelectedShift is not null;
 
-    private async Task PrintAsync(Guid shiftId)
+    /// <summary>The report just made prints at once when there is a receipt printer; an earlier one is shown first.</summary>
+    private async Task PrintAsync(Guid shiftId, bool preview)
     {
         ShiftReport? report = null;
         BusinessProfileDto? business = null;
@@ -779,7 +780,9 @@ public sealed partial class CashViewModel : PageViewModel
 
         try
         {
-            if (SaleReceipts.Print(_receipts.ShiftReport(report!, business), Desk?.ReceiptPrinter, $"Shift {report!.Shift.Number}"))
+            var printer = Desk?.ReceiptPrinter;
+            var job = PrintPreview.Of($"Shift {report!.Shift.Number}", () => _receipts.ShiftReport(report, business), PrintPaper.Roll) with { Printer = printer };
+            if (preview || string.IsNullOrWhiteSpace(printer) ? _dialogs.ShowPrintPreview(job) : PrintPages.Print(job, printer))
             {
                 await RunAsync(() => _shifts.RecordReportPrintedAsync(shiftId), $"The report of shift {report.Shift.Number} was printed.");
             }

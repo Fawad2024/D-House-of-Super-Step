@@ -885,6 +885,26 @@ the start when a table is new or has grown tenfold; backups are checked once, wi
 | Windows' dialogs, printing and starting programs go through one place | ✅ | `Services/WindowsShell.cs`, so that tests can stand in for them |
 | All tests | ✅ | 1131 of 1133 passed, 2 skipped (real PostgreSQL). See the feature list in `TESTING.md` |
 
+## Print preview everywhere (2026-12-26) ✅
+
+Vouchers, statements, purchase invoices and shift reports went straight to the print window of Windows, which has no preview
+for desktop programs. Now one preview window (`PrintPreviewWindow`, `PrintPages`) shows them and all reports first, with
+printer, copies and Save as PDF; the printer Windows uses is already chosen. A new receipt at the till still prints at once on the
+receipt printer set in Settings; without one, the receipt preview opens. In Reports, *Preview* and *Print* are one button,
+**Preview and print**. Tests: `PrintPreviewTests`. Not tried on paper.
+
+## Sharper shop logo (2026-12-26) ✅
+
+The shop sent the same logo in 1024 x 1024 pixels with a transparent background. It replaces the 300 x 300 picture everywhere: program,
+icon, splash, receipts, labels, invoices, reports, customer display and installer (DEPLOYMENT.md, *Brand assets*).
+
+## Updates like on a phone (2026-12-26) 🟡
+
+New versions are downloaded in the background and wait behind **Update now** (`UpdateManager.PrepareAutomaticallyAsync`,
+`UpdateCheckScheduler`, notice in the main window). Setup then asks nothing again and opens the program afterwards (`/RELAUNCH`). The
+addresses point to the public repository `D-House-of-Super-Steps-Updates` (DEPLOYMENT.md). Tested with a stand-in website and
+throwaway keys. Open: make that repository, new update keys from a clean PC, and one real update from it.
+
 ## Roadmap
 
 | Phase | Scope | Status |

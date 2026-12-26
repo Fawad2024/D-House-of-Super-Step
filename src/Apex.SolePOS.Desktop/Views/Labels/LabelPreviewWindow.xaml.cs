@@ -13,16 +13,14 @@ namespace Apex.SolePOS.Desktop.Views.Labels;
 /// </summary>
 public partial class LabelPreviewWindow
 {
-    private const string AskPrinter = "Choose when printing";
     private const int PreviewPages = 60;
 
     private readonly LabelPages _pages;
     private readonly string _jobName;
 
-    public LabelPreviewWindow(LabelPages pages, string? printer, IReadOnlyList<string> printers, IReadOnlyList<string> warnings, string jobName)
+    public LabelPreviewWindow(LabelPages pages, string? printer, IReadOnlyList<string> warnings, string jobName)
     {
         ArgumentNullException.ThrowIfNull(pages);
-        ArgumentNullException.ThrowIfNull(printers);
         ArgumentNullException.ThrowIfNull(warnings);
         (_pages, _jobName) = (pages, jobName);
         InitializeComponent();
@@ -38,13 +36,8 @@ public partial class LabelPreviewWindow
             Summary.Text += $" The preview shows the first {PreviewPages} pages; all of them print.";
         }
 
-        PrinterBox.Items.Add(AskPrinter);
-        foreach (var name in printers.Append(printer).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            PrinterBox.Items.Add(name);
-        }
-
-        PrinterBox.SelectedItem = printer is null ? AskPrinter : PrinterBox.Items.Cast<object>().First(i => string.Equals(i as string, printer, StringComparison.OrdinalIgnoreCase));
+        // Sheets go to the printer Windows uses; a roll never goes to an office printer by itself.
+        PrinterChoice.Fill(PrinterBox, printer, windowsDefault: settings.Stock == LabelStock.A4Sheet);
         if (warnings.Count > 0)
         {
             WarningText.Text = string.Join(Environment.NewLine, warnings);
@@ -70,7 +63,7 @@ public partial class LabelPreviewWindow
 
     private void Print()
     {
-        var printer = PrinterBox.SelectedItem as string is { } name && name != AskPrinter ? name : null;
+        var printer = PrinterChoice.Selected(PrinterBox);
         try
         {
             if (LabelOutput.Print(_pages, printer, _jobName))

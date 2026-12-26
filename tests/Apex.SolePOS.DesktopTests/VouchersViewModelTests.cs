@@ -49,6 +49,7 @@ public sealed class VouchersViewModelTests
 
         await Press(page, page.ShowCommand);
         Outside.Printed.Clear();
+        Outside.InWindow = window => Outside.Click(window, "Print");
         foreach (var kind in Kinds)
         {
             page.SelectedItem = page.Items.First(i => i.Item.Description == $"Mock {kind}");

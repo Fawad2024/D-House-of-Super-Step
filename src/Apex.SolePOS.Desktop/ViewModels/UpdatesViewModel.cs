@@ -9,10 +9,10 @@ using CommunityToolkit.Mvvm.Input;
 namespace Apex.SolePOS.Desktop.ViewModels;
 
 /// <summary>
-/// Program updates, for people with "Install program updates": look now, look daily (off by default), open an update
+/// Program updates, for people with "Install program updates": look now, download new versions by themselves, open an update
 /// file, read what is new, and install after confirming. The checks themselves are in <see cref="UpdateManager"/>.
 /// </summary>
-public sealed partial class UpdatesViewModel(UpdateManager updates, DialogService dialogs, DisplayTimeZone timeZone) : ViewModelBase
+public sealed partial class UpdatesViewModel(UpdateManager updates, DialogService dialogs, DisplayTimeZone timeZone, UpdateCheckScheduler scheduler) : ViewModelBase
 {
     private bool _loading;
     private UpdateOffer? _offer;
@@ -33,7 +33,22 @@ public sealed partial class UpdatesViewModel(UpdateManager updates, DialogServic
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(InstallCommand))] private bool _canInstall;
     [ObservableProperty] private string? _progressText;
 
-    public Task LoadAsync() => RunAsync(ReadSettingsAsync);
+    public Task LoadAsync() => RunAsync(async () =>
+    {
+        await ReadSettingsAsync();
+        if (_offer is null && scheduler.Available is { } found)
+        {
+            Show(found.Offer);
+        }
+    });
+
+    /// <summary>"Update now" on the notice: shows the update and asks to install it.</summary>
+    public Task InstallReadyAsync(UpdateOffer offer)
+    {
+        Clear();
+        Show(offer);
+        return InstallCommand.CanExecute(null) ? InstallCommand.ExecuteAsync(null) : Task.CompletedTask;
+    }
 
     private async Task ReadSettingsAsync()
     {
@@ -54,11 +69,17 @@ public sealed partial class UpdatesViewModel(UpdateManager updates, DialogServic
 
     private async Task SaveAutomaticCheckAsync(bool value)
     {
-        if (!await RunAsync(() => updates.SetAutomaticCheckAsync(value), value ? "The program looks for a new version once a day. It never installs one by itself." : "The automatic check is off."))
+        if (!await RunAsync(() => updates.SetAutomaticCheckAsync(value), value ? "New versions are downloaded by themselves. They are installed only when you press Update now." : "New versions are not downloaded by themselves any more."))
         {
             _loading = true;
             AutomaticCheck = !value;
             _loading = false;
+            return;
+        }
+
+        if (value)
+        {
+            _ = scheduler.RunAsync(); // now, not only in an hour; the notice appears when it is ready
         }
     }
 
@@ -129,8 +150,8 @@ public sealed partial class UpdatesViewModel(UpdateManager updates, DialogServic
     {
         if (_offer is not { } offer || !dialogs.Confirm($"Install version {offer.Manifest.Version}?",
                 "Finish and save any open work first. The program makes a backup, checks the setup file and then closes. " +
-                "Windows asks for permission and the setup window opens. It takes a few minutes; do not switch the computer off.",
-                "Back up and install"))
+                "When Windows asks for permission, answer Yes. The program then updates itself and opens again. It takes a few minutes; do not switch the computer off.",
+                "Update now", "Later"))
         {
             return;
         }

@@ -228,6 +228,8 @@
                             <TextBlock DockPanel.Dock="Left" Text="{x:Static controls:Icons.Info}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Center" />
                             <Button DockPanel.Dock="Right" Content="Later" Style="{StaticResource LinkButton}" Margin="12,0,0,0" Command="{Binding DismissUpdateBannerCommand}" />
                             <Button DockPanel.Dock="Right" Content="What is new" Style="{StaticResource LinkButton}" Margin="12,0,0,0" Command="{Binding OpenUpdatesCommand}" />
+                            <Button DockPanel.Dock="Right" Content="Update now" Style="{StaticResource PrimaryButton}" Margin="12,0,0,0" Command="{Binding UpdateNowCommand}"
+                                    Visibility="{Binding IsUpdateReady, Converter={StaticResource BoolToVisibility}}" />
                             <TextBlock Text="{Binding UpdateBanner}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         </DockPanel>
                     </Border>

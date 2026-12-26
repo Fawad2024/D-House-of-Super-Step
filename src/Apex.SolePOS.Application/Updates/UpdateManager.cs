@@ -29,12 +29,15 @@ public interface IUpdateLauncher
 }
 
 /// <summary>What this installation is, for updates: its brand, its version and its folder for updates.</summary>
-public sealed record UpdateEnvironment(string BrandId, string CurrentVersion, string? ManifestUrl, string Folder)
+public sealed record UpdateEnvironment(string BrandId, string CurrentVersion, string? ManifestUrl, string Folder, bool AutomaticByDefault = false)
 {
     public const string FolderName = "Updates";
     public const string MarkerFileName = "update-in-progress.json";
 
     public string MarkerFile => Path.Combine(Folder, MarkerFileName);
+
+    /// <summary>The signed description of an update that is being, or was, downloaded by itself.</summary>
+    public string PendingFile => Path.Combine(Folder, "pending.apexupdate");
 
     /// <summary>The setup's own log, for support when an update fails.</summary>
     public string SetupLogFile => Path.Combine(Folder, "setup.log");
@@ -49,6 +52,9 @@ public sealed record UpdateOffer(UpdateManifest Manifest, string SignedText, str
     public bool CanInstall => IsNewer && Blocker is null;
 }
 
+/// <summary>An update found by itself. <paramref name="Ready"/>: its setup file is here and checked, so it can be installed at once.</summary>
+public sealed record PreparedUpdate(UpdateOffer Offer, bool Ready);
+
 /// <summary>Written before setup starts and read at the next start of the program, whichever version that is.</summary>
 public sealed record UpdateMarker(string FromVersion, string ToVersion, string BackupPath, DateTime StartedUtc, string StartedBy);
 
@@ -58,8 +64,8 @@ public sealed record UpdateOutcome(bool Succeeded, string Message);
 public sealed record UpdateSettings(bool AutomaticCheck, DateTime? LastCheckUtc);
 
 /// <summary>
-/// Program updates, always in the hands of a person with "Install program updates". Looking for an update only reads a
-/// signed description; by itself the program never downloads or installs anything. Installing means: check the signature
+/// Program updates, installed only by a person with "Install program updates". By itself the program at most looks for a
+/// new version once a day and downloads it (<see cref="PrepareAutomaticallyAsync"/>); it never installs one. Installing means: check the signature
 /// again, check that the update fits this shop's program and data, check the setup file's size and SHA-256, make a
 /// backup, note what is happening, and only then start setup. Any failure on the way leaves everything as it was.
 /// </summary>
@@ -69,6 +75,9 @@ public sealed class UpdateManager(IAppDbContextFactory dbFactory, IDatabaseBacku
 {
     /// <summary>The automatic check runs at most once in this time.</summary>
     public static readonly TimeSpan AutomaticInterval = TimeSpan.FromDays(1);
+
+    /// <summary>One download at a time, by itself or for a person, because both write the same file.</summary>
+    private static readonly SemaphoreSlim Downloading = new(1, 1);
 
     public const string NotSetUpMessage =
         "Program updates are not set up in this version yet. When a new version is ready, Apex Integrated Services will contact you.";
@@ -107,7 +116,7 @@ public sealed class UpdateManager(IAppDbContextFactory dbFactory, IDatabaseBacku
 
         await AppSettingsStore.WriteAsync(db, AppSettingKeys.UpdateAutomaticCheck, enabled ? "true" : "false", Now, cancellationToken);
         AuditTrail.Record(db, Now, actor.Session, AuditActions.UpdateCheckChanged,
-            details: enabled ? "Automatic check for updates switched on (looks once a day; never installs)." : "Automatic check for updates switched off.");
+            details: enabled ? "Automatic check for updates switched on (looks once a day and downloads; never installs)." : "Automatic check for updates switched off.");
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -129,10 +138,17 @@ public sealed class UpdateManager(IAppDbContextFactory dbFactory, IDatabaseBacku
     }
 
     /// <summary>
-    /// The optional daily check, only when an administrator switched it on. It only reads the description and returns an
-    /// update to tell people about; nothing is downloaded or installed.
+    /// The daily check, unless it is switched off. It only reads the description and returns an update to tell people
+    /// about; nothing is downloaded or installed.
     /// </summary>
-    public async Task<UpdateOffer?> CheckAutomaticallyAsync(CancellationToken cancellationToken = default)
+    public async Task<UpdateOffer?> CheckAutomaticallyAsync(CancellationToken cancellationToken = default) => (await LookAsync(cancellationToken)).Offer;
+
+    /// <summary>
+    /// Finds and downloads a new version by itself, unless that is switched off. The signature, the brand, the version and
+    /// the checksum are checked, and again when a person installs it. An update found earlier is kept (also over a restart
+    /// or without internet) until the published description no longer offers it. Null: nothing to tell.
+    /// </summary>
+    public async Task<PreparedUpdate?> PrepareAutomaticallyAsync(CancellationToken cancellationToken = default)
     {
         if (!CanCheckOnline)
         {
@@ -140,24 +156,119 @@ public sealed class UpdateManager(IAppDbContextFactory dbFactory, IDatabaseBacku
         }
 
         await using var db = dbFactory.CreateDbContext();
+        if (!(await ReadSettingsAsync(db, cancellationToken)).AutomaticCheck)
+        {
+            return null;
+        }
+
+        var update = await ReadPendingAsync(cancellationToken);
+        try
+        {
+            var (looked, found) = await LookAsync(cancellationToken);
+            if (looked)
+            {
+                update = found;
+                await KeepPendingAsync(found, cancellationToken);
+            }
+        }
+        catch (AppValidationException ex) when (update is not null)
+        {
+            logger.LogInformation("No look for a newer update today: {Message}", ex.Message);
+        }
+
+        if (update is not { CanInstall: true, Manifest.PackageUrl: not null })
+        {
+            return update is null ? null : new PreparedUpdate(update, Ready: false);
+        }
+
+        var manifest = update.Manifest;
+        var package = Path.Combine(environment.Folder, manifest.PackageFile);
+        var downloaded = await FetchAsync(update, package, progress: null, cancellationToken);
+        if (downloaded)
+        {
+            bool matches;
+            await using (var file = new FileStream(package, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                matches = await MatchesAsync(file, manifest, cancellationToken);
+            }
+
+            if (!matches)
+            {
+                // Not tried again before the next daily look, so a wrong file is not downloaded over and over.
+                File.Delete(package);
+                File.Delete(environment.PendingFile);
+                logger.LogWarning("The downloaded setup file of version {Version} does not match its signed checksum; it was deleted", manifest.Version);
+                return null;
+            }
+
+            AuditTrail.Record(db, Now, (Guid?)null, BackupService.SystemUsername, AuditActions.UpdateDownloaded, "Program", manifest.Version,
+                $"Version {manifest.Version} was downloaded and checked. It is installed only when a person chooses to.");
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return new PreparedUpdate(update, Ready: true);
+    }
+
+    private async Task<UpdateOffer?> ReadPendingAsync(CancellationToken cancellationToken)
+    {
+        var file = new FileInfo(environment.PendingFile);
+        if (!file.Exists || file.Length > SignedUpdate.MaxLength)
+        {
+            return null;
+        }
+
+        var text = await File.ReadAllTextAsync(file.FullName, cancellationToken);
+        if (verifier.Verify(text).Manifest is { } manifest && manifest.BrandId == environment.BrandId
+            && await AssessAsync(manifest, text, localFolder: null, cancellationToken) is { IsNewer: true } offer)
+        {
+            return offer;
+        }
+
+        file.Delete(); // installed meanwhile, or changed by someone
+        return null;
+    }
+
+    private async Task KeepPendingAsync(UpdateOffer? offer, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(environment.Folder);
+        RemoveSetupFiles(except: offer?.Manifest.PackageFile);
+        if (offer is null)
+        {
+            File.Delete(environment.PendingFile);
+            return;
+        }
+
+        await File.WriteAllTextAsync(environment.PendingFile, offer.SignedText, cancellationToken);
+    }
+
+    /// <summary>Reads the published description when a day has passed. <c>Looked</c>: a genuine description was read.</summary>
+    private async Task<(bool Looked, UpdateOffer? Offer)> LookAsync(CancellationToken cancellationToken)
+    {
+        if (!CanCheckOnline)
+        {
+            return (false, null);
+        }
+
+        await using var db = dbFactory.CreateDbContext();
         var settings = await ReadSettingsAsync(db, cancellationToken);
         if (!settings.AutomaticCheck || (settings.LastCheckUtc is { } last && last <= Now && Now - last < AutomaticInterval))
         {
-            return null;
+            return (false, null);
         }
 
         // Noted first: without internet the program does not try again every few minutes.
         await AppSettingsStore.WriteAsync(db, AppSettingKeys.UpdateLastCheckUtc, AppSettingsStore.Format(Now), Now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
-        var verification = verifier.Verify(await source.ReadManifestAsync(new Uri(environment.ManifestUrl!), cancellationToken));
+        var text = await source.ReadManifestAsync(new Uri(environment.ManifestUrl!), cancellationToken);
+        var verification = verifier.Verify(text);
         if (verification.Manifest is not { } manifest)
         {
             logger.LogWarning("The published update description was refused by the automatic check");
-            return null;
+            return (false, null);
         }
 
-        var offer = await AssessAsync(manifest, signedText: string.Empty, localFolder: null, cancellationToken);
-        return offer.IsNewer && manifest.BrandId == environment.BrandId ? offer : null;
+        var offer = await AssessAsync(manifest, text, localFolder: null, cancellationToken);
+        return (true, offer.IsNewer && manifest.BrandId == environment.BrandId ? offer : null);
     }
 
     /// <summary>"Install from a file": the .apexupdate file with the setup file beside it (USB drive, WhatsApp, e-mail).</summary>
@@ -282,10 +393,12 @@ public sealed class UpdateManager(IAppDbContextFactory dbFactory, IDatabaseBacku
           "Do not delete anything. Start the program once more. If it still does not start, install the previous version again with its setup file, or contact support."
         : null;
 
-    private static async Task<UpdateSettings> ReadSettingsAsync(IAppDbContext db, CancellationToken cancellationToken)
+    private async Task<UpdateSettings> ReadSettingsAsync(IAppDbContext db, CancellationToken cancellationToken)
     {
         var values = await AppSettingsStore.ReadAsync(db, [AppSettingKeys.UpdateAutomaticCheck, AppSettingKeys.UpdateLastCheckUtc], cancellationToken);
-        return new UpdateSettings(values.GetValueOrDefault(AppSettingKeys.UpdateAutomaticCheck) == "true", AppSettingsStore.ParseUtc(values, AppSettingKeys.UpdateLastCheckUtc));
+        var chosen = values.GetValueOrDefault(AppSettingKeys.UpdateAutomaticCheck);
+        return new UpdateSettings(chosen is null ? environment.AutomaticByDefault && CanCheckOnline : chosen == "true",
+            AppSettingsStore.ParseUtc(values, AppSettingKeys.UpdateLastCheckUtc));
     }
 
     private async Task<UpdateOffer> OfferAsync(IAppDbContext db, AuthenticatedUser user, string text, string? localFolder, CancellationToken cancellationToken)
@@ -316,8 +429,24 @@ public sealed class UpdateManager(IAppDbContextFactory dbFactory, IDatabaseBacku
         return new UpdateOffer(manifest, signedText, localFolder, manifest.Migrations.Except(applied, StringComparer.Ordinal).Count(), isNewer, blocker);
     }
 
-    /// <summary>Copies the setup file from the update's folder, or downloads it. A complete earlier download is used again.</summary>
-    private async Task FetchAsync(UpdateOffer offer, string package, IProgress<double>? progress, CancellationToken cancellationToken)
+    /// <summary>
+    /// Copies the setup file from the update's folder, or downloads it. A complete earlier download is used again (then it
+    /// returns false).
+    /// </summary>
+    private async Task<bool> FetchAsync(UpdateOffer offer, string package, IProgress<double>? progress, CancellationToken cancellationToken)
+    {
+        await Downloading.WaitAsync(cancellationToken);
+        try
+        {
+            return await FetchOneAsync(offer, package, progress, cancellationToken);
+        }
+        finally
+        {
+            Downloading.Release();
+        }
+    }
+
+    private async Task<bool> FetchOneAsync(UpdateOffer offer, string package, IProgress<double>? progress, CancellationToken cancellationToken)
     {
         var manifest = offer.Manifest;
         if (File.Exists(package))
@@ -325,7 +454,7 @@ public sealed class UpdateManager(IAppDbContextFactory dbFactory, IDatabaseBacku
             await using var earlier = new FileStream(package, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (await MatchesAsync(earlier, manifest, cancellationToken))
             {
-                return;
+                return false;
             }
         }
 
@@ -354,6 +483,8 @@ public sealed class UpdateManager(IAppDbContextFactory dbFactory, IDatabaseBacku
             File.Delete(package);
             throw;
         }
+
+        return true;
     }
 
     private static async Task<bool> MatchesAsync(FileStream file, UpdateManifest manifest, CancellationToken cancellationToken)
@@ -385,9 +516,9 @@ public sealed class UpdateManager(IAppDbContextFactory dbFactory, IDatabaseBacku
         }
     }
 
-    private void RemoveSetupFiles()
+    private void RemoveSetupFiles(string? except = null)
     {
-        foreach (var file in Directory.EnumerateFiles(environment.Folder, "*.exe"))
+        foreach (var file in Directory.EnumerateFiles(environment.Folder, "*.exe").Where(f => !string.Equals(Path.GetFileName(f), except, StringComparison.OrdinalIgnoreCase)))
         {
             try
             {

@@ -410,15 +410,18 @@ packages** in any project, including transitive ones. Package versions are pinne
 - **Nothing unverified runs.** `UpdateManager.InstallAsync` verifies the signature again, then brand, version (only newer),
   oldest supported version and database steps, then the setup file's size and SHA-256. The file stays open without write or
   delete sharing from that check until setup has started, so it cannot be swapped in between.
-- **A person decides.** Checking and installing need `updates.manage` (Owner, Administrator) and a confirmation; Windows then
-  asks for its own permission. Setup runs visibly. There is no silent installation.
-- **The daily check is optional and off by default.** It reads the manifest over https once a day and only shows a notice. The
-  request contains nothing about the shop, the computer or the installed version. Redirects are not followed.
+- **A person decides.** Installing needs `updates.manage` (Owner, Administrator) and a confirmation; Windows then asks for its own
+  permission. Setup shows its progress and any problem, but asks nothing again (`/SILENT`), and opens the program afterwards as
+  the same Windows user, not as administrator.
+- **Download by itself.** When the brand pack says so (`updates.automatic`), the program reads the manifest over https once a day
+  and downloads a newer setup file after checking the signature. Its checksum is checked then and again when installing. An
+  administrator can switch this off. The requests contain nothing about the shop, the computer or the installed version. The
+  manifest's address may not redirect; the setup file's may, https only, because its checksum is signed.
 - **No remote control.** Nothing in the program accepts commands from outside; updates are not reachable through the shop
   server's API (tested).
 - **Failure.** Without a successful backup nothing is installed. If a database upgrade fails, the copy made just before it is
   put back. An older program refuses to open data that a newer version has changed.
-- **Audit:** `updates.automatic_check_changed`, `updates.rejected`, `updates.started`, `updates.installed`,
+- **Audit:** `updates.automatic_check_changed`, `updates.downloaded`, `updates.rejected`, `updates.started`, `updates.installed`,
   `updates.not_installed`.
 
 ## Support diagnostics

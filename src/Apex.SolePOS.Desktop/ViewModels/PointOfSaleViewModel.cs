@@ -1497,7 +1497,7 @@ public sealed partial class PointOfSaleViewModel : PageViewModel
 
         try
         {
-            if (ReceiptOutput.Print(_receipts.Sale(receipt!), settings!, Till?.ReceiptPrinter))
+            if (_dialogs.PrintReceipt(_receipts.Sale(receipt!), settings!, Till?.ReceiptPrinter))
             {
                 _printed.Add(saleId);
                 StatusMessage = again ? $"Receipt {receipt!.Number} printed again." : message ?? $"Receipt {receipt!.Number} printed.";

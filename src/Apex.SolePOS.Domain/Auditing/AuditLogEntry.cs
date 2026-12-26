@@ -123,6 +123,7 @@ public static class AuditActions
     public const string SupportPackagePrepared = "support.package_prepared";
     public const string UpdateCheckChanged = "updates.automatic_check_changed";
     public const string UpdateRejected = "updates.rejected";
+    public const string UpdateDownloaded = "updates.downloaded";
     public const string UpdateStarted = "updates.started";
     public const string UpdateInstalled = "updates.installed";
     public const string UpdateNotInstalled = "updates.not_installed";
@@ -318,6 +319,7 @@ public static class AuditActions
         [SupportPackagePrepared] = "Support diagnostics prepared",
         [UpdateCheckChanged] = "Automatic update check switched",
         [UpdateRejected] = "Program update refused",
+        [UpdateDownloaded] = "Program update downloaded",
         [UpdateStarted] = "Program update started",
         [UpdateInstalled] = "Program updated",
         [UpdateNotInstalled] = "Program update not installed",

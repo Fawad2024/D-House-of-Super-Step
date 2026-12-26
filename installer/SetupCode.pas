@@ -13,6 +13,7 @@ const
 var
   RolePage: TInputOptionWizardPage;
   CheckPassed: Boolean;
+  UpdatedFolder: String; { where the program was, once the work began }
 
 { ---------- Windows functions ---------- }
 
@@ -323,6 +324,7 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   I: Integer;
 begin
+  UpdatedFolder := WizardDirValue;
   { The program closes by itself when it started this setup as an update; give it time. }
   for I := 1 to 60 do
   begin
@@ -374,6 +376,26 @@ begin
       Log('installation.json could not be written.');
     CheckInstallation;
   end;
+end;
+
+{ "Update now" in the program starts setup with /RELAUNCH=1: at the end the program opens again, as the person who was using
+  it and not as administrator. This also happens when nothing was installed; the program then says so. }
+procedure DeinitializeSetup;
+var
+  Code: Integer;
+begin
+  if (ExpandConstant('{param:RELAUNCH|0}') <> '1') or (UpdatedFolder = '') or not FileExists(AddBackslash(UpdatedFolder) + '{#AppExeName}') or
+    CheckForMutexes(ProgramMutex) then
+    Exit;
+#ifdef TestRoot
+  { The installer test opens no window. }
+  if ExecAsOriginalUser(AddBackslash(UpdatedFolder) + '{#AppExeName}', '--check-installation', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+#else
+  if ExecAsOriginalUser(AddBackslash(UpdatedFolder) + '{#AppExeName}', '', UpdatedFolder, SW_SHOWNORMAL, ewNoWait, Code) then
+#endif
+    Log('The program was opened again.')
+  else
+    Log(Format('The program could not be opened again (%d).', [Code]));
 end;
 
 { ---------- uninstall: the program goes, the data stays ---------- }

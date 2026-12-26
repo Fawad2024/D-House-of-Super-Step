@@ -184,7 +184,7 @@ public sealed partial class SalesHistoryViewModel : PageViewModel
             return;
         }
 
-        if (_dialogs.ShowReceiptPreview(_receipts.Sale(receipt!), receiptSettings!, printer, _receipts.Printers()) is { } done)
+        if (_dialogs.ShowReceiptPreview(_receipts.Sale(receipt!), receiptSettings!, printer) is { } done)
         {
             StatusMessage = done;
         }

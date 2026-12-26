@@ -196,6 +196,10 @@ never changed):
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File build\New-BrandAssets.ps1
 ```
 
+The shop supplied the logo with a transparent background (`d-house-of-super-steps-logo-original.webp`, kept unchanged). Its white
+parts cannot be seen on white, so the program uses the same picture on black, with a margin and otherwise unchanged
+(`d-house-of-super-steps-logo.jpg`, 1280 x 1280).
+
 After changing the logo file: set `$symbolRect` in the script, run it, and set `Brand.LogoBackground` (with
 `Brand.LogoText` and `Brand.LogoTextMuted`) in both theme files to suit the logo's own background.
 
@@ -227,8 +231,15 @@ repository, beside but separate from the licence key.
 - Sign only real, tested releases with it: every installed copy believes what it signs. For trials make a throwaway key.
 - To replace it: `apex-license new-key --key-id apex-updates-<year>-<n> --out <offline folder>`, add the new public key, and
   ship that version signed with the old key. Remove the old public key in a later version (at once if the key was stolen).
-- Optional, for checking over the internet: publish at a fixed https address and add it to the brand pack's `brand.json`:
-   `"updates": { "manifestUrl": "https://…/latest.apexupdate" }`. Without it, updates are installed from a file.
+- The address is in the brand pack's `brand.json` (`updates`): `manifestUrl`, `packageUrl` with `{version}` and `{file}`, and
+  `automatic` (download by itself until an administrator switches it off). Without it, updates are installed from a file.
+
+### The public download repository (once)
+
+Shops cannot read the private source repository. Make a second, **public** GitHub repository
+`Fawad2024/D-House-of-Super-Steps-Updates` with a README. It holds only setup files and the signed description: **never source
+code, keys or shop data**. Whoever can write there cannot make shops install anything without the update key, but protect the
+account with two-step sign-in. Until the first release is there, *Check for updates* says that nothing has been published yet.
 
 For each release:
 
@@ -236,12 +247,16 @@ For each release:
    takes its version from there.
 2. Write the release notes, one change per line, in plain words.
 3. ```powershell
-   powershell -ExecutionPolicy Bypass -File build\publish.ps1 -UpdateKey <key>.private.pem -ReleaseNotes notes.txt -MinimumVersion 1.0.0 -PackageUrl https://…/<setup file>.exe
+   powershell -ExecutionPolicy Bypass -File build\publish.ps1 -UpdateKey <key>.private.pem -ReleaseNotes notes.txt -MinimumVersion 1.0.0
    ```
-   This writes `<setup file>.apexupdate` beside the installer (needs Inno Setup 6). Leave out `-PackageUrl` when the update is
-   only handed over as files.
-4. Check it with `apex-license inspect-update <file>`, try it on a test PC, then publish both files (setup file first) or send
-   both to the shop.
+   This writes `<setup file>.apexupdate` and the same file as `latest.apexupdate` beside the installer (needs Inno Setup 6).
+4. Check it with `apex-license inspect-update <file>` and try it on a test PC (*Install from a file*).
+5. In the public repository make a release with the tag `v<version>` (for example `v1.0.1`) and attach the setup file. Setup file
+   first: it is too large for the repository's own files, so it must be attached to the release.
+6. Then upload `latest.apexupdate` to the main page of the repository (branch `main`), replacing the old one. From now on shops
+   find the version within a day.
+
+To take a version back, upload the `latest.apexupdate` of the version before: shops that have not installed it yet no longer see it.
 
 What happens on the shop PC is described in SECURITY.md (*Program updates*); going back to an older version in RECOVERY.md.
 

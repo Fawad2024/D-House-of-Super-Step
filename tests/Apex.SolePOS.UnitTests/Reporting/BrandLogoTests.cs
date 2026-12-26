@@ -18,7 +18,7 @@ public sealed class BrandLogoTests
     [Fact]
     public void Pixel_size_is_read_from_the_jpeg()
     {
-        Assert.Equal(new LogoSize(300, 300), BrandLogo.PixelSize);
+        Assert.Equal(new LogoSize(1280, 1280), BrandLogo.PixelSize);
     }
 
     [Theory]

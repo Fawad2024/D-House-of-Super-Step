@@ -44,13 +44,12 @@ Measured with 10,000 articles, 100,000 sizes and colours and one million sale li
 - E-mail needs a server that offers port 587; port 465 is not supported.
 - PDF files are pictures of the paper: their text cannot be searched.
 - Receipts and labels go through the printer's Windows driver. See the [hardware guide](HARDWARE_COMPATIBILITY.md).
-- The shop's logo file has 300 × 300 points. A larger original would print sharper on A4.
 
 ## Backup, updates and security
 
 - "Cloud" backup means a folder that OneDrive, Google Drive or Dropbox copies; the program itself uploads nothing.
 - A backup made on a new computer can be restored only after the short first-time setup.
-- Updates are installed from a file: no internet address is set for this shop.
+- A download of an update that breaks off starts again from the beginning some hours later. Windows asks for permission at each update.
 - A Windows administrator of the computer can replace the data files. The program records and protects; it is not tamper-proof.
 
 ## Several counters and branches

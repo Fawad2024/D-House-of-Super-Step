@@ -57,7 +57,7 @@ with mock data too (`DesktopTests`, feature list in `TESTING.md`). It never mean
 | E-mail | 🌐 | Tested with a stand-in for the mail server |
 | Card, Easypaisa, JazzCash, Raast | 🌐 | Recorded by hand; no provider is connected |
 | FBR | 🌐 | Not live: needs a connection made from FBR's documents. Stays off |
-| Updates over the internet | 🌐 | Works from a file; no address is set |
+| Updates over the internet | 🌐 | Download by itself and *Update now* tested with a stand-in website and a throwaway key. The public repository with the first release does not exist yet |
 | Licensing for other customers | ✅ | Off for this shop. `LicensingTests` |
 | Urdu | ⚠️ | Menus, till totals and receipts only |
 | Code signature of the setup file | ⚠️ | No certificate: **the files are unsigned** |

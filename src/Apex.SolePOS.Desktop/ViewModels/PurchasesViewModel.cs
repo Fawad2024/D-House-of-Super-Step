@@ -217,12 +217,19 @@ public sealed partial class PurchasesViewModel : PageViewModel
     }
 
     /// <summary>Prints the purchase invoice; the message already shown (e.g. "Purchase entered") stays on screen.</summary>
-    private Task PrintPurchaseAsync(Guid invoiceId) => RunAsync(async () =>
+    private async Task PrintPurchaseAsync(Guid invoiceId)
     {
-        var details = await _purchases.GetPurchaseAsync(invoiceId);
-        var business = await _business.GetAsync();
-        PurchaseDocuments.Print(_documents.PurchaseInvoice(details, business), $"Purchase {details.Summary.Number}");
-    }, StatusMessage);
+        PurchaseDetails? details = null;
+        BusinessProfileDto? business = null;
+        if (await RunAsync(async () =>
+            {
+                details = await _purchases.GetPurchaseAsync(invoiceId);
+                business = await _business.GetAsync();
+            }, StatusMessage))
+        {
+            _dialogs.ShowPrintPreview(PrintPreview.Of($"Purchase {details!.Summary.Number}", () => _documents.PurchaseInvoice(details, business)));
+        }
+    }
 
     // =================================================================== new purchase
 

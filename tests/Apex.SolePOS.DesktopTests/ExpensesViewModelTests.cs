@@ -48,6 +48,7 @@ public sealed class ExpensesViewModelTests
         await Press(page, page.AddReceiptCommand);
         await Press(page, page.OpenReceiptCommand, Assert.Single(page.Receipts));
         Assert.Single(Outside.Started);
+        Outside.InWindow = window => Outside.Click(window, "Print");
         await Press(page, page.PrintVoucherCommand);
         Assert.Single(Outside.Printed);
         await Press(page, page.CopyExpenseCommand);

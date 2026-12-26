@@ -248,10 +248,35 @@ public sealed class DialogService(ThemeService themes)
         System.Windows.Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
         ?? System.Windows.Application.Current?.MainWindow;
 
-    /// <summary>Shows the printed pages of a report; the buttons call back to the page that made them.</summary>
-    public void ShowReportPreview(string title, System.Windows.Documents.FixedDocument pages, bool landscape, Func<Task> print, Func<Task>? pdf)
+    /// <summary>Shows the pages before printing, with the printer and copies to choose. Returns whether they were printed.</summary>
+    public bool ShowPrintPreview(PrintPreview preview)
     {
-        var window = new Views.Reports.ReportPreviewWindow(title, pages, landscape, print, pdf);
+        var window = new Views.Printing.PrintPreviewWindow(preview, name => PickPdfToSave("Save as PDF", name));
+        ShowPreview(window);
+        return window.Printed;
+    }
+
+    /// <summary>
+    /// Prints a new receipt at once when a printer is set up for its paper; otherwise the preview opens, where the cashier
+    /// chooses one. Returns whether it was printed; throws when the printer that is set up fails.
+    /// </summary>
+    public bool PrintReceipt(Application.Receipts.ReceiptDocument receipt, Application.Receipts.ReceiptSettings settings, string? receiptPrinter)
+    {
+        if (ReceiptOutput.DefaultPrinter(ReceiptOutput.PaperFor(receipt, settings), settings, receiptPrinter) is { Length: > 0 })
+        {
+            return ReceiptOutput.Print(receipt, settings, receiptPrinter);
+        }
+
+        var window = ReceiptWindow(receipt, settings, receiptPrinter);
+        ShowPreview(window);
+        return window.Printed;
+    }
+
+    private Views.Receipts.ReceiptPreviewWindow ReceiptWindow(Application.Receipts.ReceiptDocument receipt, Application.Receipts.ReceiptSettings settings, string? receiptPrinter) =>
+        new(receipt, settings, receiptPrinter, name => PickPdfToSave($"Save {receipt.Title.ToLowerInvariant()} as PDF", name));
+
+    private void ShowPreview(Window window)
+    {
         if (ActiveWindow() is { IsVisible: true } owner)
         {
             window.Owner = owner;
@@ -269,40 +294,18 @@ public sealed class DialogService(ThemeService themes)
     /// Shows a receipt, invoice or voucher before printing, with the paper, printer and copies to choose and Save as PDF.
     /// Returns what was done (printed or saved), or null.
     /// </summary>
-    public string? ShowReceiptPreview(Application.Receipts.ReceiptDocument receipt, Application.Receipts.ReceiptSettings settings, string? receiptPrinter,
-        IReadOnlyList<string> printers)
+    public string? ShowReceiptPreview(Application.Receipts.ReceiptDocument receipt, Application.Receipts.ReceiptSettings settings, string? receiptPrinter)
     {
-        var window = new Views.Receipts.ReceiptPreviewWindow(receipt, settings, receiptPrinter, printers,
-            name => PickPdfToSave($"Save {receipt.Title.ToLowerInvariant()} as PDF", name));
-        if (ActiveWindow() is { IsVisible: true } owner)
-        {
-            window.Owner = owner;
-        }
-        else
-        {
-            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        }
-
-        themes.ApplyTitleBar(window);
-        WindowsShell.ShowWindow(window);
+        var window = ReceiptWindow(receipt, settings, receiptPrinter);
+        ShowPreview(window);
         return window.Outcome;
     }
 
     /// <summary>Shows the label preview; returns where the labels were printed (empty = chosen in Windows), or null when not printed.</summary>
-    public string? ShowLabelPreview(LabelPages pages, string? printer, IReadOnlyList<string> printers, IReadOnlyList<string> warnings, string jobName)
+    public string? ShowLabelPreview(LabelPages pages, string? printer, IReadOnlyList<string> warnings, string jobName)
     {
-        var window = new Views.Labels.LabelPreviewWindow(pages, printer, printers, warnings, jobName);
-        if (ActiveWindow() is { IsVisible: true } owner)
-        {
-            window.Owner = owner;
-        }
-        else
-        {
-            window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        }
-
-        themes.ApplyTitleBar(window);
-        WindowsShell.ShowWindow(window);
+        var window = new Views.Labels.LabelPreviewWindow(pages, printer, warnings, jobName);
+        ShowPreview(window);
         return window.PrintedOn;
     }
 

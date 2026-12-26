@@ -31,6 +31,7 @@ public sealed class ReturnsViewModelTests
         await Press(page, page.CompleteCommand);
         Assert.NotNull(page.Result);
         Assert.Equal(before + 1, await shop.StockAsync("1001"));
+        Outside.InWindow = window => Outside.Click(window, "Print");
         await Press(page, page.PrintResultCommand);
         Assert.Single(Outside.Printed);
 
@@ -43,7 +44,7 @@ public sealed class ReturnsViewModelTests
         await Press(page, page.ReprintHistoryCommand);
         Assert.Equal(2, Outside.Printed.Count);
         Assert.StartsWith("%PDF", File.ReadAllText(Outside.File));
-        Assert.Single(Outside.Windows);
+        Assert.Equal(2, Outside.Windows.Count(w => w is Desktop.Views.Receipts.ReceiptPreviewWindow));
         await Press(page, page.NewReturnCommand);
         Assert.Null(page.Sale);
     });

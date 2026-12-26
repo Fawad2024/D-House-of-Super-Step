@@ -303,7 +303,19 @@ public sealed partial class CustomersViewModel : PageViewModel
         _documents.Statement(await StatementAsync((Profile ?? throw new AppValidationException("Choose a customer.")).Id), await _business.GetAsync());
 
     [RelayCommand]
-    private Task PrintStatementAsync() => RunAsync(async () => PurchaseDocuments.Print(await StatementDocumentAsync(), $"Statement {Heading}"));
+    private async Task PrintStatementAsync()
+    {
+        CustomerStatement? statement = null;
+        BusinessProfileDto? business = null;
+        if (Profile is { } p && await RunAsync(async () =>
+            {
+                statement = await StatementAsync(p.Id);
+                business = await _business.GetAsync();
+            }))
+        {
+            _dialogs.ShowPrintPreview(PrintPreview.Of($"Statement {Heading}", () => _documents.Statement(statement!, business)));
+        }
+    }
 
     [RelayCommand]
     private async Task SaveStatementAsync()

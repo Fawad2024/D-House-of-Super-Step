@@ -118,9 +118,13 @@ $setup = Join-Path $release $setupName
 if ($UpdateKey) {
     $signArgs = @('sign-update', '--key', $UpdateKey, '--package', $setup, '--brand', $brandInfo.id, '--version', $version,
         '--minimum', $MinimumVersion, '--migrations', (Join-Path $root 'src\Apex.SolePOS.Persistence\Migrations'), '--notes', $ReleaseNotes)
+    # Where the brand pack says the setup file is put; -PackageUrl overrules it.
+    if (-not $PackageUrl -and $brandInfo.updates.packageUrl) { $PackageUrl = $brandInfo.updates.packageUrl.Replace('{version}', $version).Replace('{file}', $setupName) }
     if ($PackageUrl) { $signArgs += @('--url', $PackageUrl) }
     dotnet run --project (Join-Path $root 'tools\Apex.SolePOS.LicenseGenerator') -- @signArgs
     if ($LASTEXITCODE -ne 0) { throw "Signing the update failed with exit code $LASTEXITCODE" }
+    # The program reads the description under a name that never changes.
+    Copy-Item ([IO.Path]::ChangeExtension($setup, '.apexupdate')) (Join-Path $release 'latest.apexupdate')
 }
 
 # ---------- documents and checksums ----------

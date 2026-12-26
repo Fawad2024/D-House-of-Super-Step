@@ -292,7 +292,7 @@ public sealed partial class LabelsViewModel : PageViewModel
         var pages = LabelOutput.Pages(items, settings, shop);
         var warnings = LabelPages.Warnings(items.Select(i => LabelComposer.Compose(i, settings, shop)), settings);
         var printer = LabelOutput.DefaultPrinter(settings, _setup?.LabelPrinter);
-        var printedOn = _dialogs.ShowLabelPreview(pages, printer, _output.Printers(), warnings, $"Labels ({pages.LabelCount})");
+        var printedOn = _dialogs.ShowLabelPreview(pages, printer, warnings, $"Labels ({pages.LabelCount})");
         if (printedOn is null)
         {
             return;

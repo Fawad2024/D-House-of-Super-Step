@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using Apex.SolePOS.Application.Navigation;
 using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
+using Apex.SolePOS.Application.Updates;
 using Apex.SolePOS.Desktop.Controls;
 using Apex.SolePOS.Desktop.Services;
 using Apex.SolePOS.Domain.Identity;
@@ -257,7 +258,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
         await ApplyLanguageAsync();
         await LoadSecurityPolicyAsync();
         await LoadLicenseAsync();
-        ShowUpdate(_services.GetRequiredService<UpdateCheckScheduler>().AvailableVersion);
+        ShowUpdate(_services.GetRequiredService<UpdateCheckScheduler>().Available);
         _securityTimer.Start();
 
         if (user.MustChangePassword)
@@ -515,14 +516,39 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable, IRecipie
     /// <summary>"A new version is available", for people who may install it (null: nothing to say).</summary>
     [ObservableProperty] private string? _updateBanner;
 
+    /// <summary>The new version is downloaded and checked: "Update now" can be pressed.</summary>
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(UpdateNowCommand))] private bool _isUpdateReady;
+
     public void Receive(UpdateAvailableMessage message)
     {
         ArgumentNullException.ThrowIfNull(message);
-        ShowUpdate(message.Version);
+        ShowUpdate(message.Update);
     }
 
-    private void ShowUpdate(string? version) =>
-        UpdateBanner = version is not null && _session.HasPermission(Permissions.UpdatesManage) ? $"Version {version} of the program is available." : null;
+    private void ShowUpdate(PreparedUpdate? update)
+    {
+        var shown = update is not null && _session.HasPermission(Permissions.UpdatesManage);
+        IsUpdateReady = shown && update!.Ready;
+        UpdateBanner = !shown ? null
+            : IsUpdateReady ? $"Version {update!.Offer.Manifest.Version} of the program is ready to install."
+            : $"Version {update!.Offer.Manifest.Version} of the program is available.";
+    }
+
+    /// <summary>Installs the downloaded version: open work is asked about first, then the Updates page confirms and installs.</summary>
+    [RelayCommand(CanExecute = nameof(IsUpdateReady))]
+    private async Task UpdateNowAsync()
+    {
+        if (_services.GetRequiredService<UpdateCheckScheduler>().Available is not { Ready: true } update || !ConfirmDiscardUnsavedChanges("Update"))
+        {
+            return;
+        }
+
+        await OpenUpdatesAsync();
+        if (CurrentPage is HelpViewModel { Updates: { } updates })
+        {
+            await updates.InstallReadyAsync(update.Offer);
+        }
+    }
 
     [RelayCommand]
     private void DismissUpdateBanner() => UpdateBanner = null;

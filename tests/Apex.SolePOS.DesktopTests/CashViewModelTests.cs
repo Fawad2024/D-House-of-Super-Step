@@ -43,6 +43,7 @@ public sealed class CashViewModelTests
         Assert.False(page.IsClosing);
         await Close(page, expected);
         Assert.NotNull(page.ClosedReport);
+        Outside.InWindow = window => Outside.Click(window, "Print");
         await Press(page, page.PrintReportCommand);
         Assert.Single(Outside.Printed);
         await Press(page, page.DoneWithClosedCommand);

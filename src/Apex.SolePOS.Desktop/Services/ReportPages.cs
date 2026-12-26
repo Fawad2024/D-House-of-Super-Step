@@ -168,22 +168,6 @@ public sealed class ReportPages : DocumentPaginator
         return document;
     }
 
-    /// <summary>Shows the print dialog (A4, turned when the report is wide) and prints; false when cancelled.</summary>
-    public bool Print(Window? owner)
-    {
-        var dialog = new PrintDialog { UserPageRangeEnabled = true };
-        dialog.PrintTicket.PageMediaSize = new PageMediaSize(PageMediaSizeName.ISOA4);
-        dialog.PrintTicket.PageOrientation = Landscape ? PageOrientation.Landscape : PageOrientation.Portrait;
-        _ = owner;
-        if (WindowsShell.ShowPrintDialog(dialog) != true)
-        {
-            return false;
-        }
-
-        WindowsShell.PrintPages(dialog, this, _table.Title);
-        return true;
-    }
-
     // ------------------------------------------------------------------ layout
 
     private double BodyTop(int page) => Margin + RunningHeight + (page == 0 ? _firstHeadingHeight : 0);

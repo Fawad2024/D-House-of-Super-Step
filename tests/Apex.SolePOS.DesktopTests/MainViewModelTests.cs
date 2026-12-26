@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using Apex.SolePOS.Application.Updates;
+using Microsoft.Extensions.DependencyInjection;
 using Apex.SolePOS.Application.Navigation;
 using Apex.SolePOS.Desktop.Services;
 using Apex.SolePOS.Desktop.ViewModels;
@@ -107,4 +110,41 @@ public sealed class MainViewModelTests
             Assert.Contains("role does not include", await Refused(main, main.OpenModuleCommand, key));
         }
     }, Cashier);
+
+    [Fact]
+    public async Task Update_now_installs_the_version_that_was_downloaded_by_itself()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var folder = Path.Combine(Path.GetTempPath(), "apexsolepos-tests", "update-" + Guid.NewGuid().ToString("N"));
+        await Shop.Run(async shop =>
+        {
+            var main = shop.Get<MainViewModel>();
+            await main.InitializeAsync();
+            Assert.Null(main.UpdateBanner);
+            Assert.False(main.UpdateNowCommand.CanExecute(null));
+
+            shop.Updates.Setup = RandomNumberGenerator.GetBytes(5_000);
+            shop.Updates.Manifest = await UpdatesViewModelTests.SignAsync(shop, key);
+            await shop.Get<UpdateCheckScheduler>().RunAsync();
+            await Ui.Settle();
+            Assert.Contains("2.0.0 of the program is ready", main.UpdateBanner);
+            Assert.True(main.IsUpdateReady);
+            Assert.Empty(shop.Updates.Launched); // never by itself
+
+            Outside.Answer = false; // "Later"
+            await Press(main, main.UpdateNowCommand);
+            var page = Assert.IsType<HelpViewModel>(main.CurrentPage).Updates!;
+            Assert.Equal(["Mock improvement"], page.ReleaseNotes);
+            Assert.Empty(shop.Updates.Launched);
+
+            Outside.Answer = true;
+            await Press(main, main.UpdateNowCommand);
+            Assert.Single(shop.Updates.Launched);
+            Assert.True(Outside.Closed);
+        }, configure: services =>
+        {
+            services.AddSingleton(new UpdateVerifier(new Dictionary<string, string> { ["mock-key"] = key.ExportSubjectPublicKeyInfoPem() }));
+            services.AddSingleton(new UpdateEnvironment("mock", "1.0.0", "https://updates.example.com/update.json", folder, AutomaticByDefault: true));
+        });
+    }
 }

@@ -311,7 +311,7 @@ public sealed partial class CustomerAccountsViewModel : AccountsTabViewModel
             return;
         }
 
-        if (_dialogs.ShowReceiptPreview(_receipts.CustomerPayment(receipt!), settings!, printer, _receipts.Printers()) is { } done)
+        if (_dialogs.ShowReceiptPreview(_receipts.CustomerPayment(receipt!), settings!, printer) is { } done)
         {
             StatusMessage = done;
         }

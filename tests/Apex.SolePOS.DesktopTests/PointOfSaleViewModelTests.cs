@@ -43,6 +43,7 @@ public sealed class PointOfSaleViewModelTests
         Assert.Empty(till.Cart);
         Assert.Equal(before - 2, await shop.StockAsync("1001"));
 
+        Outside.InWindow = window => Outside.Click(window, "Print");
         await Press(till, till.PrintLastCommand);
         Assert.Contains(till.LastSale.Number, Assert.Single(Outside.Printed).Title);
         await Press(till, till.ShareLastCommand);

@@ -28,7 +28,6 @@ public sealed class ReportsViewModelTests
             {
                 withRows++;
                 await Press(page, page.PreviewCommand);
-                await Press(page, page.PrintCommand);
             }
         }
 
@@ -42,7 +41,7 @@ public sealed class ReportsViewModelTests
         Assert.Single(Outside.Printed);
         Assert.StartsWith("%PDF", File.ReadAllText(Outside.File));
         Assert.True(withRows > 15, $"Only {withRows} reports showed the mock sales.");
-        Assert.Equal(withRows + 1, Outside.Windows.Count(w => w is Desktop.Views.Reports.ReportPreviewWindow));
+        Assert.Equal(withRows + 1, Outside.Windows.Count(w => w is Desktop.Views.Printing.PrintPreviewWindow));
     });
 
     [Fact]

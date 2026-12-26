@@ -92,9 +92,9 @@ public sealed class UpdateTests
         public string Folder => Path.Combine(Host.Directory, "Updates");
         public UpdateManager Updates => As("1.0.0");
 
-        public UpdateManager As(string version, string? url = ManifestUrl) => ActivatorUtilities.CreateInstance<UpdateManager>(Host.Services,
+        public UpdateManager As(string version, string? url = ManifestUrl, bool automatic = false) => ActivatorUtilities.CreateInstance<UpdateManager>(Host.Services,
             new UpdateVerifier(new Dictionary<string, string> { [KeyId] = Key.ExportSubjectPublicKeyInfoPem() }),
-            new UpdateEnvironment(Brand, version, url, Folder), Source, Launcher);
+            new UpdateEnvironment(Brand, version, url, Folder, automatic), Source, Launcher);
 
         public static async Task<Shop> CreateAsync()
         {
@@ -283,6 +283,72 @@ public sealed class UpdateTests
         await Assert.ThrowsAsync<AppValidationException>(() => shop.Updates.CheckAutomaticallyAsync(Token));
         Assert.Null(await shop.Updates.CheckAutomaticallyAsync(Token));   // no internet: tomorrow again
         Assert.Equal(0, shop.Source.Downloads);
+        Assert.True(shop.NothingStarted);
+    }
+
+    [Fact]
+    public async Task A_new_version_is_downloaded_by_itself_and_waits_for_a_person()
+    {
+        await using var shop = await Shop.CreateAsync();
+        await shop.PublishAsync();
+        var updates = shop.As("1.0.0", automatic: true); // as the brand pack says, before anybody chose
+        Assert.True((await updates.GetSettingsAsync(Token)).AutomaticCheck);
+        var update = await updates.PrepareAutomaticallyAsync(Token);
+        Assert.True(update!.Ready);
+        Assert.Equal(shop.Package, await File.ReadAllBytesAsync(Path.Combine(shop.Folder, "Setup-1.1.0.exe"), Token));
+        Assert.Single(await shop.AuditAsync(AuditActions.UpdateDownloaded));
+        Assert.True(shop.NothingStarted);
+
+        // After a restart and without internet it is still ready, and it is not downloaded again.
+        shop.Source.Manifest = null;
+        Assert.True((await shop.As("1.0.0", automatic: true).PrepareAutomaticallyAsync(Token))!.Ready);
+        shop.Host.Clock.Advance(TimeSpan.FromHours(25));
+        update = await shop.As("1.0.0", automatic: true).PrepareAutomaticallyAsync(Token);
+        Assert.True(update!.Ready);
+        await updates.InstallAsync(update.Offer, cancellationToken: Token);
+        Assert.Equal(shop.Package, Assert.Single(shop.Launcher.Launched));
+        Assert.Equal(1, shop.Source.Downloads);
+        Assert.True((await shop.As("1.1.0").ReviewLastUpdateAsync(Token))!.Succeeded);
+        Assert.Null(await shop.As("1.1.0", automatic: true).PrepareAutomaticallyAsync(Token));
+
+        // Switched off, it neither looks nor downloads.
+        await updates.SetAutomaticCheckAsync(false, Token);
+        shop.Host.Clock.Advance(TimeSpan.FromHours(25));
+        var reads = shop.Source.ManifestReads;
+        Assert.Null(await updates.PrepareAutomaticallyAsync(Token));
+        Assert.Equal(reads, shop.Source.ManifestReads);
+    }
+
+    [Fact]
+    public async Task A_wrong_or_withdrawn_download_is_never_offered()
+    {
+        await using var shop = await Shop.CreateAsync();
+        await shop.PublishAsync();
+        var updates = shop.As("1.0.0", automatic: true);
+        var setup = Path.Combine(shop.Folder, "Setup-1.1.0.exe");
+        shop.Source.Package = [.. shop.Package[..^1], (byte)(shop.Package[^1] ^ 1)];
+        Assert.Null(await updates.PrepareAutomaticallyAsync(Token));
+        Assert.False(File.Exists(setup));
+        Assert.Null(await updates.PrepareAutomaticallyAsync(Token));
+        Assert.Equal(1, shop.Source.Downloads); // not over and over: tomorrow again
+
+        shop.Source.Package = shop.Package;
+        shop.Host.Clock.Advance(TimeSpan.FromHours(25));
+        Assert.True((await updates.PrepareAutomaticallyAsync(Token))!.Ready);
+        await File.WriteAllTextAsync(setup, "evil", Token); // changed on this computer: fetched again
+        Assert.True((await updates.PrepareAutomaticallyAsync(Token))!.Ready);
+        Assert.Equal(shop.Package, await File.ReadAllBytesAsync(setup, Token));
+
+        await shop.PublishAsync(m => m with { Version = "1.0.0" }); // the developer took the version back
+        shop.Host.Clock.Advance(TimeSpan.FromHours(25));
+        Assert.Null(await updates.PrepareAutomaticallyAsync(Token));
+        Assert.False(File.Exists(setup));
+
+        await shop.PublishAsync(m => m with { Version = "3.0.0", MinimumVersion = "2.0.0" }); // told, but not downloaded
+        shop.Host.Clock.Advance(TimeSpan.FromHours(25));
+        var downloads = shop.Source.Downloads;
+        Assert.False((await updates.PrepareAutomaticallyAsync(Token))!.Ready);
+        Assert.Equal(downloads, shop.Source.Downloads);
         Assert.True(shop.NothingStarted);
     }
 

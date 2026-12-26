@@ -63,7 +63,7 @@ public sealed class ShellCoordinator(IServiceProvider services, ISetupService se
         if (!deployment.IsNetwork)
         {
             backupScheduler.Start();
-            updateScheduler.Start(); // does nothing unless an administrator switched the daily check on
+            updateScheduler.Start(); // downloads new versions, unless an administrator switched that off
         }
     }
 

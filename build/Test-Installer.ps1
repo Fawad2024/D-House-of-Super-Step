@@ -80,7 +80,8 @@ try {
     if ($EarlierDatabase) { Copy-Item $EarlierDatabase $database } else { Check 'The program makes its database' ((Invoke-Program '--scheduled-backup') -eq 0) }
     $before = Get-Hash $database
     Set-Content "$dataRoot\Data\keep-me.txt" 'a file of the shop'
-    Check 'Upgrade ends with code 0' ((Invoke-Setup '1.0.1' 'upgrade') -eq 0)
+    Check 'Upgrade ends with code 0' ((Invoke-Setup '1.0.1' 'upgrade' '/RELAUNCH=1') -eq 0)
+    Check 'The program opens again after an update, and only then' ((Get-SetupLog 'upgrade') -match 'The program was opened again' -and (Get-SetupLog 'install') -notmatch 'opened again')
     Check 'The version is now 1.0.1' ((Get-ItemProperty $uninstallKey).DisplayVersion -eq '1.0.1')
     $copy = Get-ChildItem "$dataRoot\Data\UpgradeBackups\before-setup-1.0.1-*.db"
     Check 'Setup made a backup first' ($copy.Count -eq 1)
