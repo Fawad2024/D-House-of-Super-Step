@@ -53,8 +53,8 @@ public sealed partial class OfflineAndOptionalHardwareTests
         foreach (var name in new[] { "PointOfSaleViewModel.cs", "CashViewModel.cs", "ReturnsViewModel.cs" })
         {
             var text = File.ReadAllText(RepositoryFiles.Path("src", "Apex.SolePOS.Desktop", "ViewModels", name));
-            var calls = Regex.Matches(text, @"(SaleReceipts\.OpenCashDrawer|ReceiptOutput\.Print|PrintPages\.Print|_dialogs\.PrintReceipt)\(").Count;
-            var guards = Regex.Matches(text, @"catch \(Exception ex\) when \(DeviceErrors\.IsDeviceFailure\(ex\)\)").Count;
+            var calls = Regex.Count(text, @"(SaleReceipts\.OpenCashDrawer|ReceiptOutput\.Print|PrintPages\.Print|_dialogs\.PrintReceipt)\(");
+            var guards = Regex.Count(text, @"catch \(Exception ex\) when \(DeviceErrors\.IsDeviceFailure\(ex\)\)");
             Assert.True(calls > 0, $"{name} has no device call: the check is out of date.");
             Assert.True(guards >= calls, $"{name}: {calls} device calls but only {guards} guarded catches.");
         }
