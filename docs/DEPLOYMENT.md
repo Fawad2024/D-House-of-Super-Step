@@ -240,6 +240,8 @@ to exact paisa; no data is entered again.
 
 ## Signed program updates
 
+Step by step, from a clean PC to the published setup file: [CLEAN_PC_RELEASE.md](CLEAN_PC_RELEASE.md).
+
 The update key `apex-updates-2026-1` was made on 2026-12-25 and its **public** half is in `UpdatePublicKeys`
 (`src\Apex.SolePOS.Application\Updates\UpdateManifest.cs`). The private half is kept by Apex Integrated Services outside any
 repository, beside but separate from the licence key.
