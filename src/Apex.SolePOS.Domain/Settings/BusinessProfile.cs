@@ -101,7 +101,7 @@ public static partial class BusinessProfile
     {
         var value = prefix?.Trim() ?? string.Empty;
         return value.Length is 0 or > InvoicePrefixMaxLength || !InvoicePrefixPattern().IsMatch(value)
-            ? $"Use 1-{InvoicePrefixMaxLength} letters, digits or '-' for the invoice prefix, e.g. DH-."
+            ? $"Use 1-{InvoicePrefixMaxLength} letters, digits or '-' for the invoice prefix, e.g. INV-."
             : null;
     }
 

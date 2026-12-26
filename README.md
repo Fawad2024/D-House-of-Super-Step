@@ -1,11 +1,11 @@
-# D House of Super Steps POS
+# Apex SolePOS
 
-A Windows desktop point-of-sale and retail ERP for footwear retail, built for **D House of Super Steps**
-(BA Mall, Airport Road, Quetta) on the **Apex SolePOS** engine.
+A Windows desktop point-of-sale and retail ERP for footwear retail. Any shop can use it: the owner enters the shop's
+name, address, contact details and logo in the program. A separate edition carries the brand of **D House of Super Steps** (Quetta).
 
 | | |
 |---|---|
-| Application | D House of Super Steps POS |
+| Application | Apex SolePOS (edition for one shop: D House of Super Steps POS) |
 | Engine | Apex SolePOS 1.0.0 |
 | Developer | Apex Integrated Services (Pvt.) Ltd. |
 | Support (WhatsApp) | 0371 2218055 · +92 371 2218055 · <https://wa.me/923712218055> |

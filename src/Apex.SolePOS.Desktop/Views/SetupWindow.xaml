@@ -209,7 +209,7 @@
                             <DockPanel>
                                 <TextBlock Text="{x:Static controls:Icons.Help}" Style="{StaticResource IconText}" Margin="0,0,10,0" VerticalAlignment="Top" />
                                 <TextBlock TextWrapping="Wrap">
-                                    <Run Text="Software support is separate from the shop's contact details and is never printed on receipts. Developer support (WhatsApp):" />
+                                    <Run Text="Software support is separate from the shop's contact details. Developer support (WhatsApp):" />
                                     <Run Text="{Binding DeveloperWhatsApp, Mode=OneWay}" FontWeight="SemiBold" />
                                 </TextBlock>
                             </DockPanel>
@@ -261,7 +261,7 @@
                                                    Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
                                         <StackPanel Orientation="Horizontal">
                                             <Button Content="Choose image…" Style="{StaticResource SecondaryButton}" Command="{Binding ChooseLogoCommand}" />
-                                            <Button Content="Use official logo" Style="{StaticResource LinkButton}" Margin="12,0,0,0" Command="{Binding UseOfficialLogoCommand}"
+                                            <Button Content="Use built-in logo" Style="{StaticResource LinkButton}" Margin="12,0,0,0" Command="{Binding UseOfficialLogoCommand}"
                                                     Visibility="{Binding HasCustomLogo, Converter={StaticResource BoolToVisibility}}" />
                                         </StackPanel>
                                     </StackPanel>

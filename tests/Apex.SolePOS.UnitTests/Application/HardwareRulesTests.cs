@@ -1,3 +1,4 @@
+using Apex.SolePOS.Application.Common;
 using Apex.SolePOS.Application.Hardware;
 using Apex.SolePOS.Application.Sales;
 using Apex.SolePOS.Application.Services;
@@ -103,7 +104,7 @@ public sealed class HardwareRulesTests
         Assert.Equal("Rs 9,500", item.RunningTotal);
 
         var plain = CustomerDisplayText.Item(null, "2001", "Socks", null, null, null, 1, 300m, 1, 300m);
-        Assert.Equal("D HOUSE OF SUPER STEPS", plain.ShopName);
+        Assert.Equal(BrandInfo.Current.ShopName.ToUpperInvariant(), plain.ShopName);
         Assert.Null(plain.SizeAndColour);
         Assert.Equal("Rs 300", plain.ItemPrice);
         Assert.Equal("1 piece", plain.Pieces);

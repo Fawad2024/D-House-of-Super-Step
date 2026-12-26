@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    The general edition for any footwear shop, and the default build. It names no shop: the owner enters the name, address
+    and logo in first-time setup or in Settings. The pictures are drawn by build\New-GeneralAssets.ps1.
+  -->
+  <PropertyGroup>
+    <BrandFolder>$(MSBuildThisFileDirectory)</BrandFolder>
+    <BrandLogo>$(MSBuildThisFileDirectory)logo.jpg</BrandLogo>
+    <BrandIcon>$(MSBuildThisFileDirectory)app.ico</BrandIcon>
+    <BrandSplash>$(MSBuildThisFileDirectory)splash.png</BrandSplash>
+    <BrandManifest>$(MSBuildThisFileDirectory)brand.json</BrandManifest>
+  </PropertyGroup>
+</Project>

@@ -1,11 +1,11 @@
-# User Guide — D House of Super Steps POS
+# User Guide — Apex SolePOS
 
 Version 1.0.0. Software support: **Apex Integrated Services (Pvt.) Ltd.**, WhatsApp **0371 2218055**
 (+92 371 2218055).
 
 ## 1. First start
 
-While the program starts, a window with the shop's logo appears. The first time the program opens on a computer
+While the program starts, a small start window appears. The first time the program opens on a computer
 it then shows **First-time setup**, eight steps. The left side shows where you are. **Back** goes to the previous
 step; nothing is saved until the last step.
 
@@ -14,16 +14,17 @@ step; nothing is saved until the last step.
 2. **Installation**: keep **Standalone PC** (one computer runs the shop; the normal choice). Only if the shop has a
    shop server for several counters, press **Connect to the shop server…** (see section 12); the program restarts
    connected to the server, and setup then saves everything on the server.
-3. **Business**: name and address are filled in (D House of Super Steps, BA Mall, Airport Road, Quetta); currency
+3. **Business**: enter your shop's name and address; currency
    PKR and time zone Asia/Karachi are fixed. Optionally enter the **shop's own** telephone, WhatsApp and e-mail.
    These are printed for customers. The developer's support number is a separate line. Choose
    the **tax registration status**: the **NTN** is needed when registered, and the **STRN** only when registered
    for sales tax. Optionally write an **exchange policy** and a **receipt footer**, and choose the shop's own
-   **logo** (PNG or JPEG, up to 2 MB). Without one, the official logo is used.
+   **logo** (PNG or JPEG, up to 2 MB). Without one, a plain shoe picture is
+   shown and printed. All of this can be changed later in **Settings**.
 4. **Administrator**: the owner's name, a username (3–32 letters, digits, `.`, `_` or `-`) and a password typed
    twice (at least 8 characters with at least one letter and one digit). There is no default password.
 5. **Opening setup**: the branch name, the stock location (warehouse), the **cash in the shop today**, the
-   financial year (July–June by default) and the start of invoice numbers (e.g. `DH-`). Tick **Add a bank account**
+   financial year (July–June by default) and the start of invoice numbers (e.g. `INV-`). Tick **Add a bank account**
    to record the shop's bank account and its balance today. Opening balances are kept permanently; later
    corrections are made with adjusting entries.
 6. **Devices** (all optional): choose the receipt printer, whether a cash drawer is connected to it, the label
@@ -379,7 +380,7 @@ Open **New Sale** (simple menu) or **Point of Sale** (advanced menu). The cursor
 Open **Returns and Exchanges** in the menu (or **Return or exchange** on the till). Cashiers can exchange; refunds
 need a manager or the owner.
 
-1. **Find the sale.** Scan the barcode at the bottom of the customer's receipt, or type the invoice number (`DH-000012`
+1. **Find the sale.** Scan the barcode at the bottom of the customer's receipt, or type the invoice number (`INV-000012`
    or just `12`), an article number, the customer's phone or name, and/or pick the dates → **Find sale** (Enter). One
    sale opens straight away; when several are found, double-click one (or **Open this sale**). The original invoice is
    never changed.
@@ -409,7 +410,7 @@ rate, and totals by reason, condition, way of paying back and article; select on
 the print preview). Staff
 who may not see all sales see their own returns of today.
 
-**Receipts and invoices.** Every sale, return, exchange and customer payment receipt shows the official logo, the shop's
+**Receipts and invoices.** Every sale, return, exchange and customer payment receipt shows the shop's logo, the shop's
 name and address, the article number of each item in large letters with its description, size and colour, the totals,
 how it was paid, the change and, for a sale on the customer's account, what the customer still owes. It ends with
 "Thank you for shopping!" and the developer's line *Software Support WhatsApp: 0371 2218055* — this number is the
@@ -647,7 +648,7 @@ A label shows the shop's logo and name, the **article number** and **size** in l
 the price and, if you like, a barcode or QR code:
 
 ```
-D HOUSE OF SUPER STEPS
+YOUR SHOP NAME
 ARTICLE: 1056
 SIZE: 38
 COLOUR: BLACK
@@ -732,8 +733,9 @@ Open **Change password** from the menu under your name (or Ctrl+Shift+P).
   **English** or **اردو Urdu** → **Save language**. Urdu changes the menu, page titles, till totals, the customer display and
   the headings of receipts (printed in English and Urdu), and puts the menu on the right with the window right to left. The
   pages themselves, numbers and dates stay in English, left to right.
-- **Logo**: **Choose image…** (PNG or JPEG, up to 2 MB) or **Use official logo**. Saved at once; shown on the
-  sign-in screen, the menu and the dashboard.
+- **Logo**: **Choose image…** (PNG or JPEG, up to 2 MB) or **Use built-in logo**. Saved at once; shown on the
+  sign-in screen, the menu, the dashboard, receipts and reports. A logo without a background gets a white or black one, so that
+  it can always be seen.
 - **Devices on this computer** (all optional, all off at first; the till works with none of them). Tick a device to
   switch it on and see its options and tests, then **Save devices**:
   - **Receipt printer**: choose it (install its Windows driver first). *Print the receipt automatically after each sale*

@@ -23,7 +23,7 @@ No internet is needed.
 ## 3. Set up the shop (once)
 
 1. **Installation**: keep **Standalone PC**.
-2. **Business**: check the name and address. Add the shop's telephone and tax details if you want them on receipts.
+2. **Business**: enter the name and address and choose your logo. Add the shop's telephone and tax details if you want them on receipts.
 3. **Administrator**: the owner's name, a username and a password only the owner knows.
 4. **Opening setup**: branch, stock location and the cash in the shop today.
 5. **Devices**: choose the printers and try **Print test page**, or skip this step.

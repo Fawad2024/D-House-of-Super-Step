@@ -29,7 +29,7 @@
             </HeaderedContentControl>
             <HeaderedContentControl Style="{StaticResource FormField}" Header="Invoice or customer" Width="220" Margin="0,0,10,0">
                 <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" controls:Ui.IsPrimarySearch="True"
-                         controls:Ui.Placeholder="e.g. DH-000012 or a name" AutomationProperties.Name="Invoice or customer">
+                         controls:Ui.Placeholder="e.g. INV-000012 or a name" AutomationProperties.Name="Invoice or customer">
                     <TextBox.InputBindings>
                         <KeyBinding Key="Return" Command="{Binding ReloadCommand}" />
                     </TextBox.InputBindings>

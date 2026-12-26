@@ -1,6 +1,6 @@
 # Hardware compatibility guide
 
-Which computer and which devices D House of Super Steps POS works with, and **what was really tried**. No device is
+Which computer and which devices Apex SolePOS works with, and **what was really tried**. No device is
 needed: articles are found by typing the article number, and receipts can stay on the screen or be saved as PDF.
 
 ## Computer

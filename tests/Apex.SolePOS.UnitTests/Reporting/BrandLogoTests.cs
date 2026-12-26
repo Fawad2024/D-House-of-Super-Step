@@ -6,9 +6,9 @@ namespace Apex.SolePOS.UnitTests.Reporting;
 public sealed class BrandLogoTests
 {
     [Fact]
-    public void Embedded_logo_is_byte_for_byte_the_official_file()
+    public void Embedded_logo_is_byte_for_byte_the_file_of_the_brand_pack()
     {
-        var original = File.ReadAllBytes(RepositoryFiles.Path("Assets", "Branding", "d-house-of-super-steps-logo.jpg"));
+        var original = File.ReadAllBytes(RepositoryFiles.Path("Brands", "apex-solepos", "logo.jpg"));
         using var stream = BrandLogo.OpenRead();
         using var copy = new MemoryStream();
         stream.CopyTo(copy);

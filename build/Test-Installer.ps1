@@ -11,7 +11,7 @@
 .PARAMETER EarlierDatabase
   Optional: a database of an earlier version with some data. It is only read; a copy of it is upgraded.
 #>
-param([Parameter(Mandatory)] [string]$InnoSetup, [string]$EarlierDatabase, [string]$Brand = 'd-house-of-super-steps')
+param([Parameter(Mandatory)] [string]$InnoSetup, [string]$EarlierDatabase, [string]$Brand = 'apex-solepos')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $test = Join-Path $root 'artifacts\installer-test'

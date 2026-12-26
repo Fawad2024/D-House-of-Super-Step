@@ -76,8 +76,8 @@ public sealed partial class HelpTests
     {
         Assert.Equal("https://wa.me/923712218055", ProductInfo.SupportLink(null).AbsoluteUri);
         var message = ProductInfo.SupportMessage(BrandInfo.Current.ApplicationName);
-        Assert.Equal("Hello Apex Support, I need assistance with D House of Super Steps POS.", message);
-        Assert.Equal("https://wa.me/923712218055?text=Hello%20Apex%20Support%2C%20I%20need%20assistance%20with%20D%20House%20of%20Super%20Steps%20POS.",
+        Assert.Equal("Hello Apex Support, I need assistance with Apex SolePOS.", message);
+        Assert.Equal("https://wa.me/923712218055?text=Hello%20Apex%20Support%2C%20I%20need%20assistance%20with%20Apex%20SolePOS.",
             ProductInfo.SupportLink(message).AbsoluteUri);
     }
 }

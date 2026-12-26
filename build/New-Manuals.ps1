@@ -4,7 +4,7 @@
   Makes the PDF manuals of a release from the Markdown guides in docs\, with the brand's logo on the first page.
   Uses PowerShell 7's own Markdown reader and Microsoft Edge (or Chrome) without a window; no other tool is needed.
 #>
-param([Parameter(Mandatory)] [string]$Output, [string]$Brand = 'd-house-of-super-steps', [string]$Version = '1.0.0')
+param([Parameter(Mandatory)] [string]$Output, [string]$Brand = 'apex-solepos', [string]$Version = '1.0.0')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $brandInfo = Get-Content (Join-Path $root "Brands\$Brand\brand.json") -Raw | ConvertFrom-Json

@@ -48,7 +48,7 @@ public static class CustomerDisplayText
     public const string Welcome = "Welcome";
 
     public static string Shop(string? shopName) =>
-        string.IsNullOrWhiteSpace(shopName) ? Common.BrandInfo.Current.BusinessName.ToUpperInvariant() : shopName.Trim().ToUpperInvariant();
+        string.IsNullOrWhiteSpace(shopName) ? Common.BrandInfo.Current.ShopName.ToUpperInvariant() : shopName.Trim().ToUpperInvariant();
 
     public static CustomerDisplayState Idle(string? shopName) => new(CustomerDisplayStage.Welcome, Shop(shopName), Welcome);
 

@@ -398,7 +398,7 @@ packages** in any project, including transitive ones. Package versions are pinne
   refused, while signing in, settings, the audit log, backups, print history, notifications, counters and installing a
   licence still save. Records can be viewed, printed, exported and backed up.
 - Whether a build needs a licence is in its brand pack (`licensing.required`), a build-time value that staff cannot change. It is
-  on for D House of Super Steps.
+  on in both editions.
 - Licences cannot be withdrawn, because the program never asks online. A new installation without data starts a new evaluation.
 - Installing a licence and seeing the activation request need `license.manage` (Owner, Administrator); everyone signed
   in can see the licence state.

@@ -1,3 +1,6 @@
+using System.Windows.Media.Imaging;
+using System.Windows.Media;
+using Apex.SolePOS.Desktop.Services;
 using Apex.SolePOS.Application.Localization;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Desktop.ViewModels;
@@ -8,6 +11,23 @@ namespace Apex.SolePOS.DesktopTests;
 /// <summary>Settings.</summary>
 public sealed class SettingsViewModelTests
 {
+    [Theory]
+    [InlineData(20, 255)] // dark logo: white behind it
+    [InlineData(250, 0)] // white logo: black behind it
+    public Task A_transparent_logo_of_any_shop_can_be_seen(byte ink, byte expected) => Shop.Run(shop =>
+    {
+        byte[] pixels = [0, 0, 0, 0, ink, ink, ink, 255];
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(2, 1, 96, 96, PixelFormats.Bgra32, null, pixels, 8)));
+        using var file = new MemoryStream();
+        encoder.Save(file);
+
+        var shown = (BitmapSource)LogoResources.TryLoad(file.ToArray())!;
+        new FormatConvertedBitmap(shown, PixelFormats.Bgra32, null, 0).CopyPixels(pixels, 8, 0);
+        Assert.Equal([expected, expected, expected, 255, ink, ink, ink, 255], pixels);
+        return Task.CompletedTask;
+    });
+
     [Fact]
     public Task Business_details_and_the_logo_are_changed() => Shop.Run(async shop =>
     {

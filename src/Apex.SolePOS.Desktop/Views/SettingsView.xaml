@@ -274,7 +274,7 @@
                         </DockPanel>
                         <WrapPanel Margin="0,12,0,0" Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
                             <Button Content="Choose image…" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0" Command="{Binding ChooseLogoCommand}" />
-                            <Button Content="Use official logo" Style="{StaticResource LinkButton}" Command="{Binding UseOfficialLogoCommand}"
+                            <Button Content="Use built-in logo" Style="{StaticResource LinkButton}" Command="{Binding UseOfficialLogoCommand}"
                                     Visibility="{Binding HasCustomLogo, Converter={StaticResource BoolToVisibility}}" />
                         </WrapPanel>
                     </StackPanel>

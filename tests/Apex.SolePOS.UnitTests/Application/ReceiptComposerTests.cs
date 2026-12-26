@@ -1,3 +1,4 @@
+using Apex.SolePOS.Application.Common;
 using System.Security.Cryptography;
 using System.Text;
 using Apex.SolePOS.Application.Accounts;
@@ -134,7 +135,7 @@ public sealed class ReceiptComposerTests
     {
         var receipt = ReceiptComposer.Sale(Sale() with { Business = null }, Time);
 
-        Assert.Equal(("D HOUSE OF SUPER STEPS", "BA Mall, Airport Road, Quetta", null), (receipt.Shop.Name, receipt.Shop.Address, receipt.Shop.Contact));
+        Assert.Equal((BrandInfo.Current.ShopName.ToUpperInvariant(), BrandInfo.Current.BusinessAddress, null), (receipt.Shop.Name, receipt.Shop.Address, receipt.Shop.Contact));
         Assert.Null(receipt.Policy);
         Assert.Equal(["Thank you for shopping!"], receipt.ClosingLines);
 

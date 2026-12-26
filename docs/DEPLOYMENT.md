@@ -49,7 +49,7 @@ is given with `-InnoSetup <folder>`. The script
 
 ```
 release\
-  D-House-of-Super-Steps-POS-Setup.exe
+  Apex-SolePOS-Setup.exe
   SHA256SUMS.txt
   ReleaseNotes.txt            (from installer\ReleaseNotes.txt)
   QuickStartGuide.pdf  UserManual.pdf  AdministratorManual.pdf  BackupRecoveryGuide.pdf
@@ -120,12 +120,21 @@ setup file (it cannot be tested by the script):
 - `Storage:DataRoot` empty = `%ProgramData%\Apex\SolePOS`. Environment variables are expanded (e.g. `%PUBLIC%\POSData`).
 - The application name and the first-run business name and address come from the brand pack (below); afterwards the
   business name and address are edited in the app.
-- Official logo: `Assets/Branding/d-house-of-super-steps-logo.jpg`, embedded in the executable (and in
-  `Apex.SolePOS.Reporting` for printed output) through the brand pack.
+- The brand pack's logo is embedded in the executable (and in `Apex.SolePOS.Reporting` for printed output). A shop's own logo is
+  kept in its database.
 
 ## Brand packs (one engine, many retailers)
 
-The Apex SolePOS engine contains no customer names. Each retailer is a folder under `Brands/`:
+The Apex SolePOS engine contains no customer names. An edition is a folder under `Brands/`:
+
+- **`apex-solepos`** (the default): the general edition for any footwear shop. `businessName` and `businessAddress` are empty; the
+  owner enters name, address, contact details, tax numbers and logo in first-time setup or in Settings. Its plain shoe pictures
+  are drawn by `build/New-GeneralAssets.ps1`.
+- **`d-house-of-super-steps`**: that shop's own edition, with its name and logo also on the icon, the start window and setup.
+
+Give a computer one edition only: both use the same program and data folders. To change from one to the other, make a backup,
+uninstall the old one (the data stays) and install the other; then choose the shop's logo in Settings. An update never changes the
+edition, and each edition has its own download address.
 
 | File | Content |
 |---|---|
@@ -133,7 +142,7 @@ The Apex SolePOS engine contains no customer names. Each retailer is a folder un
 | `Brands/<id>/brand.json` | Application name, business name and address, logo description, installer AppId / file name / images, licensing |
 
 The pack is chosen at build time: `dotnet build -p:ApexBrand=<id>` or `build\publish.ps1 -Brand <id>` (default
-`d-house-of-super-steps`, set in `Directory.Build.props`). `brand.json` is embedded in the program and read by
+`apex-solepos`, set in `Directory.Build.props`). `brand.json` is embedded in the program and read by
 `BrandInfo.Current`. For a new retailer: copy the folder, give it a new id, a **new installer AppId GUID**, its own logo,
 icon and splash, and set `licensing.required` (normally `true`). A test checks that every pack is complete and that no
 source file in `src` names a customer.
@@ -245,7 +254,7 @@ repository, beside but separate from the licence key.
 ### The public download repository (once)
 
 Shops cannot read the private source repository. Make a second, **public** GitHub repository
-`Fawad2024/D-House-of-Super-Steps-Updates` with a README. It holds only setup files and the signed description: **never source
+`Fawad2024/Apex-SolePOS-Updates` with a README. It holds only setup files and the signed description: **never source
 code, keys or shop data**. Whoever can write there cannot make shops install anything without the update key, but protect the
 account with two-step sign-in. Until the first release is there, *Check for updates* says that nothing has been published yet.
 
@@ -340,7 +349,7 @@ On the server, with the service stopped (`Stop-Service ApexSolePOSServer`) and t
 
 ### 3. Each counter
 
-1. Install the desktop program as usual (`D-House-of-Super-Steps-POS-Setup.exe`, *Counter of a shop server*).
+1. Install the desktop program as usual (`Apex-SolePOS-Setup.exe`, *Counter of a shop server*).
 2. On the first screen (or the sign-in window → *Server connection*), choose **Counter of the shop server** (*Connect to the shop server…*), enter
    `shop-server:5443` and press *Test connection*. With the self-signed certificate, compare the fingerprint shown
    with the one the install script printed, tick *The fingerprint is the same as on the server*, and press *Save and

@@ -19,8 +19,9 @@ public sealed record BrandUpdates(string ManifestUrl, string? PackageUrl = null,
 /// <summary>
 /// The customer this build is branded for (a brand pack under <c>Brands/</c>, chosen at build time with
 /// <c>-p:ApexBrand=…</c> and embedded as <c>brand.json</c>). The engine itself names no customer: names, the
-/// default address, the logo and whether licensing applies all come from here. The developer's details are fixed in
-/// <see cref="ProductInfo"/> and always shown.
+/// default address, the logo and whether licensing applies all come from here. The general edition leaves the business name
+/// and address empty: each shop enters its own in setup. The developer's details are fixed in <see cref="ProductInfo"/>
+/// and always shown.
 /// </summary>
 public sealed record BrandInfo(
     string Id,
@@ -30,9 +31,14 @@ public sealed record BrandInfo(
     string LogoDescription,
     BrandInstaller Installer,
     BrandLicensing Licensing,
-    BrandUpdates? Updates = null)
+    BrandUpdates? Updates = null,
+    string? InvoicePrefix = null)
 {
     public const string ResourceName = "Apex.SolePOS.Brand.json";
+
+    /// <summary>The name shown where a shop's name belongs but none was entered yet.</summary>
+    [JsonIgnore]
+    public string ShopName => BusinessName.Length == 0 ? ApplicationName : BusinessName;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -58,8 +64,11 @@ public sealed record BrandInfo(
         var brand = JsonSerializer.Deserialize<BrandInfo>(json, Options) ?? throw new InvalidOperationException("brand.json is empty.");
         Require(brand.Id, "id");
         Require(brand.ApplicationName, "applicationName");
-        Require(brand.BusinessName, "businessName");
-        Require(brand.BusinessAddress, "businessAddress");
+        if (brand.BusinessName is null || brand.BusinessAddress is null || (brand.BusinessName.Length == 0) != (brand.BusinessAddress.Length == 0))
+        {
+            throw new InvalidOperationException("brand.json: give both businessName and businessAddress, or leave both empty for a general edition.");
+        }
+
         Require(brand.LogoDescription, "logoDescription");
         if (brand.Installer is null || !Guid.TryParse(brand.Installer.AppId?.Trim('{', '}'), out _) || string.IsNullOrWhiteSpace(brand.Installer.FileName))
         {

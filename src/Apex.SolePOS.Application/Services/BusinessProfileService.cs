@@ -72,7 +72,7 @@ public sealed class BusinessProfileService(IAppDbContextFactory dbFactory, TimeP
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>The owner's own logo (PNG or JPEG bytes), or null when the official logo is used. Shown on the sign-in screen.</summary>
+    /// <summary>The owner's own logo (PNG or JPEG bytes), or null when the built-in logo is used. Shown on the sign-in screen.</summary>
     public async Task<byte[]?> GetLogoAsync(CancellationToken cancellationToken = default)
     {
         await using var db = dbFactory.CreateDbContext();
@@ -82,7 +82,7 @@ public sealed class BusinessProfileService(IAppDbContextFactory dbFactory, TimeP
             : await db.BusinessLogos.AsNoTracking().Where(l => l.Id == context.Organization.Id).Select(l => l.Data).SingleOrDefaultAsync(cancellationToken);
     }
 
-    /// <summary>Replaces the logo, or returns to the official logo when <paramref name="imageData"/> is null.</summary>
+    /// <summary>Replaces the logo, or returns to the built-in logo when <paramref name="imageData"/> is null.</summary>
     public async Task SetLogoAsync(byte[]? imageData, CancellationToken cancellationToken = default)
     {
         var actor = userContext.Demand(Permissions.SettingsManage);
@@ -107,7 +107,7 @@ public sealed class BusinessProfileService(IAppDbContextFactory dbFactory, TimeP
         }
 
         AuditTrail.Record(db, now, actor, AuditActions.BusinessLogoChanged,
-            details: imageData is null ? "Returned to the official logo." : $"New logo image ({imageData.Length / 1024} KB).");
+            details: imageData is null ? "Returned to the built-in logo." : $"New logo image ({imageData.Length / 1024} KB).");
         await db.SaveChangesAsync(cancellationToken);
     }
 

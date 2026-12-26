@@ -14,7 +14,7 @@ public sealed class SetupViewModelTests
         await Press(setup, setup.NextCommand);
         await Press(setup, setup.NextCommand);
         Assert.True(setup.IsBusinessStep);
-        setup.BusinessName = "";
+        Assert.Equal(("", "", "INV-"), (setup.BusinessName, setup.Address, setup.InvoicePrefix)); // no shop is filled in
         await Refused(setup, setup.NextCommand);
         setup.BusinessName = "Second Mock Shop";
         setup.Address = "Mock Street 2, Quetta";

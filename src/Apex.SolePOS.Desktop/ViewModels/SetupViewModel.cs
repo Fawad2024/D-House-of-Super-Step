@@ -62,6 +62,7 @@ public sealed partial class SetupViewModel : ViewModelBase
         ApplicationName = branding.ApplicationName;
         _businessName = branding.DefaultBusinessName;
         _address = branding.DefaultBusinessAddress;
+        _invoicePrefix = branding.DefaultInvoicePrefix;
         TimeZoneText = $"{displayTimeZone.TimeZone.Id} — {displayTimeZone.TimeZone.StandardName}";
         _backupFolder = paths.BackupsDirectory;
         _selectedTaxStatus = TaxStatuses[0];
@@ -209,7 +210,7 @@ public sealed partial class SetupViewModel : ViewModelBase
     [ObservableProperty] private ImageSource? _customLogoPreview;
 
     public bool HasCustomLogo => LogoData is not null;
-    public string LogoText => HasCustomLogo ? "Your own logo" : "The official logo";
+    public string LogoText => HasCustomLogo ? "Your own logo" : "The built-in logo";
 
     partial void OnSelectedTaxStatusChanged(Choice<TaxRegistrationStatus> value)
     {

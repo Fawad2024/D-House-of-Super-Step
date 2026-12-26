@@ -167,7 +167,7 @@ public sealed class LicenseService(IAppDbContextFactory dbFactory, TimeProvider 
         await using var db = dbFactory.CreateDbContext();
         var status = await gate.RefreshAsync(db, cancellationToken);
         var installation = await gate.InstallationIdAsync(db, create: true, cancellationToken) ?? Guid.Empty;
-        var shop = await db.Organizations.AsNoTracking().Select(o => o.Name).FirstOrDefaultAsync(cancellationToken) ?? BrandInfo.Current.BusinessName;
+        var shop = await db.Organizations.AsNoTracking().Select(o => o.Name).FirstOrDefaultAsync(cancellationToken) ?? BrandInfo.Current.ShopName;
         var request = ActivationRequest.For(installation, shop, Workstation.Name, DateOnly.FromDateTime(displayTimeZone.ToLocal(Now)));
         var history = await db.Licenses.AsNoTracking().OrderByDescending(l => l.CreatedAtUtc)
             .Select(l => new LicenseHistoryItem(l.LicenseKey, l.LicensedTo, l.Type, l.Scope, l.IssuedOn, l.ExpiresOn, l.CreatedAtUtc, l.IsActive))

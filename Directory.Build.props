@@ -24,11 +24,11 @@
 
   <!--
     Customer branding is a brand pack, kept apart from the engine (Brands\<name>\Brand.props and brand.json):
-    the logo, icon, splash, names, installer details and whether licensing applies. Build for another retailer
-    with -p:ApexBrand=<name>.
+    the logo, icon, splash, names, installer details and whether licensing applies. The default is the general edition,
+    in which each shop enters its own details; build an edition for one retailer with -p:ApexBrand=<name>.
   -->
   <PropertyGroup>
-    <ApexBrand Condition="'$(ApexBrand)' == ''">d-house-of-super-steps</ApexBrand>
+    <ApexBrand Condition="'$(ApexBrand)' == ''">apex-solepos</ApexBrand>
   </PropertyGroup>
   <Import Project="$(MSBuildThisFileDirectory)Brands\$(ApexBrand)\Brand.props" />
 </Project>

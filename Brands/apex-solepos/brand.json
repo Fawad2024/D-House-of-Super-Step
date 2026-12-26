@@ -1,0 +1,23 @@
+{
+  "id": "apex-solepos",
+  "applicationName": "Apex SolePOS",
+  "businessName": "",
+  "businessAddress": "",
+  "invoicePrefix": "INV-",
+  "logoDescription": "Apex SolePOS shoe symbol",
+  "installer": {
+    "appId": "{5C0B8C0E-3E0B-4F0D-9C39-6B7C1F0A52D7}",
+    "fileName": "Apex-SolePOS-Setup",
+    "logoBackground": "#103C30",
+    "images": "images"
+  },
+  "licensing": {
+    "required": true,
+    "reason": null
+  },
+  "updates": {
+    "manifestUrl": "https://raw.githubusercontent.com/Fawad2024/Apex-SolePOS-Updates/main/latest.apexupdate",
+    "packageUrl": "https://github.com/Fawad2024/Apex-SolePOS-Updates/releases/download/v{version}/{file}",
+    "automatic": true
+  }
+}

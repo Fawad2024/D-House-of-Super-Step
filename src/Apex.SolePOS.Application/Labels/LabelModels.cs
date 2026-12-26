@@ -106,7 +106,7 @@ public static class LabelComposer
             value = null;
         }
 
-        var name = string.IsNullOrWhiteSpace(shopName) ? Common.BrandInfo.Current.BusinessName.ToUpperInvariant() : shopName.Trim().ToUpperInvariant();
+        var name = string.IsNullOrWhiteSpace(shopName) ? Common.BrandInfo.Current.ShopName.ToUpperInvariant() : shopName.Trim().ToUpperInvariant();
         return new LabelContent(name, item.ArticleNumber, item.Size, item.Colour?.ToUpperInvariant(), settings.ShowName ? item.ProductName : null, Price(item.Price), code,
             value, symbol, qr);
     }

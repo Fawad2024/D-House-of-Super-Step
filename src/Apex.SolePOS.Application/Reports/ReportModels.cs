@@ -35,7 +35,7 @@ public sealed record ReportChoices(IReadOnlyList<ReportOption> Branches, IReadOn
 public sealed record ReportBranding(string ShopName, string ShopAddress, IReadOnlyList<string> Footer)
 {
     /// <summary>The brand's shop name, used until the shop's own details are saved in setup.</summary>
-    public static string DefaultShopName => Common.BrandInfo.Current.BusinessName;
+    public static string DefaultShopName => Common.BrandInfo.Current.ShopName;
 
     public static string DefaultShopAddress => Common.BrandInfo.Current.BusinessAddress;
 

@@ -255,7 +255,7 @@ public sealed class LicensingTests
             .Where(f => Path.GetExtension(f) is ".cs" or ".xaml" or ".json" or ".csproj"
                         && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                         && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(f => customerWords.Any(w => File.ReadAllText(f).Contains(w, StringComparison.OrdinalIgnoreCase)))
+            .Where(f => customerWords.Where(w => w.Length > 0).Any(w => File.ReadAllText(f).Contains(w, StringComparison.OrdinalIgnoreCase)))
             .Select(f => Path.GetRelativePath(src, f))
             .ToList();
         Assert.Empty(mentions);
@@ -268,6 +268,21 @@ public sealed class LicensingTests
         using var stream = File.OpenRead(RepositoryFiles.Path("Brands", brand.Id, "brand.json"));
         Assert.Equal(BrandInfo.Parse(stream), brand);
         Assert.True(brand.Licensing.Required || !string.IsNullOrWhiteSpace(brand.Licensing.Reason));
+    }
+
+    [Fact]
+    public void The_general_edition_names_no_shop_and_is_the_default()
+    {
+        var brand = BrandInfo.Current;
+        Assert.Equal(("apex-solepos", "Apex SolePOS", "", "", "INV-"), (brand.Id, brand.ApplicationName, brand.BusinessName, brand.BusinessAddress, brand.InvoicePrefix));
+        Assert.Equal("Apex SolePOS", brand.ShopName); // only until the shop enters its own name
+        Assert.True(brand.Licensing.Required);
+
+        using var stream = File.OpenRead(RepositoryFiles.Path("Brands", "d-house-of-super-steps", "brand.json"));
+        var shop = BrandInfo.Parse(stream);
+        Assert.Equal(shop.BusinessName, shop.ShopName);
+        Assert.NotEqual(shop.Installer.AppId, brand.Installer.AppId);
+        Assert.NotEqual(shop.Updates!.ManifestUrl, brand.Updates!.ManifestUrl);
     }
 
     [Fact]

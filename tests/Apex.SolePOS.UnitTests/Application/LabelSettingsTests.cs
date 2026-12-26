@@ -1,3 +1,4 @@
+using Apex.SolePOS.Application.Common;
 using Apex.SolePOS.Application.Labels;
 using Apex.SolePOS.Domain.Catalog;
 using Apex.SolePOS.Domain.Settings;
@@ -88,7 +89,7 @@ public sealed class LabelSettingsTests
         Assert.Equal("Ladies Formal Heel", ean.Name);
 
         var sku = LabelComposer.Compose(Item(), setup with { ShowName = false }, "");
-        Assert.Equal(("D HOUSE OF SUPER STEPS", BarcodeKind.Code128, (string?)null), (sku.Shop, sku.Symbol!.Kind, sku.Name));
+        Assert.Equal((BrandInfo.Current.ShopName.ToUpperInvariant(), BarcodeKind.Code128, (string?)null), (sku.Shop, sku.Symbol!.Kind, sku.Name));
 
         var qr = LabelComposer.Compose(Item(), setup with { Code = LabelCode.QrCode }, "Shop");
         Assert.Equal((LabelCode.QrCode, (BarcodeSymbol?)null), (qr.Code, qr.Symbol));

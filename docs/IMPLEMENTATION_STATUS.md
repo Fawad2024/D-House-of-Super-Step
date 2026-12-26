@@ -910,6 +910,12 @@ throwaway keys. Open: make that repository, new update keys from a clean PC, and
 The setup file will be public, so the D House of Super Steps build now needs a licence after 14 days (`licensing.required = true`).
 This replaces the earlier decision under Prompt 26. Perpetual licences cover the own shop and free copies (DEPLOYMENT.md, *Licences*).
 
+## General edition for any shop (2026-12-26) ✅
+
+The default build is now **Apex SolePOS** (`Brands/apex-solepos`): no shop name, address or logo is built in. Each owner enters them in
+first-time setup or Settings, where they already could be changed. Transparent logos get a white or black background so that any
+shop's logo can be seen. The D House of Super Steps edition stays available with `-Brand d-house-of-super-steps`.
+
 ## Roadmap
 
 | Phase | Scope | Status |

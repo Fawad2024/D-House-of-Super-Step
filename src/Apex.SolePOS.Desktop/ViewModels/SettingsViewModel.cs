@@ -203,7 +203,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [NotifyPropertyChangedFor(nameof(LogoText))]
     private bool _hasCustomLogo;
 
-    public string LogoText => HasCustomLogo ? "Your own logo is used." : "The official logo is used.";
+    public string LogoText => HasCustomLogo ? "Your own logo is used." : "The built-in logo is used.";
 
     public ImageSource? LogoPreview => System.Windows.Application.Current?.Resources[LogoResources.BusinessLogoKey] as ImageSource;
 
@@ -908,7 +908,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [RelayCommand]
     private async Task UseOfficialLogoAsync()
     {
-        if (await RunAsync(() => _profileService.SetLogoAsync(null), "The official logo is used again."))
+        if (await RunAsync(() => _profileService.SetLogoAsync(null), "The built-in logo is used again."))
         {
             LogoResources.Apply(null);
             HasCustomLogo = false;

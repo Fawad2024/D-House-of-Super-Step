@@ -15,6 +15,9 @@ public sealed class BrandingOptions
     public string DefaultBusinessName { get; init; } = string.Empty;
     public string DefaultBusinessAddress { get; init; } = string.Empty;
 
+    /// <summary>The start of invoice numbers offered at setup.</summary>
+    public string DefaultInvoicePrefix { get; init; } = Domain.Settings.BusinessProfile.DefaultInvoicePrefix;
+
     /// <summary>What screen readers say for the logo, from the brand pack.</summary>
     public string LogoDescription { get; init; } = "Shop logo";
 
@@ -26,6 +29,7 @@ public sealed class BrandingOptions
             ApplicationName = brand.ApplicationName,
             DefaultBusinessName = brand.BusinessName,
             DefaultBusinessAddress = brand.BusinessAddress,
+            DefaultInvoicePrefix = brand.InvoicePrefix ?? Domain.Settings.BusinessProfile.DefaultInvoicePrefix,
             LogoDescription = brand.LogoDescription,
         };
     }

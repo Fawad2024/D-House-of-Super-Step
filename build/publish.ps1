@@ -11,15 +11,15 @@
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File build\publish.ps1 -InnoSetup D:\Tools\InnoSetup
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File build\publish.ps1 -Brand another-shoe-shop
-  Builds the same engine for another retailer's brand pack (Brands\another-shoe-shop).
+  powershell -ExecutionPolicy Bypass -File build\publish.ps1 -Brand d-house-of-super-steps
+  Builds the edition of one retailer from its brand pack (Brands\d-house-of-super-steps).
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File build\publish.ps1 -UpdateKey D:\ApexKeys\apex-updates-2026-1.private.pem -ReleaseNotes notes.txt
   Also writes the signed update file (.apexupdate) beside the installer. Raise <Version> in Directory.Build.props first.
 #>
 param(
     [string]$Configuration = 'Release',
-    [string]$Brand = 'd-house-of-super-steps',
+    [string]$Brand = 'apex-solepos',
     [switch]$SkipInstaller,
     # Uses the programs published before (artifacts\publish): only manuals, installer and checksums are made again.
     [switch]$InstallerOnly,

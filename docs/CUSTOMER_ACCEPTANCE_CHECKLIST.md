@@ -1,6 +1,6 @@
 # Customer acceptance checklist
 
-For the owner of D House of Super Steps, together with the installer from Apex Integrated Services. Do it **on the shop's own
+For the owner of the shop, together with the installer from Apex Integrated Services. Do it **on the shop's own
 computer, with the shop's own devices**, before the first real sale. Allow about two hours. Tick a line only when you saw it
 yourself; write what went wrong next to it.
 
@@ -12,10 +12,10 @@ Computer: ______________________  Windows version: ______________  Memory: _____
 
 - [ ] The setup file came directly from Apex Integrated Services, and its checksum equals the one in `SHA256SUMS.txt`
 - [ ] The antivirus finds nothing in the setup file and nothing on this computer
-- [ ] Setup shows the shop's logo, name and version, and finishes without an error
+- [ ] Setup shows the program's name and version, and finishes without an error
 - [ ] The program opens from the desktop **as a normal Windows user** (not as administrator)
 - [ ] The computer was restarted, and the program still opens
-- [ ] First-time setup: shop name, address "BA Mall, Airport Road, Quetta", owner's account and backup folder are right
+- [ ] First-time setup: shop name, address, logo, owner's account and backup folder are right
 - [ ] The owner's recovery key is written on paper and kept outside the shop
 
 ## 2. Articles
@@ -105,5 +105,5 @@ Open points: ___________________________________________________________________
 
 | | Name | Date | Signature |
 |---|---|---|---|
-| Owner, D House of Super Steps | | | |
+| Owner of the shop | | | |
 | Apex Integrated Services (Pvt.) Ltd. | | | |

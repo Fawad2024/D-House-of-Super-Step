@@ -37,7 +37,7 @@
                         <WrapPanel>
                             <HeaderedContentControl Style="{StaticResource FormField}" Header="Invoice number, receipt barcode, article, phone or name" Width="360" Margin="0,0,10,0">
                                 <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" FontSize="16" controls:Ui.IsPrimarySearch="True"
-                                         controls:Ui.SelectAllOnFocus="True" controls:Ui.Placeholder="e.g. DH-000012, 1056 or 0300 1234567"
+                                         controls:Ui.SelectAllOnFocus="True" controls:Ui.Placeholder="e.g. INV-000012, 1056 or 0300 1234567"
                                          AutomationProperties.Name="Invoice number, receipt barcode, article, phone or name">
                                     <TextBox.InputBindings>
                                         <KeyBinding Key="Return" Command="{Binding FindCommand}" />

@@ -91,7 +91,7 @@
                     <!-- Official logo on its own background, scaled only. -->
                     <Border Width="84" Height="84" CornerRadius="16" Background="{DynamicResource Brand.LogoBackground}" HorizontalAlignment="Center">
                         <Image FlowDirection="LeftToRight" Source="{DynamicResource BusinessLogoImage}" Width="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                               AutomationProperties.Name="{DynamicResource BrandLogoDescription}" />
+                               AutomationProperties.Name="Shop logo" />
                     </Border>
                     <TextBlock Text="{Binding BusinessName}" Style="{StaticResource BusinessNameText}" FontSize="15" Foreground="{DynamicResource Sidebar.Text}"
                                TextAlignment="Center" Margin="0,10,0,2" />
