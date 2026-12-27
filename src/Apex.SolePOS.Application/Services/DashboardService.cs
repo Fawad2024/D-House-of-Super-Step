@@ -70,6 +70,7 @@ public interface IDashboardService
     Task<IReadOnlyList<DashboardBranch>> GetBranchesAsync(CancellationToken cancellationToken = default);
     Task<OwnerFigures> GetOwnerFiguresAsync(Guid? branchId = null, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<DashboardAlert>> GetAlertsAsync(Guid? branchId = null, CancellationToken cancellationToken = default);
+    Task<SalesByTime> GetSalesByTimeAsync(Guid? branchId = null, CancellationToken cancellationToken = default);
     Task<CashierFigures> GetCashierFiguresAsync(CancellationToken cancellationToken = default);
     Task<SystemStatus> GetSystemStatusAsync(CancellationToken cancellationToken = default);
 }
@@ -90,6 +91,9 @@ public sealed class DashboardService(
 
     /// <summary>Cash differences of shifts closed in the last days are announced.</summary>
     public const int CashDifferenceDays = 7;
+
+    /// <summary>The newest bills shown with their time.</summary>
+    public const int LatestSales = 6;
 
     /// <summary>A backup older than this is announced.</summary>
     public const int BackupDays = 3;
@@ -332,6 +336,45 @@ public sealed class DashboardService(
     private static string Names(IReadOnlyList<string> names) => names.Count <= 3
         ? string.Join(", ", names)
         : $"{string.Join(", ", names.Take(3))} and {names.Count - 3} more";
+
+    /// <summary>Today's sales by the hour and the newest bills. Only today's bills are read, so the page can ask every minute.</summary>
+    /// <param name="branchId">One branch, or null for every branch the person works in.</param>
+    public async Task<SalesByTime> GetSalesByTimeAsync(Guid? branchId = null, CancellationToken cancellationToken = default)
+    {
+        userContext.Demand(Permissions.DashboardView);
+        var user = userContext.Demand(Permissions.DashboardSales);
+        var (today, now) = (Today, displayTimeZone.ToLocal(Now).Hour);
+        await using var db = dbFactory.CreateDbContext();
+        if (await DashboardScope.FindAsync(db, user.UserId, branchId, cancellationToken) is not { } scope)
+        {
+            return new SalesByTime(today, [], [], 0, 0);
+        }
+
+        // Always by branch and day: that is the index of the bills.
+        IReadOnlyList<Guid> branches = scope.BranchIds ?? [.. scope.Branches.Select(b => b.Id)];
+        var sales = await (
+            from s in db.Sales.AsNoTracking().InBranches(branches)
+            join l in db.SaleLines.AsNoTracking() on s.Id equals l.SaleId
+            where s.Status == DocumentStatus.Posted && s.BusinessDate == today
+            group l by new { s.Id, s.Number, s.PostedAtUtc, s.GrandTotal } into g
+            select new { g.Key, Pieces = g.Sum(l => l.Quantity), Amount = g.Sum(l => l.NetAmount), Tax = g.Sum(l => l.TaxAmount) }).ToListAsync(cancellationToken);
+        var returns = await (
+            from r in db.SaleReturns.AsNoTracking().InBranches(branches)
+            join l in db.SaleReturnLines.AsNoTracking() on r.Id equals l.SaleReturnId
+            where r.Status == DocumentStatus.Posted && r.BusinessDate == today
+            group l by new { r.Id, r.PostedAtUtc } into g
+            select new { g.Key, Amount = g.Sum(l => l.RefundAmount), Tax = g.Sum(l => l.TaxAmount) }).ToListAsync(cancellationToken);
+
+        int Hour(DateTime? postedUtc) => displayTimeZone.ToLocal(postedUtc!.Value).Hour;
+        var sold = sales.ToLookup(s => Hour(s.Key.PostedAtUtc), s => s.Amount - s.Tax);
+        var back = returns.ToLookup(r => Hour(r.Key.PostedAtUtc), r => r.Amount - r.Tax);
+        var (first, last) = SalesByTime.Span([.. sold.Select(h => h.Key), .. back.Select(h => h.Key)], now);
+        return new SalesByTime(today,
+            [.. Enumerable.Range(first, last - first + 1).Select(h => new HourSales(h, sold[h].Sum() - back[h].Sum(), sold[h].Count()))],
+            [.. sales.OrderByDescending(s => s.Key.PostedAtUtc).ThenByDescending(s => s.Key.Number).Take(LatestSales)
+                .Select(s => new RecentSale(s.Key.Number!, s.Key.PostedAtUtc!.Value, s.Pieces, s.Key.GrandTotal))],
+            sales.Count, returns.Count);
+    }
 
     /// <summary>
     /// What the signed-in person sold today at the till, after discounts and with sales tax, as on the receipts. With "View

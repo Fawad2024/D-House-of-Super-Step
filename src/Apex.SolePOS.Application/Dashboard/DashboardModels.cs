@@ -129,6 +129,33 @@ public enum DashboardAlertKind
 /// <param name="Module">The page where it can be dealt with.</param>
 public sealed record DashboardAlert(DashboardAlertKind Kind, bool IsUrgent, string Title, string Detail, string Module);
 
+/// <summary>One hour of the day.</summary>
+/// <param name="Hour">0 to 23, in the shop's time.</param>
+/// <param name="Sales">After discounts, less what was returned in this hour, without sales tax.</param>
+public sealed record HourSales(int Hour, decimal Sales, int Bills);
+
+/// <summary>A bill of today with its time.</summary>
+/// <param name="Total">The total printed on the receipt.</param>
+public sealed record RecentSale(string Number, DateTime AtUtc, int Pieces, decimal Total);
+
+/// <summary>Today's sales by time. The hours add up to today's sales figure.</summary>
+/// <param name="Latest">The newest bills, newest first.</param>
+public sealed record SalesByTime(DateOnly Date, IReadOnlyList<HourSales> Hours, IReadOnlyList<RecentSale> Latest, int Bills, int Returns)
+{
+    /// <summary>The chart shows at least this many hours.</summary>
+    public const int MinimumHours = 8;
+
+    public decimal Sales => Hours.Sum(h => h.Sales);
+
+    /// <summary>The first and last hour of the chart: from the first sale until now, and earlier (or later) when that is short.</summary>
+    public static (int First, int Last) Span(IReadOnlyCollection<int> used, int now)
+    {
+        var last = Math.Max(now, used.Count == 0 ? now : used.Max());
+        var first = Math.Max(0, Math.Min(used.Count == 0 ? now : Math.Min(now, used.Min()), last - MinimumHours + 1));
+        return (first, Math.Max(last, first + MinimumHours - 1));
+    }
+}
+
 /// <summary>What a cashier sold today. Never cost or profit.</summary>
 public sealed record CashierFigures(int Bills, int Pieces, decimal Sales, int Returns, decimal Returned, bool WholeShop)
 {

@@ -143,6 +143,42 @@ public sealed class DashboardTests
         Assert.Contains("1 size of 1 article is nearly finished", (await Dashboard(host).GetAlertsAsync()).Single(s => s.Kind == DashboardAlertKind.LowStock).Detail, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Todays_sales_by_time_equal_the_sales_figure_and_name_the_newest_bills()
+    {
+        await using var host = await TestHost.CreateAsync();
+        var till = await TillAsync(host);
+        int Hour() => host.Get<DisplayTimeZone>().ToLocal(host.Clock.GetUtcNow().UtcDateTime).Hour;
+        var empty = await Dashboard(host).GetSalesByTimeAsync();
+        Assert.Equal((Today, 0m, 0), (empty.Date, empty.Sales, empty.Bills));
+        Assert.True(empty.Hours.Count >= SalesByTime.MinimumHours);
+
+        var early = Hour();
+        var first = await SellAsync(till, "1056-BLK-36", 2, discount: 500m);
+        await SellAsync(till, "1056-BLK-37", 1);
+        host.Clock.Advance(TimeSpan.FromHours(1));
+        await SellAsync(till, "1056-BLK-37", 2);
+        host.Clock.Advance(TimeSpan.FromHours(1));
+        await ReturnAsync(till, first.SaleId, 1);
+        var day = await Dashboard(host).GetSalesByTimeAsync();
+
+        Assert.Equal((3, 1, early + 2), (day.Bills, day.Returns, Hour()));
+        Assert.Equal(((3 * Retail) - 500m, 2), (day.Hours.Single(h => h.Hour == early).Sales, day.Hours.Single(h => h.Hour == early).Bills));
+        Assert.Equal((2 * Retail, 1), (day.Hours.Single(h => h.Hour == early + 1).Sales, day.Hours.Single(h => h.Hour == early + 1).Bills));
+        Assert.True(day.Hours.Single(h => h.Hour == early + 2).Sales < 0); // only something brought back
+        Assert.Equal((await Dashboard(host).GetOwnerFiguresAsync()).SalesToday, day.Sales);
+        Assert.Equal([2 * Retail, Retail, (2 * Retail) - 500m], day.Latest.Select(s => s.Total));
+        Assert.Equal([2, 1, 2], day.Latest.Select(s => s.Pieces));
+
+        var other = await SecondBranchAsync(host);
+        Assert.Equal(0, (await Dashboard(host).GetSalesByTimeAsync(other)).Bills);
+        host.Clock.Advance(TimeSpan.FromDays(1));
+        Assert.Equal(0, (await Dashboard(host).GetSalesByTimeAsync()).Bills); // a new day begins empty
+
+        await SignInAsAsync(host, SystemRoles.Cashier, "till2");
+        await Assert.ThrowsAsync<PermissionDeniedException>(() => Dashboard(host).GetSalesByTimeAsync());
+    }
+
     private static async Task OpenShiftIfNeededAsync(TestHost host)
     {
         if ((await host.Get<ShiftService>().GetDeskAsync()).Shift is null)

@@ -75,4 +75,13 @@ public sealed class DashboardRulesTests
         Assert.Equal(expected, string.Join(' ', ticks.Select(ChartScale.Compact)));
         Assert.True(ticks[0] <= (decimal)smallest && ticks[^1] >= (decimal)largest);
     }
+
+    [Theory]
+    [InlineData(new int[0], 15, 8, 15)]
+    [InlineData(new[] { 10, 14 }, 20, 10, 20)] // from the first sale until now
+    [InlineData(new[] { 14 }, 15, 8, 15)]
+    [InlineData(new[] { 1 }, 2, 0, 7)] // just after midnight there is nothing earlier
+    [InlineData(new[] { 23 }, 23, 16, 23)]
+    public void The_hours_of_today_run_from_the_first_sale_until_now(int[] used, int now, int first, int last) =>
+        Assert.Equal((first, last), SalesByTime.Span(used, now));
 }

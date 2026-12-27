@@ -502,7 +502,8 @@ No migration and no new permission.
 - Supplier and customer alerts are for the whole business; the books of suppliers and customers are not kept per branch.
 - "How customers paid" does not take off money given back for returns.
 - "This year" begins in January, also when the financial year begins in July.
-- The dashboard is read again when it is opened or refreshed (F5), not by itself.
+- Today's sales by time and the figures above them are brought up to date every minute; the charts of a period, the alerts and the
+  article list are read again when the page is opened or refreshed (F5).
 
 ## Prompt 18 — Reports centre (phase 11 complete) ✅
 
@@ -919,6 +920,12 @@ shop's logo can be seen. The D House of Super Steps edition stays available with
 ## Shop name on the D House start window (2026-12-26) ✅
 
 The splash of the D House edition shows the shop's name under the logo (`build/New-BrandAssets.ps1` reads it from `brand.json`).
+
+## Today's sales by time (2026-12-26) ✅
+
+The owner's dashboard shows today's sales by the hour and the six newest bills (`GetSalesByTimeAsync`, needs *See sales on the
+dashboard*; refused for a cashier). The hours add up to today's sales figure. `OwnerDashboard` reads it again every minute while it is on
+the screen (`UpdateTodayAsync`); the other figures are read again only when something was sold or returned. No migration.
 
 ## Roadmap
 

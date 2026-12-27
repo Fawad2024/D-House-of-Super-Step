@@ -140,12 +140,14 @@ public sealed partial class DashboardViewModel(
     {
         var branch = Branch?.Value;
         var seesExpenses = session.HasPermission(Permissions.AccountsViewExpenses);
-        var (figures, alerts, glance) = await Task.Run(async () =>
-            (await dashboard.GetOwnerFiguresAsync(branch), await dashboard.GetAlertsAsync(branch), seesExpenses ? await expenses.GetGlanceAsync() : null));
+        var (figures, alerts, glance, today) = await Task.Run(async () =>
+            (await dashboard.GetOwnerFiguresAsync(branch), await dashboard.GetAlertsAsync(branch), seesExpenses ? await expenses.GetGlanceAsync() : null,
+                SeesArticleSales ? await dashboard.GetSalesByTimeAsync(branch) : null));
         if (branch == Branch?.Value)
         {
             ShowFigures(figures);
             ShowAlerts(alerts, glance);
+            ShowToday(today);
         }
     }
 

@@ -93,6 +93,8 @@ If you sign out or close the program with unsaved changes, it asks first. Passwo
 - **Quick actions** open a page ready for the task: *Add Product* shows an empty form, *Daily Report* today's cash, and *Backup Now*
   makes the backup at once.
 - **Today, this month, stock and money**: hold the mouse over a figure to read what it means (section 5j).
+- **Today's sales by time**: a column for every hour, and the newest bills with their times. It is brought up to date by itself every
+  minute while the page is open; the time is shown on the right. Hold the mouse over a column for the hour's sales and number of bills.
 - **Needs attention** lists what is finished or nearly finished, not selling, due to suppliers, overdue from customers, missing from the
   drawer, or not backed up. The button takes you there.
 - **Choose the days** for the charts and lists below: today, last month, other dates. *Daily / Weekly / Monthly* changes the columns.
