@@ -1,0 +1,10 @@
+New Reports page: find a report by name or category, see the main figures at the top and the totals while you scroll.
+24 reports can also be shown as a chart.
+The dashboard shows today's sales by the hour and the newest bills to people who may see sales there.
+Discount and invoice reports count offers and membership discounts only once.
+Supplier payments that were taken back no longer count as paid in the reports.
+Loyalty points given back on a return now appear in the return, payment, cash and shift reports.
+Profit and loss shows the right gross sales and discounts when discounts are taxed on the full price. The profit was right before.
+Long purchase lists are no longer cut off without a note.
+The daily average of this month's expenses counts only the days so far.
+Your saved bills, stock and accounts were correct and are not changed.

@@ -1,6 +1,6 @@
 # Known limitations
 
-What the program does not do, or does with a limit, in version 1.0.0. Nothing here loses data or makes a figure wrong.
+What the program does not do, or does with a limit, in version 1.0.1. Nothing here loses data or makes a figure wrong.
 Faults that stop a release are not here but in the [production readiness report](PRODUCTION_READINESS.md).
 
 ## Windows and screen

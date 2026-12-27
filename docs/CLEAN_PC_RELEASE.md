@@ -120,7 +120,8 @@ Only setup files belong in this public repository: no source code, keys, licence
 
 ## Part 8. Every later version
 
-Example for 1.0.1. Get the newest source:
+Version 1.0.1 is already prepared (version number and `docs\whats-new\1.0.1.txt`): get the source, test, then build and sign.
+The example is for the version after it, 1.0.2. Get the newest source:
 
 ```powershell
 git pull
@@ -129,21 +130,25 @@ git pull
 Raise the version:
 
 ```powershell
-(Get-Content Directory.Build.props) -replace '1\.0\.0', '1.0.1' | Set-Content Directory.Build.props
+(Get-Content Directory.Build.props) -replace '1\.0\.1', '1.0.2' | Set-Content Directory.Build.props
 ```
 
-Write `notes.txt` outside the project (for example `D:\notes.txt`), one change per line. Test as in part 4, then build and sign:
+Write what is new in `docs\whats-new\1.0.2.txt`, one change per line, in plain words. Test as in part 4, then build and sign:
 
 ```powershell
-pwsh -ExecutionPolicy Bypass -File build\publish.ps1 -UpdateKey D:\ApexKeys\apex-updates-2026-2.private.pem -ReleaseNotes D:\notes.txt
+pwsh -ExecutionPolicy Bypass -File build\publish.ps1 -UpdateKey D:\ApexKeys\apex-updates-2026-2.private.pem -ReleaseNotes docs\whats-new\1.0.2.txt
 ```
+
+For the D House of Super Steps edition add `-Brand d-house-of-super-steps`. Its setup file is `D-House-of-Super-Steps-POS-Setup.exe` and
+its public repository `D-House-of-Super-Steps-Updates`. Each build empties `release`, so copy the finished files away before you build
+the other edition.
 
 1. Try it on the test PC first: copy the setup file and `Apex-SolePOS-Setup.apexupdate` there into one folder, then
    *Help and Support, Updates, Install from a file*.
-2. In the public repository make the release `v1.0.1` with `Apex-SolePOS-Setup.exe`.
+2. In the public repository make the release `v1.0.2` with `Apex-SolePOS-Setup.exe`.
 3. **After that** upload `release\latest.apexupdate` to the repository's main page (**Add file, Upload files**), replacing the old one.
    Shops download the version within about a day and see **Update now**.
-4. Save the new version number: `git commit -am "Version 1.0.1"`, then `git push`.
+4. Save the new version number: `git add docs/whats-new`, `git commit -am "Version 1.0.2"`, then `git push`.
 
 ## If something goes wrong
 

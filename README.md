@@ -6,7 +6,7 @@ name, address, contact details and logo in the program. A separate edition carri
 | | |
 |---|---|
 | Application | Apex SolePOS (edition for one shop: D House of Super Steps POS) |
-| Engine | Apex SolePOS 1.0.0 |
+| Engine | Apex SolePOS 1.0.1 |
 | Developer | Apex Integrated Services (Pvt.) Ltd. |
 | Support (WhatsApp) | 0371 2218055 · +92 371 2218055 · <https://wa.me/923712218055> |
 | Currency / country | PKR · Pakistan |

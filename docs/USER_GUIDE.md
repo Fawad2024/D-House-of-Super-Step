@@ -1,6 +1,6 @@
 # User Guide — Apex SolePOS
 
-Version 1.0.0. Software support: **Apex Integrated Services (Pvt.) Ltd.**, WhatsApp **0371 2218055**
+Version 1.0.1. Software support: **Apex Integrated Services (Pvt.) Ltd.**, WhatsApp **0371 2218055**
 (+92 371 2218055).
 
 ## 1. First start

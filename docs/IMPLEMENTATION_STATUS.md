@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-27 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–28 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty, promotions, employees and commission, dashboard, reports, branded receipts, labels, optional hardware, Pakistan localization and tax, backup, security, network mode, licensing, help and updates, installer) complete; Prompt 29 audit: see PRODUCTION_READINESS.md
+Last updated: 2026-12-27 · Version 1.0.1 · Phases 1–3 complete; Prompts 04–28 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty, promotions, employees and commission, dashboard, reports, branded receipts, labels, optional hardware, Pakistan localization and tax, backup, security, network mode, licensing, help and updates, installer) complete; Prompt 29 audit: see PRODUCTION_READINESS.md
 
 Legend: ✅ done and tested · 🟡 partly done · ⬜ not started
 
@@ -970,3 +970,8 @@ totals that stay in view (`ReportTotalsBar`), and a chart for 24 reports. No mig
 | 13c. Windows installer | Setup wizard, safe upgrade, uninstall that keeps data, manuals, release folder | 🟡 Prompt 28 (clean-Windows test and code signing open) |
 | 14. Release hardening | Final audit (Prompt 29); still open: build on a clean computer, clean-Windows test, code signing certificate, installer build in CI | 🟡 |
 | 16. Multi-branch | Controlled offline synchronisation (design in ARCHITECTURE.md; not implemented) | ⬜ |
+
+## Version 1.0.1 prepared (2026-12-27) 🟡
+
+Version number raised and release notes written (`docs/whats-new/1.0.1.txt`). No migration. Open: build and sign on the clean PC with the
+real update key, publish, and make the first real online update from an installed 1.0.0.
