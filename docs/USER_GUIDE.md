@@ -621,8 +621,9 @@ saved to Excel.
 
 ## 5n. Reports
 
-Open **Reports**. On the left are the reports you may open, in seven groups: Sales, Inventory, Purchases, Customers, Expenses,
-Financial and Administration. Type in **Find a report** to find one by name.
+Open **Reports**. On the left is the **report library**: the reports you may open, in seven groups: Sales, Inventory, Purchases, Customers, Expenses,
+Financial and Administration. Type in **Find a report** to find one by name, or choose one category to
+shorten the list. The report that is open stays on the screen while you look.
 
 1. Choose a report. Its name and what it shows are at the top.
 2. Choose the **dates** (Today, This week, This month, … or **Choose dates**) and, where the report has them, the branch, location,
@@ -631,12 +632,17 @@ Financial and Administration. Type in **Find a report** to find one by name.
 
 On the report:
 
+- The **main figures** stand in boxes at the top: they are totals of the rows shown (in a statement, its bold lines).
+- The **totals** stay in view at the bottom of the table while you scroll.
+- **Chart** shows the report as a chart: columns over time for daily, weekly and monthly reports, or the largest twelve of a list.
+  Press it again for the table. Lists of single bills, payments and entries have no chart.
 - **Search in the report** keeps the rows that contain every word you type; the totals then add up only those rows.
 - **Sort** with the list or by clicking a column heading (again for the other way round). **Group** puts the rows under a heading
   for each value of a column, with the sums of each group.
 - Long reports come in pages of 100 rows: **Previous** and **Next**. The totals are always of the whole report.
 - **Excel**, **CSV** and **PDF** save the report exactly as it is on the screen (searched, sorted, grouped), with the shop's name and
   address, the period, the filters, who made it and when, and the developer's footer. You need "Export data" for these.
+- A supplier payment that was taken back is listed again, below zero, on the day it was taken back.
 - **Preview and print** shows the A4 pages; there you choose the printer and press **Print**. Every page has the logo heading or a short heading, the column headings,
   and at the bottom the footer and "Page 1 of 3". Wide reports are printed turned sideways.
 

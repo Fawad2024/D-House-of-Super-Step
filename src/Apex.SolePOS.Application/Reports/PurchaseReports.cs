@@ -5,6 +5,7 @@ using Apex.SolePOS.Application.Common;
 using Apex.SolePOS.Application.Inventory;
 using Apex.SolePOS.Application.Purchasing;
 using Apex.SolePOS.Domain.Common;
+using Apex.SolePOS.Domain.Purchasing;
 using Microsoft.EntityFrameworkCore;
 
 namespace Apex.SolePOS.Application.Reports;
@@ -95,8 +96,8 @@ internal static class PurchaseReports
             select new { Id = g.Key, Pieces = g.Sum(l => l.Quantity) }).ToDictionaryAsync(g => g.Id, g => g.Pieces, cancellationToken);
         var returns = await db.PurchaseReturns.AsNoTracking().Where(r => r.Status == DocumentStatus.Posted && r.ReturnDate >= @from && r.ReturnDate <= to)
             .GroupBy(r => r.SupplierId).Select(g => new { Id = g.Key, Total = g.Sum(r => r.TotalAmount) }).ToDictionaryAsync(g => g.Id, g => g.Total, cancellationToken);
-        var payments = await db.SupplierPayments.AsNoTracking().Where(p => p.Status == DocumentStatus.Posted && p.PaymentDate >= @from && p.PaymentDate <= to)
-            .GroupBy(p => p.SupplierId).Select(g => new { Id = g.Key, Total = g.Sum(p => p.Amount) }).ToDictionaryAsync(g => g.Id, g => g.Total, cancellationToken);
+        var payments = await PaymentEntries(db, from, to).GroupBy(e => e.SupplierId).Select(g => new { Id = g.Key, Paid = g.Sum(e => e.Debit), Back = g.Sum(e => e.Credit) })
+            .ToDictionaryAsync(g => g.Id, g => g.Paid - g.Back, cancellationToken);
         var ids = bills.Select(b => b.Id).Union(returns.Keys).Union(payments.Keys).ToList();
         var suppliers = await db.Suppliers.IgnoreQueryFilters().AsNoTracking().Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => (s.Code, s.Name), cancellationToken);
         var rows = ids.Select(id =>
@@ -107,7 +108,7 @@ internal static class PurchaseReports
         }).OrderByDescending(r => (decimal)r[6]!).ToList();
         return new ReportTable("Supplier purchases", Period(from, to),
             [Text("Supplier"), Text("Code"), Count("Bills"), Count("Pieces"), Money("Bought"), Money("Returned"), Money("Net bought"), Money("Paid in these days")],
-            rows, SalesReports.Sum(rows, $"{rows.Count} suppliers", 2, 8, 8), "Bills include their discount, freight and tax.");
+            rows, SalesReports.Sum(rows, $"{rows.Count} suppliers", 2, 8, 8), "Bills include their discount, freight and tax. Paid: less payments taken back in these days.");
     }
 
     public static ReportTable Returns(IReadOnlyList<PurchaseReturnItem> returns, DateOnly from, DateOnly to)
@@ -119,15 +120,42 @@ internal static class PurchaseReports
             rows, SalesReports.Sum(rows, $"{rows.Count} returns", 5, 7, 8));
     }
 
-    public static ReportTable Payments(IReadOnlyList<SupplierPaymentItem> payments, DateOnly from, DateOnly to)
+    /// <summary>
+    /// What was paid to suppliers (debit) and taken back (credit) in a period, from the suppliers' accounts: a payment taken
+    /// back keeps its document, and only its correction there says that the money was not paid.
+    /// </summary>
+    internal static IQueryable<SupplierLedgerEntry> PaymentEntries(IAppDbContext db, DateOnly from, DateOnly to) =>
+        db.SupplierLedgerEntries.AsNoTracking().Where(e => e.DocumentType == DocumentType.SupplierPayment && e.EntryDate >= @from && e.EntryDate <= to);
+
+    public static async Task<ReportTable> PaymentsAsync(IAppDbContext db, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        var list = payments.ToList();
-        var more = SalesReports.Cut(list);
-        var rows = list.OrderBy(p => p.Date).ThenBy(p => p.Number, StringComparer.Ordinal).Select(p => (object?[])
-            [p.Number, Day(p.Date), p.Supplier, p.Method, p.Reference, p.BillNumber, p.IsTakenBack ? "Taken back" : null, p.EnteredBy, p.Amount]).ToList();
+        var entries = await PaymentEntries(db, from, to).OrderBy(e => e.EntryDate).ThenBy(e => e.CreatedAtUtc).ThenBy(e => e.Id).Take(ReportCenterService.MaxRows + 1)
+            .Select(e => new
+            {
+                e.EntryDate, e.Debit, e.Credit, e.UserId, IsBack = e.ReversesEntryId != null, WasTakenBack = db.SupplierLedgerEntries.Any(r => r.ReversesEntryId == e.Id),
+                PaymentId = e.ReversesEntryId == null ? e.DocumentId : db.SupplierLedgerEntries.Where(o => o.Id == e.ReversesEntryId).Select(o => o.DocumentId).First(),
+            }).ToListAsync(cancellationToken);
+        var more = SalesReports.Cut(entries);
+        var ids = entries.Select(e => e.PaymentId).Distinct().ToList();
+        var payments = await (
+            from p in db.SupplierPayments.AsNoTracking()
+            where ids.Contains(p.Id)
+            join s in db.Suppliers.IgnoreQueryFilters() on p.SupplierId equals s.Id
+            join m in db.PaymentMethods.IgnoreQueryFilters() on p.PaymentMethodId equals m.Id
+            select new
+            {
+                p.Id, p.Number, Supplier = s.Name, Method = m.Name, p.Reference, Bill = db.PurchaseInvoices.Where(i => i.Id == p.PurchaseInvoiceId).Select(i => i.Number).FirstOrDefault(),
+            }).ToDictionaryAsync(p => p.Id, cancellationToken);
+        var names = await Names.LoadAsync(db, [], entries.Select(e => e.UserId), [], cancellationToken);
+        var rows = entries.Select(e =>
+        {
+            var p = payments[e.PaymentId];
+            return (object?[])[p.Number, Day(e.EntryDate), p.Supplier, p.Method, p.Reference, p.Bill, e.IsBack ? "Takes the payment back" : e.WasTakenBack ? "Taken back" : null,
+                names.User(e.UserId), e.Debit - e.Credit];
+        }).ToList();
         return new ReportTable("Supplier payment history", Period(from, to),
             [Text("Payment"), Date("Date"), Text("Supplier"), Text("Paid by"), Text("Reference"), Text("Bill"), Text("Note"), Text("Entered by"), Money("Amount")],
-            rows, SalesReports.Sum(rows, $"{rows.Count} payments", 8, 9, 9), SalesReports.Join("A payment taken back is shown with its reversal.", more));
+            rows, SalesReports.Sum(rows, $"{rows.Count} payments", 8, 9, 9), SalesReports.Join("A payment taken back is listed again, below zero, on the day it was taken back.", more));
     }
 
     public static ReportTable Orders(IReadOnlyList<PurchaseOrderListItem> orders)

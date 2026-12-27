@@ -6,6 +6,7 @@ using Apex.SolePOS.Application.Common;
 using Apex.SolePOS.Application.Inventory;
 using Apex.SolePOS.Application.Reports;
 using Apex.SolePOS.Application.Services;
+using Apex.SolePOS.Desktop.Controls;
 using Apex.SolePOS.Desktop.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -37,8 +38,8 @@ public enum ReportDates
 
 /// <summary>
 /// The Reports page: every report the person may open, in simple categories. Choose a report, its dates and filters and
-/// press Show; then search, sort, group and page through it, and save it to Excel, CSV or PDF, preview it or print it on
-/// A4. What is saved or printed is exactly the table on the screen, with the same totals.
+/// press Show; its main figures stand above the table, and many reports can also be seen as a chart. Then search, sort,
+/// group and page through it, and save it to Excel, CSV or PDF, preview it or print it on A4. What is saved or printed is exactly the table on the screen, with the same totals.
 /// </summary>
 public sealed partial class ReportsViewModel : PageViewModel
 {
@@ -65,9 +66,11 @@ public sealed partial class ReportsViewModel : PageViewModel
         _all = [.. reports.GetCatalog().Select(d => new ReportEntry(d))];
         CanExport = reports.CanExport;
         Catalog = new ObservableCollection<ReportEntry>(_all);
+        CategoryChoices = [new(null, $"All categories ({_all.Count})"), .. _all.GroupBy(e => e.Category).Select(g => new Choice<string?>(g.Key, $"{g.Key} ({g.Count()})"))];
+        _inCategory = CategoryChoices[0];
         _dates = DateChoices[4];
         (_from, _to, _day) = (AsDate(new DateOnly(_today.Year, _today.Month, 1)), AsDate(_today), AsDate(_today));
-        _report = _all.FirstOrDefault();
+        _report = _listed = _all.FirstOrDefault();
     }
 
     public override string Title => "Reports";
@@ -97,7 +100,14 @@ public sealed partial class ReportsViewModel : PageViewModel
         new(ReportDates.Custom, "Choose dates"),
     ];
 
+    /// <summary>The categories the person has reports in, to shorten the list on the left.</summary>
+    public IReadOnlyList<Choice<string?>> CategoryChoices { get; }
+
+    [ObservableProperty] private Choice<string?> _inCategory;
     [ObservableProperty] private string? _findReport;
+
+    /// <summary>The report marked in the list; none while the open report is not among those found.</summary>
+    [ObservableProperty] private ReportEntry? _listed;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NeedsRange), nameof(NeedsDay), nameof(NeedsMonthOrYear), nameof(DayLabel), nameof(NeedsDates), nameof(UsesBranch), nameof(UsesArticle),
@@ -130,7 +140,7 @@ public sealed partial class ReportsViewModel : PageViewModel
 
     /// <summary>The whole report as it is shown (searched, sorted, grouped): what is saved and printed.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasTable), nameof(IsEmpty), nameof(PageCount), nameof(PageText), nameof(CanPage))]
+    [NotifyPropertyChangedFor(nameof(HasTable), nameof(IsEmpty), nameof(PageCount), nameof(PageText), nameof(CanPage), nameof(IsTableVisible), nameof(IsChartVisible))]
     private ReportTable? _shown;
 
     /// <summary>The rows of the current page, with the totals of all rows.</summary>
@@ -142,8 +152,55 @@ public sealed partial class ReportsViewModel : PageViewModel
     private int _page = 1;
 
     [ObservableProperty] private string? _heading;
+    [ObservableProperty] private string? _periodLine;
     [ObservableProperty] private string? _details;
     [ObservableProperty] private string? _note;
+
+    /// <summary>The main figures: totals of the rows shown, or the bold lines of a statement.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFigures))]
+    private IReadOnlyList<FigureCard> _figures = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChart), nameof(IsTableVisible), nameof(IsChartVisible), nameof(ChartTitle), nameof(ChartPoints), nameof(ChartRows), nameof(ChartName),
+        nameof(IsChartOverTime), nameof(CanShape))]
+    private ReportChart? _chart;
+
+    /// <summary>The person asked for the chart instead of the table.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTableVisible), nameof(IsChartVisible), nameof(CanShape))]
+    private bool _showChart;
+
+    public bool HasFigures => Figures.Count > 0;
+    public bool CanChart => Chart is not null;
+    public bool IsChartVisible => HasTable && ShowChart && CanChart;
+    public bool IsTableVisible => HasTable && !IsChartVisible;
+    public bool IsChartOverTime => Chart is { OverTime: true };
+    public string ChartName => Chart?.Measure ?? string.Empty;
+
+    public string ChartTitle => Chart switch
+    {
+        null => string.Empty,
+        { OverTime: true } chart => chart.Measure + " over time",
+        { More: > 0 } chart => $"{chart.Measure}: the largest {chart.Bars.Count}, {chart.More.ToString("N0", Invariant)} more in the table",
+        { } chart => chart.Measure + ", largest first",
+    };
+
+    public IReadOnlyList<ChartPoint>? ChartPoints => Chart is { OverTime: true } chart ? [.. chart.Bars.Select(b => new ChartPoint(b.Name, b.Name, b.Value))] : null;
+
+    public IReadOnlyList<RankingRow>? ChartRows
+    {
+        get
+        {
+            if (Chart is not { OverTime: false } chart)
+            {
+                return null;
+            }
+
+            var longest = Math.Max(1m, chart.Bars.Max(b => b.Value));
+            return [.. chart.Bars.Select(b => new RankingRow(b.Name, b.Detail, (double)(Math.Max(0m, b.Value) / longest), ReportTableColumns.TextOf(chart.Kind, b.Value), null))];
+        }
+    }
 
     public bool NeedsRange => Report?.Definition.Period == ReportPeriod.Range;
     public bool NeedsDates => NeedsRange && Dates.Value == ReportDates.Custom;
@@ -168,7 +225,7 @@ public sealed partial class ReportsViewModel : PageViewModel
     public string PartyLabel => Has(ReportFilters.Account) ? "Account" : "Customer";
 
     public bool HasTable => Shown is not null;
-    public bool CanShape => SortColumns.Count > 1;
+    public bool CanShape => SortColumns.Count > 1 && !IsChartVisible; // a chart has its own order
     public bool IsEmpty => Shown is { Rows.Count: 0 };
     public int PageCount => Shown is null ? 1 : ReportShaping.PageCount(Shown, PageSize);
     public bool CanPage => PageCount > 1;
@@ -215,19 +272,35 @@ public sealed partial class ReportsViewModel : PageViewModel
         }
     }
 
-    partial void OnFindReportChanged(string? value)
+    partial void OnFindReportChanged(string? value) => FillCatalog();
+
+    partial void OnInCategoryChanged(Choice<string?> value) => FillCatalog();
+
+    /// <summary>The open report stays on the screen while the list is searched.</summary>
+    partial void OnListedChanged(ReportEntry? value)
     {
-        var words = (value ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (value is not null)
+        {
+            Report = value;
+        }
+    }
+
+    private void FillCatalog()
+    {
+        var words = (FindReport ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         Catalog.Clear();
-        foreach (var entry in _all.Where(e => words.All(w => $"{e.Category} {e.Name} {e.Description}".Contains(w, StringComparison.OrdinalIgnoreCase))))
+        foreach (var entry in _all.Where(e => (InCategory?.Value is not { } category || e.Category == category) && words.All(w => $"{e.Category} {e.Name} {e.Description}".Contains(w, StringComparison.OrdinalIgnoreCase))))
         {
             Catalog.Add(entry);
         }
+
+        Listed = Report is { } open && Catalog.Contains(open) ? open : null;
     }
 
     partial void OnReportChanged(ReportEntry? value)
     {
         Clear();
+        Listed = value is not null && Catalog.Contains(value) ? value : null;
         if (_loaded)
         {
             _ = RunAsync(LoadPartiesAsync);
@@ -305,7 +378,8 @@ public sealed partial class ReportsViewModel : PageViewModel
 
         _result = await _reports.RunAsync(Request());
         Heading = _result.Table.Title;
-        Details = string.Join(" · ", new[] { _result.PeriodText, _result.FilterText, $"generated by {_result.GeneratedBy} on {_result.GeneratedAtText}" }.OfType<string>());
+        PeriodLine = _result.PeriodText;
+        Details = string.Join(" · ", new[] { _branding?.ShopName, _result.FilterText, $"Generated by {_result.GeneratedBy} on {_result.GeneratedAtText}" }.OfType<string>());
         FillColumns(_result.Table);
         OnPropertyChanged(nameof(CanShape));
         _quiet = true;
@@ -319,7 +393,7 @@ public sealed partial class ReportsViewModel : PageViewModel
         GroupColumns.Clear();
         SortColumns.Clear();
         GroupColumns.Add(new Choice<int>(-1, "No groups"));
-        SortColumns.Add(new Choice<int>(-1, "Sort: as the report comes"));
+        SortColumns.Add(new Choice<int>(-1, "Report order"));
         var statement = table.BoldRows is { Count: > 0 }; // a statement keeps its order and its groups
         for (var c = 0; c < table.Columns.Count && !statement; c++)
         {
@@ -359,6 +433,8 @@ public sealed partial class ReportsViewModel : PageViewModel
         }
 
         var table = ReportShaping.Search(_result.Table, Search);
+        Chart = ReportHighlights.Chart(_result.Definition.Id, table);
+        Figures = [.. ReportHighlights.Figures(table).Select(Card)];
         if (SortColumn >= 0)
         {
             table = ReportShaping.Sort(table, SortColumn, SortDescending);
@@ -378,6 +454,12 @@ public sealed partial class ReportsViewModel : PageViewModel
         };
         Page = 1;
         ShowPage();
+    }
+
+    private static FigureCard Card(ReportFigure figure)
+    {
+        var text = ReportTableColumns.TextOf(figure.Kind, figure.Value);
+        return new FigureCard(figure.Name, figure.Kind == ReportColumnKind.Money ? "Rs " + text : text, figure.Value < 0, $"{figure.Name}: the same figure as in the report below.");
     }
 
     private void ShowPage()
@@ -417,7 +499,8 @@ public sealed partial class ReportsViewModel : PageViewModel
         _result = null;
         Shown = null;
         PageTable = null;
-        (Heading, Details, Note) = (null, null, null);
+        (Heading, PeriodLine, Details, Note) = (null, null, null, null);
+        (Figures, Chart) = ([], null);
         GroupColumns.Clear();
         SortColumns.Clear();
         ErrorMessage = null;

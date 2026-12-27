@@ -152,11 +152,11 @@ internal static class Ledger
             from l in db.SaleLines.AsNoTracking()
             join s in db.Sales.AsNoTracking() on l.SaleId equals s.Id
             where s.Status == DocumentStatus.Posted && s.BusinessDate >= @from && s.BusinessDate <= to && (l.DiscountAmount != 0m || l.BillDiscountShare != 0m)
-            select new { s.BusinessDate, l.DiscountAmount, l.BillDiscountShare, l.TaxRatePercent, l.TaxIncluded }).ToListAsync(cancellationToken);
+            select new { s.BusinessDate, l.DiscountAmount, l.BillDiscountShare, l.TaxRatePercent, l.TaxIncluded, s.DiscountTax }).ToListAsync(cancellationToken);
         return rows.GroupBy(r => r.BusinessDate)
-            .ToDictionary(g => g.Key, g => g.Sum(r => r.TaxIncluded
+            .ToDictionary(g => g.Key, g => g.Sum(r => r.TaxIncluded && r.DiscountTax == DiscountTaxTreatment.AfterDiscount
                 ? ProfitFigures.WithoutTax(r.DiscountAmount + r.BillDiscountShare, r.TaxRatePercent)
-                : r.DiscountAmount + r.BillDiscountShare)); // a discount on a price without tax has no tax in it
+                : r.DiscountAmount + r.BillDiscountShare)); // no tax in it: the price had none, or the tax was charged on the full price
     }
 
     /// <summary>The profit of every day of a period on which something was posted. Year-closing entries are not profit or loss.</summary>

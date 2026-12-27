@@ -33,7 +33,8 @@ public interface IPurchaseService
     Task<IReadOnlyList<ReceiptItem>> GetUnbilledReceiptsAsync(Guid supplierId, CancellationToken cancellationToken = default);
     Task<PurchaseResult> EnterBillAsync(SupplierBillRequest request, CancellationToken cancellationToken = default);
     Task<PurchaseReturnResult> ReturnAsync(PurchaseReturnRequest request, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<PurchaseReturnItem>> GetReturnsAsync(Guid? supplierId = null, int take = 300, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PurchaseReturnItem>> GetReturnsAsync(Guid? supplierId = null, int take = 300, DateOnly? from = null, DateOnly? to = null,
+            CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -50,6 +51,9 @@ public sealed class PurchaseService(
     ILogger<PurchaseService> logger) : IPurchaseService
 {
     public const int MaxLines = 2000;
+
+    /// <summary>The most documents one list reads: enough for a report, which says when there were more.</summary>
+    public const int MaxList = Reports.ReportCenterService.MaxRows + 1;
 
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
@@ -204,7 +208,7 @@ public sealed class PurchaseService(
             }
         }
 
-        var ids = await query.OrderByDescending(i => i.InvoiceDate).ThenByDescending(i => i.PostedAtUtc).Take(Math.Clamp(take, 1, 5000)).Select(i => i.Id)
+        var ids = await query.OrderByDescending(i => i.InvoiceDate).ThenByDescending(i => i.PostedAtUtc).Take(Math.Clamp(take, 1, MaxList)).Select(i => i.Id)
             .ToListAsync(cancellationToken);
         var items = await ListItemsAsync(db, ids, cancellationToken);
         var today = Today;
@@ -373,7 +377,7 @@ public sealed class PurchaseService(
             query = query.Where(o => o.SupplierId == id);
         }
 
-        var ids = await query.OrderByDescending(o => o.OrderDate).ThenByDescending(o => o.CreatedAtUtc).Take(Math.Clamp(take, 1, 2000)).Select(o => o.Id)
+        var ids = await query.OrderByDescending(o => o.OrderDate).ThenByDescending(o => o.CreatedAtUtc).Take(Math.Clamp(take, 1, MaxList)).Select(o => o.Id)
             .ToListAsync(cancellationToken);
         var items = await OrderItemsAsync(db, ids, cancellationToken);
         return openOnly ? [.. items.Where(i => i.Stage is OrderStage.Draft or OrderStage.Approved or OrderStage.PartlyReceived)] : items;
@@ -670,7 +674,8 @@ public sealed class PurchaseService(
         return new PurchaseReturnResult(purchaseReturn.Id, number, pieces, purchaseReturn.TotalAmount, purchaseReturn.StockValue, balance, journal);
     }
 
-    public async Task<IReadOnlyList<PurchaseReturnItem>> GetReturnsAsync(Guid? supplierId = null, int take = 300, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<PurchaseReturnItem>> GetReturnsAsync(Guid? supplierId = null, int take = 300, DateOnly? from = null, DateOnly? to = null,
+        CancellationToken cancellationToken = default)
     {
         userContext.Demand(Permissions.PurchasingView);
         var canSeeCost = CanSeeCost;
@@ -681,13 +686,23 @@ public sealed class PurchaseService(
             query = query.Where(r => r.SupplierId == id);
         }
 
+        if (from is { } start)
+        {
+            query = query.Where(r => r.ReturnDate >= start);
+        }
+
+        if (to is { } end)
+        {
+            query = query.Where(r => r.ReturnDate <= end);
+        }
+
         var rows = await (
             from r in query
             join s in db.Suppliers.IgnoreQueryFilters() on r.SupplierId equals s.Id
             join w in db.Warehouses on r.WarehouseId equals w.Id
             orderby r.ReturnDate descending, r.PostedAtUtc descending
             select new { r.Id, r.Number, r.ReturnDate, r.SupplierId, Supplier = s.Name, Warehouse = w.Name, r.TotalAmount, r.Reason, r.PurchaseInvoiceId })
-            .Take(Math.Clamp(take, 1, 2000)).ToListAsync(cancellationToken);
+            .Take(Math.Clamp(take, 1, MaxList)).ToListAsync(cancellationToken);
         var ids = rows.Select(r => r.Id).ToList();
         var pieces = (await db.PurchaseReturnLines.AsNoTracking().Where(l => ids.Contains(l.PurchaseReturnId)).Select(l => new { l.PurchaseReturnId, l.Quantity })
             .ToListAsync(cancellationToken)).GroupBy(l => l.PurchaseReturnId).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));

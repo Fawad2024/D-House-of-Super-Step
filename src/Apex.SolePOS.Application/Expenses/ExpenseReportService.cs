@@ -151,7 +151,7 @@ public sealed class ExpenseReportService(
         var table = kind switch
         {
             ExpenseReportKind.Daily => await DailyAsync(db, access, from, to, cancellationToken),
-            ExpenseReportKind.Monthly => Monthly(await FiguresAsync(db, access, from, to, cancellationToken), from, to),
+            ExpenseReportKind.Monthly => Monthly(await FiguresAsync(db, access, from, to, cancellationToken), from, to, Today),
             ExpenseReportKind.Annual => Annual(await FiguresAsync(db, access, from, to, cancellationToken), from.Year),
             ExpenseReportKind.Categories => Categories(await FiguresAsync(db, access, from, to, cancellationToken), from, to),
             ExpenseReportKind.PaymentMethods => await PaymentMethodsAsync(db, access, from, to, cancellationToken),
@@ -209,7 +209,7 @@ public sealed class ExpenseReportService(
             where e.ExpenseDate >= @from && e.ExpenseDate <= to
             select new { e.Id, m.Name, p.CashSource }).ToListAsync(cancellationToken)).ToDictionary(p => p.Id, p => ExpenseText.PaidBy(p.Name, p.CashSource));
 
-    private static ReportTable Monthly(List<ExpenseFigure> figures, DateOnly from, DateOnly to)
+    private static ReportTable Monthly(List<ExpenseFigure> figures, DateOnly from, DateOnly to, DateOnly today)
     {
         var days = figures.GroupBy(f => f.Date).OrderBy(g => g.Key).ToList();
         var rows = new List<object?[]>();
@@ -224,7 +224,9 @@ public sealed class ExpenseReportService(
             [new("Date", ReportColumnKind.Date), new("Expenses", ReportColumnKind.Number), new("Largest category"), new("Amount", ReportColumnKind.Money),
                 new("Month so far", ReportColumnKind.Money)],
             rows, ["Total", figures.Count, null, figures.Sum(f => f.Amount), null],
-            days.Count == 0 ? null : $"{Rupees(figures.Sum(f => f.Amount) / to.Day)} a day on average over the month.");
+            days.Count == 0 ? null : from <= today && today < to
+                ? $"{Rupees(figures.Sum(f => f.Amount) / today.Day)} a day on average so far this month."
+                : $"{Rupees(figures.Sum(f => f.Amount) / to.Day)} a day on average over the month.");
     }
 
     private static ReportTable Annual(List<ExpenseFigure> figures, int year)
@@ -344,11 +346,10 @@ public sealed class ExpenseReportService(
         {
             var receipts = await db.GoodsReceipts.AsNoTracking().Where(r => r.Status == DocumentStatus.Posted && r.ReceivedDate >= from && r.ReceivedDate <= to)
                 .Select(r => new { r.LandedTotal, r.FreightAmount }).ToListAsync(cancellationToken);
-            var paid = await db.SupplierPayments.AsNoTracking().Where(p => p.Status == DocumentStatus.Posted && p.PaymentDate >= from && p.PaymentDate <= to)
-                .Select(p => p.Amount).ToListAsync(cancellationToken);
+            var paid = await Reports.PurchaseReports.PaymentEntries(db, from, to).Select(e => new { e.Debit, e.Credit }).ToListAsync(cancellationToken);
             rows.Add(["Stock bought", receipts.Sum(r => r.LandedTotal - r.FreightAmount), "No", "Goods received. They become a cost when they are sold."]);
             rows.Add(["Freight on stock", receipts.Sum(r => r.FreightAmount), "No", "Part of the cost of the goods, entered on the purchase."]);
-            rows.Add(["Paid to suppliers", paid.Sum(), "No", "Pays for stock already counted above."]);
+            rows.Add(["Paid to suppliers", paid.Sum(p => p.Debit - p.Credit), "No", "Pays for stock already counted above."]);
         }
         else
         {

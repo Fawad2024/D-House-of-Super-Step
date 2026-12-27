@@ -94,7 +94,7 @@ internal static class CashFigures
 
     internal sealed record PaymentFigure(Guid SaleId, Guid? MethodId, PaymentKind Kind, decimal Amount);
 
-    internal sealed record ReturnFigure(Guid Id, Guid? ShiftId, Guid CashierUserId, decimal RefundTotal, decimal RefundPaid, RefundMethod Method, Guid? MethodId);
+    internal sealed record ReturnFigure(Guid Id, Guid? ShiftId, Guid CashierUserId, decimal RefundTotal, decimal RefundPaid, decimal PointsBack, RefundMethod Method, Guid? MethodId);
 
     private sealed class MethodTotal(string name, PaymentKind kind, int order)
     {
@@ -124,7 +124,7 @@ internal static class CashFigures
         var payments = await posted.Join(db.SalePayments.AsNoTracking(), s => s.Id, p => p.SaleId, (_, p) => p)
             .Select(p => new PaymentFigure(p.SaleId, p.PaymentMethodId, p.Kind, p.Amount)).ToListAsync(cancellationToken);
         var returned = await returns.AsNoTracking().Where(r => r.Status == DocumentStatus.Posted)
-            .Select(r => new ReturnFigure(r.Id, r.CashierShiftId, r.CashierUserId, r.RefundTotal, r.RefundPaid, r.RefundMethod, r.RefundPaymentMethodId))
+            .Select(r => new ReturnFigure(r.Id, r.CashierShiftId, r.CashierUserId, r.RefundTotal, r.RefundPaid, r.PointsBackValue, r.RefundMethod, r.RefundPaymentMethodId))
             .ToListAsync(cancellationToken);
         return new Takings(
             [.. rows.Select(s => new SaleFigure(s.Id, s.CashierShiftId, s.CashierUserId, s.GrandTotal, s.ChangeGiven, pieces.GetValueOrDefault(s.Id)))],
@@ -156,7 +156,8 @@ internal static class CashFigures
     public static async Task<IReadOnlyList<PaymentMethodLine>> PaymentMethodsAsync(IAppDbContext db, Takings takings, CancellationToken cancellationToken)
     {
         var methodIds = takings.Payments.Select(p => p.MethodId).Concat(takings.Returns.Select(r => r.MethodId)).OfType<Guid>().Distinct().ToList();
-        var methods = await db.PaymentMethods.AsNoTracking().IgnoreQueryFilters().Where(m => methodIds.Contains(m.Id))
+        var pointsBack = takings.Returns.Sum(r => r.PointsBack);
+        var methods = await db.PaymentMethods.AsNoTracking().IgnoreQueryFilters().Where(m => methodIds.Contains(m.Id) || (pointsBack > 0 && m.Kind == PaymentKind.LoyaltyPoints))
             .ToDictionaryAsync(m => m.Id, m => new { m.Name, m.Kind, m.SortOrder }, cancellationToken);
         var change = takings.Sales.Sum(s => s.ChangeGiven);
         var lines = new Dictionary<Guid, MethodTotal>();
@@ -172,6 +173,12 @@ internal static class CashFigures
         foreach (var refund in takings.Returns.Where(r => r.RefundPaid > 0 && r.MethodId is not null))
         {
             Line(refund.MethodId!.Value).Refunded += refund.RefundPaid;
+        }
+
+        // What was paid with loyalty points goes back as points.
+        if (pointsBack > 0)
+        {
+            Line(methods.First(m => m.Value.Kind == PaymentKind.LoyaltyPoints).Key).Refunded += pointsBack;
         }
 
         // Change is given in cash: the cash line shows the cash kept.

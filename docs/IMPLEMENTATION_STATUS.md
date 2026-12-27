@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: 2026-12-25 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–28 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty, promotions, employees and commission, dashboard, reports, branded receipts, labels, optional hardware, Pakistan localization and tax, backup, security, network mode, licensing, help and updates, installer) complete; Prompt 29 audit: see PRODUCTION_READINESS.md
+Last updated: 2026-12-27 · Version 1.0.0 · Phases 1–3 complete; Prompts 04–28 (database, users and roles, article-number products, inventory, purchasing and suppliers, point of sale, returns and exchanges, cash and shifts, expenses, accounting and profit, customers and loyalty, promotions, employees and commission, dashboard, reports, branded receipts, labels, optional hardware, Pakistan localization and tax, backup, security, network mode, licensing, help and updates, installer) complete; Prompt 29 audit: see PRODUCTION_READINESS.md
 
 Legend: ✅ done and tested · 🟡 partly done · ⬜ not started
 
@@ -926,6 +926,25 @@ The splash of the D House edition shows the shop's name under the logo (`build/N
 The owner's dashboard shows today's sales by the hour and the six newest bills (`GetSalesByTimeAsync`, needs *See sales on the
 dashboard*; refused for a cashier). The hours add up to today's sales figure. `OwnerDashboard` reads it again every minute while it is on
 the screen (`UpdateTodayAsync`); the other figures are read again only when something was sold or returned. No migration.
+
+## Calculations checked, new Reports page (2026-12-27) ✅
+
+Every report service and the dashboard were read and checked. `CalculationTests` compares the reports, the dashboard, the statements, the
+stock value and the books with a plain addition of the stored documents (tax, discounts, sale on account, return, exchange, expenses).
+These figures were wrong and are corrected, each with a test that failed before; stored data, bills, stock and accounts were right:
+
+- Discount report and invoice-wise sales: offers and membership discounts were counted twice. "On items" and "On the bill" now show only
+  what the cashier gave, so the columns add up to the total.
+- Supplier payment history, supplier purchases ("Paid in these days") and the money-out report still counted payments that were taken back.
+  They now read the suppliers' accounts (`PurchaseReports.PaymentEntries`).
+- Return and exchange report, payment method report and the shift and cash reports left out loyalty points given back for a return.
+- Gross sales and discounts in the profit and loss were too small when discounts are taxed on the full price (net revenue was right).
+- Purchase history was cut at 5,000 bills and purchase returns and orders at 2,000 without saying so; the limit is now that of all reports (20,000,
+  with a note), and purchase returns are searched by date.
+- Monthly expenses: the average a day of the running month counts only the days so far.
+
+The Reports page has a library with categories and counts, a heading with the save and print buttons, the main figures (`ReportHighlights`),
+totals that stay in view (`ReportTotalsBar`), and a chart for 24 reports. No migration, no new permission, no new package.
 
 ## Roadmap
 

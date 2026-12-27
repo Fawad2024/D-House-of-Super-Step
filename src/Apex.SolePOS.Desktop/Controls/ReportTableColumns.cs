@@ -9,28 +9,12 @@ namespace Apex.SolePOS.Desktop.Controls;
 /// <summary>
 /// Shows a <see cref="ReportTable"/> in a grid: each report has its own columns, so they are built from the report's
 /// column list. Rows are arrays, so a column binds to its position; numbers, money and dates keep their type. A grid
-/// that cannot be sorted also shows the totals as its last, bold row.
+/// that cannot be sorted also shows the totals as its last, bold row; the Reports page keeps them in a <see cref="ReportTotalsBar"/>.
 /// </summary>
 public static class ReportTableColumns
 {
     public static readonly DependencyProperty TableProperty =
         DependencyProperty.RegisterAttached("Table", typeof(ReportTable), typeof(ReportTableColumns), new PropertyMetadata(null, OnTableChanged));
-
-    /// <summary>Shows the totals as the last row also in a grid whose sorting is done by its page (the Reports page).</summary>
-    public static readonly DependencyProperty AppendTotalsProperty =
-        DependencyProperty.RegisterAttached("AppendTotals", typeof(bool), typeof(ReportTableColumns), new PropertyMetadata(false));
-
-    public static bool GetAppendTotals(DependencyObject element)
-    {
-        ArgumentNullException.ThrowIfNull(element);
-        return (bool)element.GetValue(AppendTotalsProperty);
-    }
-
-    public static void SetAppendTotals(DependencyObject element, bool value)
-    {
-        ArgumentNullException.ThrowIfNull(element);
-        element.SetValue(AppendTotalsProperty, value);
-    }
 
     public static ReportTable? GetTable(DependencyObject element)
     {
@@ -61,7 +45,14 @@ public static class ReportTableColumns
 
         for (var i = 0; i < table.Columns.Count; i++)
         {
-            grid.Columns.Add(Column(table.Columns[i], i));
+            var column = Column(table.Columns[i], i);
+            if (table.Totals is { } sums && grid.CanUserSortColumns)
+            {
+                // The totals are outside the grid, so the column must leave room for them (about 8 for a bold digit, and the padding).
+                column.MinWidth = Math.Clamp((TextOf(table.Columns[i].Kind, sums[i]).Length * 8) + 28, column.MinWidth, column.MaxWidth);
+            }
+
+            grid.Columns.Add(column);
         }
 
         if (table.BoldRows is { Count: > 0 })
@@ -69,7 +60,7 @@ public static class ReportTableColumns
             grid.LoadingRow += OnLoadingRow;
         }
 
-        if (table.Totals is { } totals && table.Rows.Count > 0 && (!grid.CanUserSortColumns || GetAppendTotals(grid)))
+        if (table.Totals is { } totals && table.Rows.Count > 0 && !grid.CanUserSortColumns)
         {
             grid.LoadingRow -= OnLoadingRow;
             grid.LoadingRow += OnLoadingRow;
@@ -89,10 +80,10 @@ public static class ReportTableColumns
             Binding = new Binding($"[{index}]") { Mode = BindingMode.OneWay, StringFormat = FormatOf(column.Kind) },
             SortMemberPath = $"[{index}]",
             Width = DataGridLength.Auto,
-            MinWidth = column.Kind == ReportColumnKind.Text ? 60 : 105,
+            MinWidth = column.Kind switch { ReportColumnKind.Text => 60, ReportColumnKind.Number or ReportColumnKind.Percent => 76, _ => 105 },
             MaxWidth = 560,
         };
-        if (column.Kind is ReportColumnKind.Number or ReportColumnKind.Money or ReportColumnKind.UnitCost or ReportColumnKind.Percent)
+        if (IsAmount(column.Kind))
         {
             var style = new Style(typeof(TextBlock));
             style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
@@ -112,6 +103,15 @@ public static class ReportTableColumns
         var isTotal = table is not null && (ReferenceEquals(e.Row.Item, table.Totals) || table.BoldRows?.Any(i => ReferenceEquals(e.Row.Item, table.Rows[i])) == true);
         e.Row.FontWeight = isTotal ? FontWeights.SemiBold : FontWeights.Normal;
     }
+
+    internal static bool IsAmount(ReportColumnKind kind) =>
+        kind is ReportColumnKind.Number or ReportColumnKind.Money or ReportColumnKind.UnitCost or ReportColumnKind.Percent;
+
+    /// <summary>A value as the table shows it.</summary>
+    internal static string TextOf(ReportColumnKind kind, object? value) =>
+        value is null ? string.Empty : value is IFormattable && FormatOf(kind) is { } format
+            ? string.Format(System.Globalization.CultureInfo.InvariantCulture, format, value)
+            : value.ToString() ?? string.Empty;
 
     private static string? FormatOf(ReportColumnKind kind) => kind switch
     {

@@ -125,8 +125,8 @@ internal static class SalesReports
         var bills = await Sales(db, scope, @from, to).OrderBy(s => s.PostedAtUtc).ThenBy(s => s.Number).Take(ReportCenterService.MaxRows + 1)
             .Select(s => new
             {
-                s.Number, s.PostedAtUtc, s.CustomerId, s.CashierUserId, s.SalespersonEmployeeId, s.LineDiscountTotal, s.PromotionDiscount, s.BillDiscount,
-                s.MembershipDiscount, s.TaxTotal, s.GrandTotal, Pieces = db.SaleLines.Where(l => l.SaleId == s.Id).Sum(l => l.Quantity),
+                s.Number, s.PostedAtUtc, s.CustomerId, s.CashierUserId, s.SalespersonEmployeeId, s.LineDiscountTotal, s.BillDiscount, s.TaxTotal, s.GrandTotal,
+                Pieces = db.SaleLines.Where(l => l.SaleId == s.Id).Sum(l => l.Quantity),
             }).ToListAsync(cancellationToken);
         var more = Cut(bills);
         var names = await Names.LoadAsync(db, bills.Select(b => b.CustomerId), bills.Select(b => (Guid?)b.CashierUserId), bills.Select(b => b.SalespersonEmployeeId),
@@ -134,7 +134,7 @@ internal static class SalesReports
         var rows = bills.Select(b => (object?[])
         [
             b.Number, Local(timeZone, b.PostedAtUtc), names.Customer(b.CustomerId), names.User(b.CashierUserId), names.Employee(b.SalespersonEmployeeId), b.Pieces,
-            b.LineDiscountTotal + b.PromotionDiscount + b.BillDiscount + b.MembershipDiscount, b.TaxTotal, b.GrandTotal,
+            b.LineDiscountTotal + b.BillDiscount, b.TaxTotal, b.GrandTotal, // offers are part of the first, the membership discount of the second
         ]).ToList();
         return new ReportTable("Invoice-wise sales", Period(from, to),
             [Text("Bill"), new("Date and time", ReportColumnKind.DateTime), Text("Customer"), Text("Cashier"), Text("Salesperson"), Count("Pieces"), Money("Discount"),
@@ -278,7 +278,9 @@ internal static class SalesReports
             group p by new { p.PaymentMethodId, p.Kind } into g
             select new { g.Key.PaymentMethodId, g.Key.Kind, Count = g.Count(), Amount = g.Sum(p => p.Amount) }).ToListAsync(cancellationToken);
         var change = await sales.SumAsync(s => s.ChangeGiven, cancellationToken);
-        var refunds = await Returns(db, scope, @from, to).Where(r => r.RefundMethod != RefundMethod.Exchange)
+        var points = await Returns(db, scope, @from, to).Where(r => r.PointsBackValue != 0m).GroupBy(r => 1)
+            .Select(g => new { Count = g.Count(), Amount = g.Sum(r => r.PointsBackValue) }).FirstOrDefaultAsync(cancellationToken);
+        var refunds = await Returns(db, scope, @from, to).Where(r => r.RefundMethod != RefundMethod.Exchange && r.RefundPaid != 0m)
             .GroupBy(r => new { r.RefundMethod, r.RefundPaymentMethodId })
             .Select(g => new { g.Key.RefundMethod, g.Key.RefundPaymentMethodId, Count = g.Count(), Amount = g.Sum(r => r.RefundPaid) }).ToListAsync(cancellationToken);
         var methods = await db.PaymentMethods.IgnoreQueryFilters().AsNoTracking().ToDictionaryAsync(m => m.Id, m => m.Name, cancellationToken);
@@ -301,7 +303,7 @@ internal static class SalesReports
             Add("Cash", 0, -change, 0, 0); // change of bills paid by card or wallet with cash added
         }
 
-        foreach (var r in refunds.Where(r => r.Amount != 0 || r.Count != 0))
+        foreach (var r in refunds)
         {
             Add(r.RefundPaymentMethodId is { } id ? methods.GetValueOrDefault(id) ?? "Other" : r.RefundMethod switch
             {
@@ -311,33 +313,42 @@ internal static class SalesReports
             }, 0, 0, r.Count, r.Amount);
         }
 
+        if (points is not null)
+        {
+            var name = await db.PaymentMethods.IgnoreQueryFilters().Where(m => m.Kind == PaymentKind.LoyaltyPoints).Select(m => m.Name).FirstOrDefaultAsync(cancellationToken);
+            Add(name ?? KindName(PaymentKind.LoyaltyPoints), 0, 0, points.Count, points.Amount); // paid with points, so given back as points
+        }
+
         var rows = lines.OrderByDescending(l => l.Value.In).Select(l => (object?[])[l.Key, l.Value.Count, l.Value.In, l.Value.Refunds, l.Value.Out, l.Value.In - l.Value.Out])
             .ToList();
         return new ReportTable("Payment method report", Period(from, to),
             [Text("Way of paying"), Count("Payments"), Money("Received"), Count("Refunds"), Money("Paid back"), Money("Net")],
             rows, Sum(rows, "Total", 1, 6, 6),
-            "Cash received is what was kept after change. Goods given back in an exchange are not money and are not shown. Amounts include sales tax.");
+            "Cash received is what was kept after change. Customer credit is still to be paid by the customer. Goods given back in an exchange are not money and are not shown. "
+            + "Amounts include sales tax.");
     }
 
     public static async Task<ReportTable> DiscountsAsync(IAppDbContext db, DashboardScope scope, DateOnly from, DateOnly to, DisplayTimeZone timeZone,
         CancellationToken cancellationToken)
     {
         var bills = await Sales(db, scope, @from, to)
-            .Where(s => s.LineDiscountTotal != 0 || s.PromotionDiscount != 0 || s.BillDiscount != 0 || s.MembershipDiscount != 0)
+            .Where(s => s.LineDiscountTotal != 0 || s.BillDiscount != 0)
             .OrderBy(s => s.PostedAtUtc).Take(ReportCenterService.MaxRows + 1)
             .Select(s => new { s.Number, s.PostedAtUtc, s.CustomerId, s.CashierUserId, s.LineDiscountTotal, s.PromotionDiscount, s.BillDiscount, s.MembershipDiscount, s.GrandTotal })
             .ToListAsync(cancellationToken);
         var more = Cut(bills);
         var names = await Names.LoadAsync(db, bills.Select(b => b.CustomerId), bills.Select(b => (Guid?)b.CashierUserId), [], cancellationToken);
+
+        // Offers are part of the discount on the items, and the membership discount is part of the discount on the bill.
         var rows = bills.Select(b => (object?[])
         [
-            b.Number, Local(timeZone, b.PostedAtUtc), names.Customer(b.CustomerId), names.User(b.CashierUserId), b.LineDiscountTotal, b.PromotionDiscount, b.BillDiscount,
-            b.MembershipDiscount, b.LineDiscountTotal + b.PromotionDiscount + b.BillDiscount + b.MembershipDiscount, b.GrandTotal,
+            b.Number, Local(timeZone, b.PostedAtUtc), names.Customer(b.CustomerId), names.User(b.CashierUserId), b.LineDiscountTotal - b.PromotionDiscount, b.PromotionDiscount,
+            b.BillDiscount - b.MembershipDiscount, b.MembershipDiscount, b.LineDiscountTotal + b.BillDiscount, b.GrandTotal,
         ]).ToList();
         return new ReportTable("Discount report", Period(from, to),
-            [Text("Bill"), new("Date and time", ReportColumnKind.DateTime), Text("Customer"), Text("Cashier"), Money("On lines"), Money("Offers"), Money("On the bill"),
+            [Text("Bill"), new("Date and time", ReportColumnKind.DateTime), Text("Customer"), Text("Cashier"), Money("On items"), Money("Offers"), Money("On the bill"),
                 Money("Membership"), Money("Total discount"), Money("Bill total")],
-            rows, Sum(rows, $"{rows.Count} bills", 4, 10, 10), Join("Only bills with a discount.", more));
+            rows, Sum(rows, $"{rows.Count} bills", 4, 10, 10), Join("Only bills with a discount. On items and on the bill: given by the cashier.", more));
     }
 
     public static async Task<ReportTable> ReturnsAsync(IAppDbContext db, DashboardScope scope, DateOnly from, DateOnly to, DisplayTimeZone timeZone,
@@ -349,7 +360,7 @@ internal static class SalesReports
             orderby r.PostedAtUtc
             select new
             {
-                r.Id, r.Number, r.PostedAtUtc, Original = s.Number, r.CustomerId, r.CashierUserId, r.RefundTotal, r.ExchangeCredit, r.RefundPaid, r.RefundMethod, r.Reason,
+                r.Id, r.Number, r.PostedAtUtc, Original = s.Number, r.CustomerId, r.CashierUserId, r.RefundTotal, r.ExchangeCredit, r.PointsBackValue, r.RefundPaid, r.RefundMethod, r.Reason,
                 Pieces = db.SaleReturnLines.Where(l => l.SaleReturnId == r.Id).Sum(l => l.Quantity),
                 NewBill = (from e in db.Exchanges where e.SaleReturnId == r.Id join n in db.Sales on e.NewSaleId equals n.Id select n.Number).FirstOrDefault(),
             }).Take(ReportCenterService.MaxRows + 1).ToListAsync(cancellationToken);
@@ -358,8 +369,9 @@ internal static class SalesReports
         var rows = returns.Select(r => (object?[])
         [
             r.Number, Local(timeZone, r.PostedAtUtc), r.Original, r.NewBill is null ? "Return" : "Exchange", names.Customer(r.CustomerId), names.User(r.CashierUserId), r.Pieces,
-            r.RefundTotal, r.ExchangeCredit, r.RefundPaid, r.RefundMethod switch
+            r.RefundTotal, r.ExchangeCredit, r.PointsBackValue, r.RefundPaid, r.RefundMethod switch
             {
+                _ when r.RefundPaid == 0 && r.ExchangeCredit == 0 && r.PointsBackValue > 0 => "Loyalty points",
                 RefundMethod.Cash => "Cash",
                 RefundMethod.OriginalPayment => "Card or bank",
                 RefundMethod.StoreCredit => "Customer account",
@@ -369,8 +381,8 @@ internal static class SalesReports
         ]).ToList();
         return new ReportTable("Return and exchange report", Period(from, to),
             [Text("Return"), new("Date and time", ReportColumnKind.DateTime), Text("Original bill"), Text("Kind"), Text("Customer"), Text("Taken back by"), Count("Pieces"),
-                Money("Value returned"), Money("Used for new items"), Money("Paid back"), Text("Paid back by"), Text("New bill"), Text("Reason")],
-            rows, Sum(rows, $"{rows.Count} returns", 6, 10, 13), Join("Amounts include sales tax.", more));
+                Money("Value returned"), Money("Used for new items"), Money("Points given back"), Money("Paid back"), Text("Paid back by"), Text("New bill"), Text("Reason")],
+            rows, Sum(rows, $"{rows.Count} returns", 6, 11, 14), Join("Amounts include sales tax.", more));
     }
 
     /// <summary>
