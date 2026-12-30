@@ -252,6 +252,12 @@ public sealed class SaleService(
         var context = await BranchContext.GetAsync(db, tracking: false, cancellationToken);
         var prepared = await PrepareAsync(db, actor, context, request, exchangeCredit: 0, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // The same request sent twice at once waited here for the first one: that one stands.
+        if (await ExistingAsync(db, request.IdempotencyKey, cancellationToken) is { } earlier)
+        {
+            return earlier;
+        }
+
         PostedSale posted;
         try
         {
@@ -915,6 +921,8 @@ public sealed class SaleService(
             CustomerEntry.DemandCreditLimit(actor);
         }
 
+        // The next number is read and used in one transaction, so two counters never take the same one.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var organization = (await BranchContext.GetAsync(db, tracking: false, cancellationToken)).Organization;
         var code = await CustomerEntry.NextCodeAsync(db, organization.Id, cancellationToken);
         var customer = Guard.Domain(() => new Customer(organization.Id, code, CustomerEntry.CheckName(request.Name), CustomerEntry.Clean(request.Phone)));
@@ -924,6 +932,7 @@ public sealed class SaleService(
         db.Customers.Add(customer);
         AuditTrail.Record(db, now, actor.Session, AuditActions.CustomerCreated, nameof(Customer), customer.Id.ToString(), CustomerEntry.Describe(customer));
         await CustomerEntry.SaveAsync(db, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return (await TillCustomersAsync(db, [customer], Today, cancellationToken))[0];
     }
 

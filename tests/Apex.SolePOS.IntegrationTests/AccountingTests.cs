@@ -13,7 +13,6 @@ using Apex.SolePOS.Domain.Finance;
 using Apex.SolePOS.Domain.Identity;
 using Apex.SolePOS.Domain.Inventory;
 using Apex.SolePOS.Domain.Sales;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using static Apex.SolePOS.IntegrationTests.SalesTests;
 using ReturnLineInput = Apex.SolePOS.Application.Sales.ReturnLineInput;
@@ -352,9 +351,9 @@ public sealed class AccountingTests
         second.Credit(sales, 10m);
         db.JournalEntries.Add(second);
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"JournalEntries\" SET \"Description\" = 'x';"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"JournalEntries\";"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"JournalEntryLines\" SET \"Debit\" = 1;"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"JournalEntries\" SET \"Description\" = 'x';"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"JournalEntries\";"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"JournalEntryLines\" SET \"Debit\" = 1;"));
     }
 
     // ------------------------------------------------------------------ vouchers
@@ -409,8 +408,8 @@ public sealed class AccountingTests
         await AssertEverythingAgreesAsync(host);
 
         await using var db = host.CreateDbContext();
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"AccountVouchers\" SET \"Amount\" = 1;"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"AccountVouchers\";"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"AccountVouchers\" SET \"Amount\" = 1;"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"AccountVouchers\";"));
         Assert.Equal((5, 1), (await db.AuditLogs.CountAsync(a => a.Action == AuditActions.VoucherPosted), await db.AuditLogs.CountAsync(a => a.Action == AuditActions.VoucherReversed)));
     }
 

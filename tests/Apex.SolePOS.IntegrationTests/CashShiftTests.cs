@@ -5,7 +5,6 @@ using Apex.SolePOS.Domain.Common;
 using Apex.SolePOS.Domain.Finance;
 using Apex.SolePOS.Domain.Identity;
 using Apex.SolePOS.Domain.Sales;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using static Apex.SolePOS.IntegrationTests.SalesTests;
 
@@ -87,8 +86,8 @@ public sealed class CashShiftTests
         Assert.True(await db.Sales.AllAsync(s => s.CashierShiftId == opened.Id));
         Assert.True(await db.SaleReturns.AllAsync(r => r.CashierShiftId == opened.Id));
         Assert.Equal(1, await db.CashCounts.CountAsync());
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"CashCountLines\" SET \"Quantity\" = 9;"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"CashCounts\";"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"CashCountLines\" SET \"Quantity\" = 9;"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"CashCounts\";"));
     }
 
     [Fact]
@@ -182,8 +181,8 @@ public sealed class CashShiftTests
         Assert.True(after.Movements.Single(m => m.Id == cartons.Id).IsReversed);
 
         await using var db = host.CreateDbContext();
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"CashMovements\" SET \"Amount\" = 1;"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"CashMovements\";"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"CashMovements\" SET \"Amount\" = 1;"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"CashMovements\";"));
     }
 
     [Fact]
@@ -233,7 +232,7 @@ public sealed class CashShiftTests
         Assert.Equal(3, await CashJournalsAsync(host) + 1);
 
         await using var db = host.CreateDbContext();
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"CashierShifts\" SET \"CountedCash\" = 950000;"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"CashierShifts\" SET \"CountedCash\" = 950000;"));
     }
 
     [Fact]

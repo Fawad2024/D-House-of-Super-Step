@@ -6,7 +6,6 @@ using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Domain.Auditing;
 using Apex.SolePOS.Domain.Catalog;
 using Apex.SolePOS.Domain.Identity;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using static Apex.SolePOS.IntegrationTests.SalesTests;
 
@@ -158,10 +157,10 @@ public sealed class LabelTests
 
         await using var db = host.CreateDbContext();
         Assert.Equal(2, await db.AuditLogs.CountAsync(a => a.Action == AuditActions.LabelsPrinted));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"LabelPrintLines\" SET \"Copies\" = 1;"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"LabelPrintJobs\" SET \"Printer\" = 'x';"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"LabelPrintLines\";"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"LabelPrintJobs\";"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"LabelPrintLines\" SET \"Copies\" = 1;"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"LabelPrintJobs\" SET \"Printer\" = 'x';"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"LabelPrintLines\";"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"LabelPrintJobs\";"));
     }
 
     [Fact]

@@ -115,7 +115,8 @@ internal static class CustomerEntry
 
     public static async Task<string> NextCodeAsync(IAppDbContext db, Guid organizationId, CancellationToken cancellationToken)
     {
-        var codes = await db.Customers.IgnoreQueryFilters().Where(c => c.OrganizationId == organizationId && c.Code.StartsWith('C'))
+        // Like, not StartsWith('C'): PostgreSQL cannot run StartsWith with a single character.
+        var codes = await db.Customers.IgnoreQueryFilters().Where(c => c.OrganizationId == organizationId && EF.Functions.Like(c.Code, "C%"))
             .Select(c => c.Code).ToListAsync(cancellationToken);
         var next = codes.Select(c => int.TryParse(c[1..], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0).DefaultIfEmpty(0).Max() + 1;
         return "C" + next.ToString("0000", CultureInfo.InvariantCulture);

@@ -9,7 +9,6 @@ using Apex.SolePOS.Domain.Finance;
 using Apex.SolePOS.Domain.Identity;
 using Apex.SolePOS.Domain.Sales;
 using Apex.SolePOS.Domain.Settings;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using ReturnLineInput = Apex.SolePOS.Application.Sales.ReturnLineInput;
 using static Apex.SolePOS.IntegrationTests.SalesTests;
@@ -66,8 +65,8 @@ public sealed class ReceiptTests
         // One snapshot per document, and it can never be changed or removed.
         await using var db = host.CreateDbContext();
         Assert.Equal(2, await db.ReceiptSnapshots.CountAsync(s => s.Kind == ReceiptDocumentKind.Sale));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"ReceiptSnapshots\" SET \"ShopName\" = 'Changed';"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"ReceiptSnapshots\";"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"ReceiptSnapshots\" SET \"ShopName\" = 'Changed';"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"ReceiptSnapshots\";"));
     }
 
     [Fact]

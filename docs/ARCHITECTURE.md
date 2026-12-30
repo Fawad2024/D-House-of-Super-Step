@@ -180,6 +180,9 @@ The same application services run in both modes; only where they run changes.
   same exception (`AppValidationException`, `PermissionDeniedException`, `BillChangedException`, …), so view models
   behave the same in both modes. Unexpected server errors are logged on the server and shown only as a generic
   message.
+- **One posting at a time**: SQLite lets one transaction write at a time, and the services count on it (stock, balances and document
+  numbers are read inside the transaction). `PostingLockInterceptor` gives PostgreSQL the same rule: every transaction first waits
+  for one lock of the shop's database (`pg_advisory_xact_lock`). Lists, reports and backups do not wait.
 - `ApiConnection` turns network failures into `ServerUnavailableException`, with `MayHaveCompleted` when a change was
   sent but no answer came. Postings carry idempotency keys and rows carry version numbers, so the retry the user
   makes cannot post twice, and two counters cannot sell the last pair twice (concurrent sale protection). The

@@ -51,6 +51,7 @@ public sealed class TestHost : IAsyncDisposable
     public const string AdminPassword = "Admin12345";
 
     private readonly ServiceProvider _provider;
+    private readonly string? _postgreSql;
 
     private TestHost(string directory, Action<IServiceCollection>? configure = null)
     {
@@ -70,7 +71,16 @@ public sealed class TestHost : IAsyncDisposable
         services.AddApplication();
         // A low work factor keeps the tests fast; production uses Pbkdf2PasswordHasher.DefaultIterations.
         services.AddSingleton<IPasswordHasher>(new Pbkdf2PasswordHasher(iterations: 10_000));
-        services.AddSqlitePersistence(DatabaseFile);
+        _postgreSql = PostgreSqlTestDatabase.ForEverything ? PostgreSqlTestDatabase.NewConnection() : null;
+        if (_postgreSql is null)
+        {
+            services.AddSqlitePersistence(DatabaseFile);
+        }
+        else
+        {
+            Persistence.PostgreSql.DependencyInjection.AddPostgreSqlPersistence(services, _postgreSql);
+        }
+
         services.AddSingleton<IProductSpreadsheet, Apex.SolePOS.Infrastructure.Spreadsheets.ProductSpreadsheet>();
         services.AddSingleton<IReportExporter, Apex.SolePOS.Infrastructure.Spreadsheets.ReportExporter>();
         services.AddSingleton<ISecretProtector, WindowsSecretProtector>();
@@ -97,7 +107,15 @@ public sealed class TestHost : IAsyncDisposable
             // Migrating the full schema takes about a second, so each test starts from a copy of a database migrated
             // once per test run. The initializer still runs on the copy (no pending migrations: permissions and roles
             // are synchronised, WAL is set), exactly as at an application start.
-            File.Copy(await Template.Value, host.DatabaseFile);
+            if (host._postgreSql is { } connection)
+            {
+                await PostgreSqlTestDatabase.CopyTemplateAsync(connection);
+            }
+            else
+            {
+                File.Copy(await Template.Value, host.DatabaseFile);
+            }
+
             await host.Get<IDatabaseInitializer>().InitializeAsync();
         }
 
@@ -196,6 +214,11 @@ public sealed class TestHost : IAsyncDisposable
     {
         await _provider.DisposeAsync();
         SqliteConnection.ClearAllPools();
+        if (_postgreSql is not null)
+        {
+            await PostgreSqlTestDatabase.DropAsync(_postgreSql);
+        }
+
         try
         {
             System.IO.Directory.Delete(Directory, recursive: true);

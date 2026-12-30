@@ -21,6 +21,7 @@ public sealed class StockAndImportTests
     [Fact]
     public async Task Shops_set_up_without_a_stock_location_get_Main_Store_once_at_start()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         await host.SetUpAndSignInAsAdminAsync();
         var stock = host.Get<StockService>();

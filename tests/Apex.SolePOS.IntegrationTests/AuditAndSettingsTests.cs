@@ -41,7 +41,7 @@ public sealed class AuditAndSettingsTests
         await host.CompleteSetupAsync();
         await using var db = host.CreateDbContext();
         var before = await db.AuditLogs.CountAsync();
-        var ex = await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync(sql));
+        var ex = await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync(sql));
         Assert.Contains("append-only", ex.Message, StringComparison.Ordinal);
         Assert.Equal(before, await db.AuditLogs.CountAsync());
         Assert.Equal(0, await db.AuditLogs.CountAsync(a => a.Action == "tampered"));
@@ -66,6 +66,7 @@ public sealed class AuditAndSettingsTests
     [Fact]
     public async Task An_organization_has_one_default_branch_and_each_branch_its_own_invoice_prefix()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         await host.CompleteSetupAsync();
         await using var db = host.CreateDbContext();
@@ -75,9 +76,9 @@ public sealed class AuditAndSettingsTests
             $"INSERT INTO \"Branches\" (\"Id\", \"OrganizationId\", \"Code\", \"NormalizedCode\", \"Name\", \"Address\", \"InvoicePrefix\", \"IsDefault\", \"IsActive\", \"CreatedAtUtc\", \"Version\") VALUES ({id}, {organization}, {code}, {code}, 'Second', 'Somewhere', {prefix}, {isDefault}, 1, '2026-12-13 00:00:00', 1);";
 
         // A second default branch, a reused branch code and a reused invoice prefix are all refused.
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlAsync(Insert("11111111-1111-1111-1111-111111111111", organizationId, "B2", "B2-", 1)));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlAsync(Insert("11111111-1111-1111-1111-111111111111", organizationId, "MAIN", "B2-", 0)));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlAsync(Insert("11111111-1111-1111-1111-111111111111", organizationId, "B2", "DH-", 0)));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlAsync(Insert("11111111-1111-1111-1111-111111111111", organizationId, "B2", "B2-", 1)));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlAsync(Insert("11111111-1111-1111-1111-111111111111", organizationId, "MAIN", "B2-", 0)));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlAsync(Insert("11111111-1111-1111-1111-111111111111", organizationId, "B2", "DH-", 0)));
         await db.Database.ExecuteSqlAsync(Insert("11111111-1111-1111-1111-111111111111", organizationId, "B2", "B2-", 0));
         Assert.Equal(2, await db.Branches.CountAsync());
     }

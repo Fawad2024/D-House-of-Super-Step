@@ -224,6 +224,12 @@ public sealed class ReturnService(
         await ShiftService.ShiftForTillAsync(db, (await SaleService.TillAsync(db, context.Branch, cancellationToken)).Counter, cancellationToken);
         var approval = await ApprovalAsync(db, actor, plan, refund, exchange: false, request.Approval, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // The same request sent twice at once waited here for the first one: that one stands.
+        if (await ExistingAsync(db, request.IdempotencyKey, cancellationToken) is { } earlier)
+        {
+            return earlier;
+        }
+
         var now = Now;
         SaleReturn saleReturn;
         try
@@ -321,6 +327,12 @@ public sealed class ReturnService(
         var approval = await ApprovalAsync(db, actor, plan, refund, exchange: true, request.Approval, cancellationToken);
         var prepared = await saleService.PrepareAsync(db, actor, context, newSale, credit, cancellationToken, returned);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // The same request sent twice at once waited here for the first one: that one stands.
+        if (await ExistingAsync(db, request.IdempotencyKey, cancellationToken) is { } earlier)
+        {
+            return earlier;
+        }
+
         var now = Now;
         SaleReturn saleReturn;
         SaleService.PostedSale posted;
@@ -723,7 +735,7 @@ public sealed class ReturnService(
     private async Task<SaleReturn> PostReturnAsync(IAppDbContext db, Actor actor, BranchContext context, ReturnPlan plan, Refund? refund, ManagerApproval? approval,
         decimal exchangeCredit, Guid key, string? notes, DateTime now, CancellationToken cancellationToken)
     {
-        // Inside the transaction (SQLite serialises writers): a return posted on another computer since the screen
+        // Inside the transaction (transactions run one after another): a return posted on another computer since the screen
         // opened must not let the same pieces be returned twice.
         var returnedNow = await ReturnedLinesAsync(db, plan.Sale.Id, cancellationToken);
         if (plan.Lines.Any(l => returnedNow.GetValueOrDefault(l.SaleLine.Id).Quantity != plan.ReturnedBefore.GetValueOrDefault(l.SaleLine.Id)))

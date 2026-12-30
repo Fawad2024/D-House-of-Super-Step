@@ -339,6 +339,7 @@ public sealed class InventoryManagementTests
     [Fact]
     public async Task Branch_transfers_leave_one_branch_and_are_received_by_the_other()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         var shop = await ShopAsync(host);
         await OpeningAsync(shop, "1056-BEI-37", 4);
@@ -649,6 +650,7 @@ public sealed class InventoryManagementTests
     [Fact]
     public async Task A_database_with_stock_from_the_previous_version_upgrades_and_still_reconciles()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         var shop = await ShopAsync(host);
         await OpeningAsync(shop, "1056-BLK-36", 5);
@@ -708,7 +710,7 @@ public sealed class InventoryManagementTests
         Assert.Equal(2, await upgraded.AuditLogs.CountAsync(a => a.Action == AuditActions.OpeningStockAccountsPosted));
 
         // The ledger is protected again and nothing points nowhere.
-        await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(() => upgraded.Database.ExecuteSqlRawAsync("UPDATE \"InventoryTransactions\" SET \"QuantityChange\" = 1;"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => upgraded.Database.ExecuteSqlRawAsync("UPDATE \"InventoryTransactions\" SET \"QuantityChange\" = 1;"));
         await upgraded.Database.OpenConnectionAsync();
         await using var command = upgraded.Database.GetDbConnection().CreateCommand();
         command.CommandText = "SELECT COUNT(*) FROM pragma_foreign_key_check;";

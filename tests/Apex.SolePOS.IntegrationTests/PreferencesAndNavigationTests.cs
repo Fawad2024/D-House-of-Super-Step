@@ -82,6 +82,7 @@ public sealed class PreferencesAndNavigationTests
     [Fact]
     public async Task Database_rejects_unknown_preference_values()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         await host.CompleteSetupAsync();
         await using var db = host.CreateDbContext();

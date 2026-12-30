@@ -34,5 +34,6 @@ public static class DependencyInjection
             .UseNpgsql(connectionString, npgsql => npgsql
                 .MigrationsAssembly(typeof(DependencyInjection).Assembly.GetName().Name)
                 .CommandTimeout(30))
+            .AddInterceptors(PostingLockInterceptor.Instance)
             .Options;
 }

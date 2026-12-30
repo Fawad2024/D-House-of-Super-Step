@@ -26,6 +26,7 @@ public sealed class DataMigrationTests
     /// <summary>A shop with history: products and stock, a cash sale, a credit sale, and an unpaid supplier bill.</summary>
     private static async Task<TestHost> ShopWithHistoryAsync()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly(); // the shop that moves is a SQLite file
         var host = await TestHost.CreateAsync();
         var till = await SalesTests.TillAsync(host);
         await till.Sales.CompleteAsync(SalesTests.Bill(SalesTests.Line(till, "1056-BLK-36", 2)) with

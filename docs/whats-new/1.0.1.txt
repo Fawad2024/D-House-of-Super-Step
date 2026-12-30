@@ -7,4 +7,5 @@ Loyalty points given back on a return now appear in the return, payment, cash an
 Profit and loss shows the right gross sales and discounts when discounts are taxed on the full price. The profit was right before.
 Long purchase lists are no longer cut off without a note.
 The daily average of this month's expenses counts only the days so far.
+Shops with a server and several counters: setup, adding customers and two counters saving at the same moment now work.
 Your saved bills, stock and accounts were correct and are not changed.

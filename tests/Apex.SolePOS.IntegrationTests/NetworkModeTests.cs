@@ -69,9 +69,19 @@ public sealed class NetworkModeTests
     private sealed class Server : IAsyncDisposable
     {
         private readonly string _previousDataRoot;
+        private readonly string? _postgreSql;
 
-        public Server()
+        /// <param name="postgreSql">On a real PostgreSQL server, as in a shop; skipped when the tests have none.</param>
+        public Server(bool postgreSql)
         {
+            if (postgreSql)
+            {
+                Assert.SkipWhen(PostgreSqlTestDatabase.Server is null, $"Set {PostgreSqlSchemaTests.ServerVariable} to a PostgreSQL connection string to run this test.");
+                _postgreSql = PostgreSqlTestDatabase.NewConnection();
+                Environment.SetEnvironmentVariable("Database__Provider", "PostgreSql");
+                Environment.SetEnvironmentVariable("ConnectionStrings__Apex", _postgreSql);
+            }
+
             DataRoot = Path.Combine(Path.GetTempPath(), "apexsolepos-tests", "net-" + Guid.NewGuid().ToString("N"));
             _previousDataRoot = Environment.GetEnvironmentVariable("Storage__DataRoot") ?? string.Empty;
             Environment.SetEnvironmentVariable("Storage__DataRoot", DataRoot);
@@ -113,6 +123,13 @@ public sealed class NetworkModeTests
             await App.DisposeAsync();
             Environment.SetEnvironmentVariable("Storage__DataRoot", _previousDataRoot.Length == 0 ? null : _previousDataRoot);
             SqliteConnection.ClearAllPools();
+            if (_postgreSql is not null)
+            {
+                Environment.SetEnvironmentVariable("Database__Provider", null);
+                Environment.SetEnvironmentVariable("ConnectionStrings__Apex", null);
+                await PostgreSqlTestDatabase.DropAsync(_postgreSql);
+            }
+
             try
             {
                 Directory.Delete(DataRoot, recursive: true);
@@ -153,10 +170,12 @@ public sealed class NetworkModeTests
         return await users.CreateUserAsync(new CreateUserRequest("cashier1", "Cashier One", role, "Temp12345", "Temp12345"));
     }
 
-    [Fact]
-    public async Task The_desktop_reaches_every_service_through_the_api_with_the_same_rules()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_desktop_reaches_every_service_through_the_api_with_the_same_rules(bool postgreSql)
     {
-        await using var server = new Server();
+        await using var server = new Server(postgreSql);
         using var anonymous = server.Desktop("COUNTER-PC1");
 
         // Before anyone signs in only the sign-in screen's calls are answered.
@@ -202,10 +221,12 @@ public sealed class NetworkModeTests
         await Assert.ThrowsAsync<AppValidationException>(() => owner.Get<Application.Backups.IRestoreService>().InspectAsync("x.apexbak", null));
     }
 
-    [Fact]
-    public async Task Two_counters_share_one_stock_and_never_sell_the_same_pair_twice()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Two_counters_share_one_stock_and_never_sell_the_same_pair_twice(bool postgreSql)
     {
-        await using var server = new Server();
+        await using var server = new Server(postgreSql);
         using var first = await server.SetUpFromFirstCounterAsync();
         var variant = await StockedHeelAsync(first, pairs: 1);
         var branch = (await first.Get<ITerminalService>().GetOverviewAsync()).Branches[0].Id;
@@ -238,6 +259,13 @@ public sealed class NetworkModeTests
             return new CompleteSaleRequest(Guid.CreateVersion7(), [new SaleLineInput(variant, 1, 4_500m, 0m)], [new SalePaymentInput(cash, 4_500m, null, null)]);
         }));
 
+        // Both counters add a customer at the same moment: each customer gets their own number.
+        await Task.WhenAll(tills.Select((d, i) => Task.Run(() => d.Get<ISaleService>().AddCustomerAsync(new NewCustomerRequest($"Customer {i}", $"0333-444555{i}", 0m)))));
+        await using (var customers = server.Database())
+        {
+            Assert.Equal(["C0001", "C0002"], await customers.Customers.OrderBy(c => c.Code).Select(c => c.Code).ToListAsync());
+        }
+
         // Both counters sell the last pair at the same moment: exactly one bill is posted.
         var attempts = await Task.WhenAll(tills.Select((d, i) => Task.Run(async () =>
         {
@@ -264,6 +292,18 @@ public sealed class NetworkModeTests
         Assert.Equal(0, balance.QuantityOnHand);
     }
 
+    /// <summary>PostgreSQL refuses text with a zero character, so a computer that is not registered yet could not even finish setup.</summary>
+    [Fact]
+    public void An_unregistered_computer_matches_no_terminal_with_text_every_database_accepts()
+    {
+        using (Workstation.Use("COUNTER-PC1", trusted: false))
+        {
+            var match = Workstation.TerminalMatch;
+            Assert.DoesNotContain(match, char.IsControl);
+            Assert.NotEqual(Domain.Common.Check.NormalizeKey(match), match); // never the stored form of a name
+        }
+    }
+
     [Fact]
     public void The_central_database_never_retries_a_posting_by_itself()
     {
@@ -272,10 +312,12 @@ public sealed class NetworkModeTests
         Assert.False(db.Database.CreateExecutionStrategy().RetriesOnFailure);
     }
 
-    [Fact]
-    public async Task Reports_and_files_come_from_the_central_database_unchanged()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reports_and_files_come_from_the_central_database_unchanged(bool postgreSql)
     {
-        await using var server = new Server();
+        await using var server = new Server(postgreSql);
         using var owner = await server.SetUpFromFirstCounterAsync();
         await StockedHeelAsync(owner, pairs: 12);
 

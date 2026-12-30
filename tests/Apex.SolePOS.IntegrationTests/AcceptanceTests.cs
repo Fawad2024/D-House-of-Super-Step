@@ -112,6 +112,7 @@ public sealed class AcceptanceTests
     [Fact]
     public async Task A_shop_without_any_device_goes_through_every_daily_operation_and_the_books_agree()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         // 1-2: article 1056 with opening stock; the till is ready with a shift. No printer, scanner or drawer is set up.
         var till = await TillAsync(host);
@@ -264,6 +265,7 @@ public sealed class AcceptanceTests
     [Fact]
     public async Task A_sale_cut_off_before_its_last_step_leaves_nothing_behind()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         var till = await TillAsync(host);
         var bill = Bill(Line(till, "1056-BLK-36", 1)) with { Payments = [Pay(till, Cash, Retail)] };

@@ -9,6 +9,7 @@ public sealed class BackupAndDashboardTests
     [Fact]
     public async Task Backup_produces_a_complete_readable_copy_and_is_recorded()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         await host.SetUpAndSignInAsAdminAsync();
         var backups = host.Get<BackupService>();
@@ -55,6 +56,7 @@ public sealed class BackupAndDashboardTests
     [Fact]
     public async Task Dashboard_reports_real_system_status()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         await host.SetUpAndSignInAsAdminAsync();
         var status = await host.Get<DashboardService>().GetSystemStatusAsync();

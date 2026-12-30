@@ -489,6 +489,7 @@ public sealed class SalesTests
     [Fact]
     public async Task A_resumed_bill_shows_todays_price_and_leaves_out_items_no_longer_sold()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         var till = await TillAsync(host);
         var held = await till.Sales.HoldAsync(new HoldRequest(

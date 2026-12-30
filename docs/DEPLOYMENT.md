@@ -306,7 +306,7 @@ refuses to start if it would serve other computers from a SQLite database.
 
 ### 1. Server computer
 
-1. Install PostgreSQL 17 (or 16) on the server. Keep the `postgres` administrator password with the owner; it is
+1. Install PostgreSQL 18, 17 or 16 on the server (tested with 18). Keep the `postgres` administrator password with the owner; it is
    never written into the program's settings and never given to a counter.
 2. Create the shop's database and its own login, once, as the administrator:
    ```powershell
@@ -326,7 +326,9 @@ refuses to start if it would serve other computers from a SQLite database.
    account `NT SERVICE\ApexSolePOSServer`, automatic start, restarts after a failure), opens TCP 5443 on private and
    domain networks only, and **prints the certificate's SHA-256 fingerprint**: write it down.
    Run again after an upgrade of the files, it makes a `pg_dump` backup, keeps the previous program and settings, and starts
-   the new version. **The script has not been run on a real server yet.**
+   the new version. It was run on a real PC
+   for the first time on 2026-12-30 (first installation, PostgreSQL 18).
+   While it asks for the password, do not close the window: the service exists already, but its settings are not complete.
 5. Check: `https://shop-server:5443/health` shows `"status":"Healthy"` and the database.
 
 ### 2. Moving an existing standalone shop to the server (optional)

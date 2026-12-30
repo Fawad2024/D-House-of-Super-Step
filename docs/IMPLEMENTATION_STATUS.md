@@ -975,3 +975,16 @@ totals that stay in view (`ReportTotalsBar`), and a chart for 24 reports. No mig
 
 Version number raised and release notes written (`docs/whats-new/1.0.1.txt`). No migration. Open: build and sign on the clean PC with the
 real update key, publish, and make the first real online update from an installed 1.0.0.
+
+## Shop server on a real PostgreSQL (2026-12-30) 🟡
+
+The first real server installation (PostgreSQL 18) showed that *Finish setup* failed. The integration tests now also run on a real PostgreSQL
+(TESTING.md) and found two more faults. Standalone PCs were never affected. Corrected:
+
+- Setup and every other call of a computer that is not registered yet (a marker text with a zero character, which PostgreSQL refuses).
+- Adding customers (`StartsWith` with a single character cannot run on PostgreSQL).
+- Two counters posting at the same moment: transactions now run one after another as on SQLite (`PostingLockInterceptor`).
+- A return, exchange or sale sent twice at once gives the first receipt again instead of a confusing message.
+
+No migration. Open: a real sale from two counters, restoring a server backup, and an upgrade of an installed server with
+`Install-ApexServer.ps1`.

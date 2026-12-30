@@ -103,6 +103,7 @@ public sealed class LargeShopTests
     [Fact]
     public async Task The_start_collects_what_sqlite_needs_to_choose_the_right_index()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         await TillAsync(host);
         await host.Get<IDatabaseInitializer>().InitializeAsync(Ct);
@@ -116,6 +117,7 @@ public sealed class LargeShopTests
     [Fact]
     public async Task A_backup_whose_database_copy_is_damaged_is_refused()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         await TillAsync(host);
         var backup = host.Get<IDatabaseBackup>();

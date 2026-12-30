@@ -9,6 +9,20 @@ dotnet test --project tests/Apex.SolePOS.IntegrationTests/Apex.SolePOS.Integrati
 dotnet test --project tests/Apex.SolePOS.DesktopTests/Apex.SolePOS.DesktopTests.csproj   # screens
 ```
 
+### On a real PostgreSQL server
+
+The shop server uses PostgreSQL, which refuses some things SQLite accepts. Run these before every release of the server, with a separate
+test server (never a shop's), whose login may create databases; `pg_dump` must be on the `PATH`:
+
+```powershell
+$env:APEX_TEST_POSTGRES = "Host=127.0.0.1;Port=55432;Username=tester;Database=postgres"
+dotnet test --project tests/Apex.SolePOS.IntegrationTests/Apex.SolePOS.IntegrationTests.csproj   # also network mode, schema and data move
+$env:APEX_TEST_POSTGRES_ALL = "1"   # then again: every test with TestHost runs on PostgreSQL
+```
+
+With the second setting leave out `DatabaseTests`, `DatabaseIntegrityTests`, `BackupRecoveryTests`, `UpdateTests` and `SchemaReferenceTests`:
+they test SQLite's own files, commands and restore. Single tests of that kind are skipped.
+
 The tests use **xUnit v3** on **Microsoft.Testing.Platform**; `global.json` opts `dotnet test` into that runner
 (required by the .NET 10 SDK). Visual Studio Test Explorer works through `xunit.runner.visualstudio`.
 

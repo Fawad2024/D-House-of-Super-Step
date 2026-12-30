@@ -8,7 +8,6 @@ using Apex.SolePOS.Domain.Common;
 using Apex.SolePOS.Domain.Finance;
 using Apex.SolePOS.Domain.Identity;
 using Apex.SolePOS.Domain.Sales;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using static Apex.SolePOS.IntegrationTests.SalesTests;
 
@@ -131,9 +130,9 @@ public sealed class ExpenseTests
 
         // Recorded expenses cannot be changed or deleted, not even in the database.
         await using var db = host.CreateDbContext();
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"Expenses\" SET \"Amount\" = 1;"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"Expenses\";"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"ExpensePayments\";"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"Expenses\" SET \"Amount\" = 1;"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"Expenses\";"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"ExpensePayments\";"));
     }
 
     [Fact]

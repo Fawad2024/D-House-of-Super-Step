@@ -203,6 +203,7 @@ public sealed class SetupTests
     [Fact]
     public async Task A_database_failure_part_way_rolls_back_the_whole_setup()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         // A database error on the last table setup writes (simulated with a trigger): everything written before it in
         // the same transaction (organization, branch, administrator…) must be rolled back.
@@ -240,8 +241,8 @@ public sealed class SetupTests
         // And directly in the database (triggers).
         await using (var db = host.CreateDbContext())
         {
-            await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"OpeningBalances\" SET \"Amount\" = '1';"));
-            await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"OpeningBalances\";"));
+            await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"OpeningBalances\" SET \"Amount\" = '1';"));
+            await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"OpeningBalances\";"));
 
             // Only one opening cash balance can exist.
             var branchId = (await db.Branches.SingleAsync()).Id;
@@ -256,24 +257,25 @@ public sealed class SetupTests
     [Fact]
     public async Task Database_constraints_back_up_the_domain_rules()
     {
+        PostgreSqlTestDatabase.SkipSqliteOnly();
         await using var host = await TestHost.CreateAsync();
         await host.CompleteSetupAsync();
         await using var db = host.CreateDbContext();
 
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync(
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync(
             "UPDATE \"Organizations\" SET \"TaxStatus\" = 'Exempt';"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync(
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync(
             "UPDATE \"Organizations\" SET \"FinancialYearStartMonth\" = 13;"));
 
         // A second warehouse in the branch is fine; a second default warehouse is refused.
         var branchId = (await db.Branches.SingleAsync()).Id.ToString().ToUpperInvariant();
         await db.Database.ExecuteSqlAsync(
             $"INSERT INTO \"Warehouses\" (\"Id\", \"BranchId\", \"Name\", \"NormalizedName\", \"IsDefault\", \"IsActive\", \"CreatedAtUtc\", \"Version\") VALUES ('22222222-2222-2222-2222-222222222222', {branchId}, 'Godown', 'GODOWN', 0, 1, '2026-12-13 00:00:00', 1);");
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlAsync(
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlAsync(
             $"INSERT INTO \"Warehouses\" (\"Id\", \"BranchId\", \"Name\", \"NormalizedName\", \"IsDefault\", \"IsActive\", \"CreatedAtUtc\", \"Version\") VALUES ('11111111-1111-1111-1111-111111111111', {branchId}, 'Second', 'SECOND', 1, 1, '2026-12-13 00:00:00', 1);"));
 
         // A warehouse must belong to an existing branch (foreign keys are on).
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync(
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync(
             "INSERT INTO \"Warehouses\" (\"Id\", \"BranchId\", \"Name\", \"NormalizedName\", \"IsDefault\", \"IsActive\", \"CreatedAtUtc\", \"Version\") " +
             "VALUES ('33333333-3333-3333-3333-333333333333', '99999999-9999-9999-9999-999999999999', 'Ghost', 'GHOST', 0, 1, '2026-12-13 00:00:00', 1);"));
     }

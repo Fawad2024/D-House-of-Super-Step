@@ -3,7 +3,6 @@ using Apex.SolePOS.Application.Security;
 using Apex.SolePOS.Application.Services;
 using Apex.SolePOS.Domain.Auditing;
 using Apex.SolePOS.Domain.Identity;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace Apex.SolePOS.IntegrationTests;
@@ -167,8 +166,8 @@ public sealed class SessionSecurityTests
         Assert.Equal(0, (await db.Users.SingleAsync(u => u.Username == "manager1")).FailedLoginCount); // reset by the correct password
 
         // Approvals are evidence: the database refuses to change or delete them.
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"ManagerApprovals\" SET \"Reason\" = 'changed'"));
-        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"ManagerApprovals\""));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("UPDATE \"ManagerApprovals\" SET \"Reason\" = 'changed'"));
+        await Assert.ThrowsAnyAsync<System.Data.Common.DbException>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM \"ManagerApprovals\""));
     }
 
     [Fact]

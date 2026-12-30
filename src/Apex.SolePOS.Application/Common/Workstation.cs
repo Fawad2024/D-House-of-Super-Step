@@ -12,8 +12,11 @@ public static class Workstation
 {
     public const int MaxNameLength = 64;
 
-    /// <summary>Never a stored machine key (those are trimmed upper-case names), so an untrusted computer matches no terminal.</summary>
-    private const string NoTerminal = "\u0000untrusted";
+    /// <summary>
+    /// Never a stored machine key (those are trimmed upper-case names), so an untrusted computer matches no terminal.
+    /// Plain characters only: PostgreSQL refuses text with a zero character.
+    /// </summary>
+    private const string NoTerminal = " (untrusted)";
 
     private static readonly AsyncLocal<Remote?> Current = new();
 
